@@ -1,0 +1,76 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getViewer } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { PERMISSIONS, DEFAULT_ROLES } from "@/lib/permissions";
+import { parseList } from "@/lib/utils";
+import { Act } from "@/components/ui/act";
+import { AutoForm, type FieldDef } from "@/components/ui/auto-form";
+import { fmtDate } from "@/components/ui/misc";
+
+export const metadata: Metadata = { title: "Platform settings" };
+
+const FIELD_DEF: FieldDef[] = [
+  { name: "label", label: "Question", required: true },
+  { name: "help", label: "Help text" },
+  { name: "type", label: "Type", type: "select", options: ["text", "textarea", "select"].map((t) => ({ value: t, label: t })), required: true },
+  { name: "options", label: "Options (for select)", type: "list" },
+  { name: "sortOrder", label: "Order", type: "number" },
+  { name: "required", label: "Required", type: "checkbox" },
+  { name: "active", label: "Shown on the form", type: "checkbox" },
+];
+
+export default async function PlatformSettings() {
+  const v = await getViewer();
+  if (!v?.perms.has("settings.manage")) notFound();
+  const [fields, failed, queued, sentCount, roles] = await Promise.all([
+    db.applicationField.findMany({ orderBy: { sortOrder: "asc" } }),
+    db.emailOutbox.findMany({ where: { status: "failed" }, orderBy: { createdAt: "desc" }, take: 20 }),
+    db.emailOutbox.count({ where: { status: "queued" } }),
+    db.emailOutbox.count({ where: { status: "sent" } }),
+    db.role.findMany({ include: { permissions: { include: { permission: true } } } }),
+  ]);
+  const smtp = !!process.env.SMTP_HOST;
+  return (
+    <div className="stack">
+      <h1 style={{ fontSize: "1.6rem" }}>Platform settings</h1>
+
+      <section className="card stack" aria-labelledby="app-f">
+        <h2 id="app-f" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Membership application fields</h2>
+        <p className="small muted">The core fields (name, branch, year, interests, skills, division, GitHub, X, experience, motivation) are fixed. Add extra questions here; they are stored with each application.</p>
+        {fields.map((f) => (
+          <details key={f.id} className="panel">
+            <summary><span><b>{f.label}</b> <span className="muted small mono">{f.key}</span> {!f.active && <span className="chip">inactive</span>}</span></summary>
+            <div className="inner stack">
+              <AutoForm columns url={`/api/admin/application-fields/${f.id}`} method="PUT" submitLabel="Save" fields={FIELD_DEF} initial={{ label: f.label, help: f.help ?? "", type: f.type, options: parseList(f.options), sortOrder: f.sortOrder, required: f.required, active: f.active }} />
+              {f.active && <Act url={`/api/admin/application-fields/${f.id}`} method="DELETE" confirm="Deactivate this question? Past answers are kept." className="btn sm danger">Deactivate</Act>}
+            </div>
+          </details>
+        ))}
+        <details className="panel"><summary>Add a question</summary><div className="inner">
+          <AutoForm columns url="/api/admin/application-fields" submitLabel="Add question" reset initial={{ type: "text", active: true, sortOrder: fields.length }} successMessage="Question added."
+            fields={[{ name: "key", label: "Key (a-z, 0-9, _)", required: true, help: "Used internally; cannot be changed later." }, ...FIELD_DEF]} />
+        </div></details>
+      </section>
+
+      <section className="card stack" aria-labelledby="mail">
+        <h2 id="mail" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Email delivery</h2>
+        <p className="small">Transport: <b>{smtp ? "SMTP configured" : "Not configured — emails are only logged to the server console"}</b> · {sentCount} sent · {queued} queued for retry · {failed.length} failed</p>
+        {failed.length > 0 && <div className="table-wrap"><table className="table"><thead><tr><th>To</th><th>Template</th><th>Attempts</th><th>Last error</th><th>When</th></tr></thead><tbody>
+          {failed.map((e) => <tr key={e.id}><td>{e.toEmail}</td><td>{e.template}</td><td>{e.attempts}</td><td className="small">{e.lastError}</td><td>{fmtDate(e.createdAt)}</td></tr>)}
+        </tbody></table></div>}
+      </section>
+
+      <section className="card stack" aria-labelledby="rbac">
+        <h2 id="rbac" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Roles &amp; permissions (read-only)</h2>
+        <p className="small muted">Enforced on the server for every request. Defined in <span className="mono">src/lib/permissions.ts</span> and stored in the database, so new roles or permissions can be added without changing the enforcement code.</p>
+        <div className="table-wrap"><table className="table"><thead><tr><th>Permission</th>{roles.map((r) => <th key={r.id}>{r.name}</th>)}</tr></thead><tbody>
+          {Object.entries(PERMISSIONS).map(([k, d]) => (
+            <tr key={k}><td><span className="mono">{k}</span><div className="small muted">{d}</div></td>{roles.map((r) => <td key={r.id}>{r.permissions.some((p) => p.permission.key === k) ? "●" : ""}</td>)}</tr>
+          ))}
+        </tbody></table></div>
+        <p className="small muted">{DEFAULT_ROLES.length} system roles. Visitors are anonymous and hold none of these permissions.</p>
+      </section>
+    </div>
+  );
+}

@@ -1,0 +1,616 @@
+// CORTEX data model.
+// Enum-like fields are plain strings (validated in src/lib/constants.ts) and list fields are JSON-encoded
+// strings, so the same schema works on SQLite (dev) and PostgreSQL (prod) — only `provider` changes.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────── Accounts, sessions, RBAC ─────────────────────────
+
+model User {
+  id               String    @id @default(cuid())
+  email            String    @unique
+  passwordHash     String
+  emailVerifiedAt  DateTime?
+  accountStatus    String    @default("active") // active | suspended
+  membershipStatus String    @default("none") // none | pending | approved | rejected  (separate from roles)
+  emailPrefs       String    @default("{}") // JSON: { discussions, teams, announcements, moderation }
+  createdAt        DateTime  @default(now())
+  lastLoginAt      DateTime?
+
+  profile         Profile?
+  sessions        Session[]
+  tokens          EmailToken[]
+  roles           UserRole[]
+  applications    MembershipApplication[]
+  posts           Post[]
+  comments        Comment[]
+  commentVotes    CommentVote[]
+  resourceSaves   ResourceBookmark[]
+  roadmapSaves    RoadmapSave[]
+  topicProgress   TopicProgress[]
+  problemsSuggest Problem[]           @relation("ProblemSuggester")
+  problemInterest ProblemInterest[]
+  problemSaves    ProblemSave[]
+  submissions     ProblemSubmission[]
+  teamsCreated    Team[]
+  teamMemberships TeamMember[]
+  teamRequests    TeamRequest[]       @relation("RequestUser")
+  reports         Report[]            @relation("Reporter")
+}
+
+model Profile {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slug          String   @unique
+  displayName   String
+  avatarUrl     String?
+  branch        String?
+  academicYear  String?
+  bio           String?
+  skills        String   @default("[]") // JSON string[]
+  interests     String   @default("[]") // JSON string[]
+  githubUrl     String?
+  xUrl          String?
+  contactEmail  String? // optional public-contact address (never the login email)
+  contactPhone  String?
+  showEmail     Boolean  @default(false) // visible to approved members only, owner-controlled
+  showPhone     Boolean  @default(false)
+  isPublic      Boolean  @default(true) // non-members choose whether to appear in the directory
+  divisionId    String?
+  division      Division? @relation(fields: [divisionId], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  userAgent String?
+  createdAt DateTime @default(now())
+}
+
+model EmailToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String // verify | reset
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  key         String           @unique
+  name        String
+  description String?
+  isSystem    Boolean          @default(false)
+  permissions RolePermission[]
+  users       UserRole[]
+}
+
+model Permission {
+  id          String           @id @default(cuid())
+  key         String           @unique
+  description String?
+  roles       RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model UserRole {
+  id           String    @id @default(cuid())
+  userId       String
+  roleId       String
+  divisionId   String? // set for division-scoped roles (division_lead)
+  assignedById String?
+  createdAt    DateTime  @default(now())
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role         Role      @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  division     Division? @relation(fields: [divisionId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ───────────────────────── Society structure & site content ─────────────────────────
+
+// Exactly three rows exist (seeded). There is deliberately no create/delete API.
+model Division {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  name        String
+  tagline     String?
+  description String?
+  sortOrder   Int        @default(0)
+  profiles    Profile[]
+  userRoles   UserRole[]
+  roadmaps    Roadmap[]
+  leadership  LeadershipEntry[]
+}
+
+// Public leadership / team listing (database-driven; may link to a user account)
+model LeadershipEntry {
+  id         String    @id @default(cuid())
+  group      String // leadership | division_lead | member
+  name       String
+  title      String
+  bio        String?
+  photoUrl   String?
+  githubUrl  String?
+  xUrl       String?
+  linkedinUrl String?
+  profileSlug String?
+  divisionId String?
+  division   Division? @relation(fields: [divisionId], references: [id], onDelete: SetNull)
+  sortOrder  Int       @default(0)
+  visible    Boolean   @default(true)
+}
+
+model SiteSetting {
+  key       String   @id
+  value     String // JSON
+  updatedAt DateTime @updatedAt
+}
+
+model Announcement {
+  id          String    @id @default(cuid())
+  title       String
+  body        String
+  pinned      Boolean   @default(false)
+  published   Boolean   @default(true)
+  emailed     Boolean   @default(false)
+  authorId    String?
+  createdAt   DateTime  @default(now())
+}
+
+model ApplicationField {
+  id        String  @id @default(cuid())
+  key       String  @unique
+  label     String
+  help      String?
+  type      String  @default("text") // text | textarea | select
+  options   String  @default("[]") // JSON string[] for select
+  required  Boolean @default(false)
+  active    Boolean @default(true)
+  sortOrder Int     @default(0)
+}
+
+model MediaAsset {
+  id         String   @id @default(cuid())
+  filename   String   @unique
+  originalName String
+  mime       String
+  size       Int
+  alt        String?
+  uploaderId String?
+  createdAt  DateTime @default(now())
+}
+
+// ───────────────────────── Membership ─────────────────────────
+
+model MembershipApplication {
+  id                  String    @id @default(cuid())
+  userId              String
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status              String    @default("pending") // pending | approved | rejected
+  fullName            String
+  branch              String
+  academicYear        String
+  collegeEmail        String?
+  interests           String    @default("[]")
+  skills              String    @default("[]")
+  preferredDivisionId String?
+  githubUrl           String?
+  xUrl                String?
+  experience          String?
+  motivation          String
+  answers             String    @default("{}") // JSON for admin-configured extra fields
+  reviewerId          String?
+  reviewNote          String?
+  decidedAt           DateTime?
+  createdAt           DateTime  @default(now())
+
+  @@index([userId])
+  @@index([status])
+}
+
+// ───────────────────────── Insights (blog) ─────────────────────────
+
+model Category {
+  id        String @id @default(cuid())
+  slug      String @unique
+  name      String
+  sortOrder Int    @default(0)
+  posts     Post[]
+}
+
+model Tag {
+  id    String    @id @default(cuid())
+  slug  String    @unique
+  name  String
+  posts PostTag[]
+}
+
+model Post {
+  id            String         @id @default(cuid())
+  slug          String         @unique
+  title         String
+  excerpt       String?
+  coverUrl      String?
+  content       String
+  references    String         @default("[]") // JSON [{title,url}]
+  status        String         @default("draft") // draft | published | removed
+  featured      Boolean        @default(false)
+  removedReason String?
+  viewCount     Int            @default(0)
+  authorId      String
+  author        User           @relation(fields: [authorId], references: [id])
+  categoryId    String?
+  category      Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  tags          PostTag[]
+  comments      Comment[]
+  revisions     PostRevision[]
+  publishedAt   DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([status, publishedAt])
+}
+
+model PostTag {
+  postId String
+  tagId  String
+  post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag    Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+}
+
+model PostRevision {
+  id        String   @id @default(cuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  title     String
+  content   String
+  editorId  String
+  createdAt DateTime @default(now())
+}
+
+model Comment {
+  id        String        @id @default(cuid())
+  postId    String
+  post      Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User          @relation(fields: [authorId], references: [id])
+  parentId  String?
+  parent    Comment?      @relation("Thread", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[]     @relation("Thread")
+  kind      String // question | answer | followup
+  body      String
+  status    String        @default("visible") // visible | hidden | removed
+  votes     CommentVote[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([postId, createdAt])
+}
+
+model CommentVote {
+  commentId String
+  userId    String
+  comment   Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([commentId, userId])
+}
+
+model Report {
+  id           String    @id @default(cuid())
+  reporterId   String
+  reporter     User      @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetType   String // post | comment
+  targetId     String
+  reason       String
+  details      String?
+  status       String    @default("open") // open | actioned | dismissed
+  resolvedById String?
+  resolution   String?
+  resolvedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@unique([reporterId, targetType, targetId])
+  @@index([status])
+}
+
+// ───────────────────────── Research Radar ─────────────────────────
+
+model Resource {
+  id            String             @id @default(cuid())
+  slug          String             @unique
+  title         String
+  publisher     String
+  url           String
+  summary       String
+  publishedOn   DateTime?
+  topic         String
+  tags          String             @default("[]")
+  difficulty    String // beginner | intermediate | advanced
+  readMinutes   Int?
+  whyRead       String?
+  prerequisites String?
+  status        String             @default("published") // draft | published | archived
+  featured      Boolean            @default(false)
+  // Ingestion hooks: later automation can set source="rss"/"arxiv" + externalId and a review state
+  source        String             @default("manual")
+  externalId    String?
+  createdById   String?
+  createdAt     DateTime           @default(now())
+  bookmarks     ResourceBookmark[]
+
+  @@unique([source, externalId])
+}
+
+model ResourceBookmark {
+  userId     String
+  resourceId String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@id([userId, resourceId])
+}
+
+// ───────────────────────── Learning Hub ─────────────────────────
+
+model Roadmap {
+  id             String         @id @default(cuid())
+  slug           String         @unique
+  title          String
+  description    String
+  topic          String
+  difficulty     String
+  prerequisites  String?
+  estimatedHours Int?
+  status         String         @default("draft") // draft | published | archived
+  featured       Boolean        @default(false)
+  divisionId     String? // when set, that division's lead may manage it
+  division       Division?      @relation(fields: [divisionId], references: [id], onDelete: SetNull)
+  createdById    String?
+  stages         RoadmapStage[]
+  saves          RoadmapSave[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model RoadmapStage {
+  id          String         @id @default(cuid())
+  roadmapId   String
+  roadmap     Roadmap        @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  sortOrder   Int            @default(0)
+  archivedAt  DateTime?
+  topics      RoadmapTopic[]
+}
+
+// Topics are archived, never hard-deleted, so learner progress survives roadmap edits.
+model RoadmapTopic {
+  id               String          @id @default(cuid())
+  stageId          String
+  stage            RoadmapStage    @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  title            String
+  description      String?
+  estimatedMinutes Int?
+  sortOrder        Int             @default(0)
+  archivedAt       DateTime?
+  resources        TopicResource[]
+  progress         TopicProgress[]
+}
+
+model TopicResource {
+  id        String       @id @default(cuid())
+  topicId   String
+  topic     RoadmapTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  kind      String // reading | video | docs | paper | practice | project
+  title     String
+  url       String?
+  note      String?
+  sortOrder Int          @default(0)
+}
+
+model RoadmapSave {
+  userId      String
+  roadmapId   String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roadmap     Roadmap  @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+  goal        String?
+  targetDate  DateTime?
+  lastTopicId String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@id([userId, roadmapId])
+}
+
+model TopicProgress {
+  userId      String
+  topicId     String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic       RoadmapTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  completedAt DateTime     @default(now())
+
+  @@id([userId, topicId])
+}
+
+// ───────────────────────── Problem Lab ─────────────────────────
+
+model Problem {
+  id             String              @id @default(cuid())
+  slug           String              @unique
+  title          String
+  description    String
+  whyMatters     String?
+  expectedOutcome String?
+  concepts       String              @default("[]")
+  skills         String              @default("[]")
+  difficulty     String
+  resources      String?
+  deadline       DateTime?
+  direction      String?
+  approval       String              @default("pending") // pending | approved | rejected
+  stage          String              @default("open") // open | interested | in_progress | submitted | completed
+  reviewNote     String?
+  suggestedById  String
+  suggestedBy    User                @relation("ProblemSuggester", fields: [suggestedById], references: [id])
+  interests      ProblemInterest[]
+  saves          ProblemSave[]
+  submissions    ProblemSubmission[]
+  teams          Team[]
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+}
+
+model ProblemInterest {
+  problemId String
+  userId    String
+  problem   Problem  @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([problemId, userId])
+}
+
+model ProblemSave {
+  problemId String
+  userId    String
+  problem   Problem  @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([problemId, userId])
+}
+
+model ProblemSubmission {
+  id         String   @id @default(cuid())
+  problemId  String
+  problem    Problem  @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  teamId     String?
+  team       Team?    @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  repoUrl    String
+  demoUrl    String?
+  summary    String
+  status     String   @default("submitted") // submitted | accepted | changes_requested
+  reviewNote String?
+  reviewerId String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+// ───────────────────────── Teams ─────────────────────────
+
+model Team {
+  id          String              @id @default(cuid())
+  slug        String              @unique
+  name        String
+  description String
+  objective   String?
+  skills      String              @default("[]")
+  positions   Int                 @default(1) // open positions
+  maxSize     Int                 @default(5)
+  status      String              @default("recruiting") // recruiting | active | completed | archived
+  repoUrl     String?
+  demoUrl     String?
+  problemId   String?
+  problem     Problem?            @relation(fields: [problemId], references: [id], onDelete: SetNull)
+  creatorId   String
+  creator     User                @relation(fields: [creatorId], references: [id])
+  members     TeamMember[]
+  requests    TeamRequest[]
+  submissions ProblemSubmission[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+}
+
+model TeamMember {
+  teamId    String
+  userId    String
+  role      String   @default("member") // lead | member | or a custom label
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt  DateTime @default(now())
+
+  @@id([teamId, userId])
+}
+
+model TeamRequest {
+  id          String   @id @default(cuid())
+  teamId      String
+  userId      String // the person who would join
+  type        String // request | invite
+  status      String   @default("pending") // pending | accepted | rejected | cancelled
+  message     String?
+  initiatedBy String
+  decidedById String?
+  team        Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user        User     @relation("RequestUser", fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  decidedAt   DateTime?
+
+  @@index([teamId, status])
+  @@index([userId, status])
+}
+
+// ───────────────────────── Audit & email ─────────────────────────
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  targetType String?
+  targetId   String?
+  meta       String   @default("{}")
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([action])
+}
+
+model EmailOutbox {
+  id            String    @id @default(cuid())
+  dedupeKey     String?   @unique
+  toEmail       String
+  template      String
+  subject       String
+  html          String
+  text          String
+  status        String    @default("queued") // queued | sent | failed
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @default(now())
+  lastError     String?
+  createdAt     DateTime  @default(now())
+  sentAt        DateTime?
+
+  @@index([status, nextAttemptAt])
+}

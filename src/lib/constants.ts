@@ -1,0 +1,71 @@
+export const SITE = {
+  name: "CORTEX",
+  descriptor: "AI & Machine Learning Society",
+  tagline: "BEYOND THE OBVIOUS.",
+  institution: "Dronacharya College of Engineering, Gurugram University",
+} as const;
+
+export const MEMBERSHIP = ["none", "pending", "approved", "rejected"] as const;
+export const ACCOUNT_STATUS = ["active", "suspended"] as const;
+export const DIFFICULTY = ["beginner", "intermediate", "advanced"] as const;
+export const POST_STATUS = ["draft", "published", "removed"] as const;
+export const TEAM_STATUS = ["recruiting", "active", "completed", "archived"] as const;
+export const PROBLEM_STAGES = ["open", "interested", "in_progress", "submitted", "completed"] as const;
+export const RESOURCE_KINDS = ["reading", "video", "docs", "paper", "practice", "project"] as const;
+export const BRANCHES = ["CSE", "CSE (AI & ML)", "CSE (Data Science)", "IT", "ECE", "EE", "ME", "Civil", "Other"] as const;
+export const ACADEMIC_YEARS = ["1st year", "2nd year", "3rd year", "4th year", "Alumni", "Other"] as const;
+
+export type Difficulty = (typeof DIFFICULTY)[number];
+
+export const STAGE_LABEL: Record<string, string> = {
+  open: "Open",
+  interested: "Interested",
+  in_progress: "In progress",
+  submitted: "Submitted",
+  completed: "Completed",
+};
+
+export const DEFAULT_EMAIL_PREFS = { discussions: true, teams: true, announcements: true, moderation: true };
+export type EmailPrefs = typeof DEFAULT_EMAIL_PREFS;
+
+// Content shown until the society supplies official copy. All of it is editable from the admin dashboard.
+export const DEFAULT_ABOUT = {
+  mission: "Placeholder — the society's official mission statement will be published here.",
+  vision: "Placeholder — the society's official vision will be published here.",
+  philosophy: "Placeholder — the society's guiding philosophy will be published here.",
+  purpose: "A student community exploring artificial intelligence, machine learning and the ideas shaping tomorrow.",
+  activities: [
+    "Technical articles and discussions",
+    "Curated research reading",
+    "Structured learning roadmaps",
+    "Problem-solving challenges and team projects",
+  ],
+};
+
+export const DEFAULT_HERO = {
+  intro: "A student community exploring artificial intelligence, machine learning and the ideas shaping tomorrow.",
+  tags: ["AI", "ML", "Data", "Systems", "Research"],
+};
+
+export const DEFAULT_CONTACT = {
+  email: "",
+  location: "Dronacharya College of Engineering, Gurugram",
+  github: "",
+  x: "",
+};
+
+export const DEFAULT_JOIN = {
+  benefits: [
+    "Publish technical articles on CORTEX Insights",
+    "Propose challenges in the Problem Lab",
+    "Form project teams across all divisions",
+    "Take part in member-only collaboration",
+  ],
+  requirements: ["Membership requirements will be announced by the society."],
+  process: [
+    "Create an account and verify your email",
+    "Complete your profile",
+    "Submit the membership application",
+    "An administrator reviews it and you are notified by email",
+  ],
+};

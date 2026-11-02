@@ -1,0 +1,35 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getViewer } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { PostEditor } from "@/components/post-editor";
+import { PageHead } from "@/components/ui/misc";
+
+export const metadata: Metadata = { title: "Write an article" };
+export const dynamic = "force-dynamic";
+
+export default async function WritePage() {
+  const v = await getViewer();
+  if (!v) redirect("/login?next=/insights/write");
+  if (!v.perms.has("blog.create")) {
+    return (
+      <div className="container" style={{ padding: "72px 24px" }}>
+        <div className="card narrow">
+          <h1 style={{ fontSize: "1.3rem" }}>Members can publish</h1>
+          <p className="muted">Writing articles is a CORTEX member feature. {v.emailVerified ? "Apply for membership to start publishing." : "Verify your email first, then apply for membership."}</p>
+          <Link className="btn primary" href={v.emailVerified ? "/join" : "/verify-email"}>{v.emailVerified ? "Apply for membership" : "Verify email"}</Link>
+        </div>
+      </div>
+    );
+  }
+  const categories = await db.category.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true } });
+  return (
+    <>
+      <PageHead eyebrow="CORTEX Insights" title="New article" />
+      <div className="container" style={{ paddingBottom: 80 }}>
+        <PostEditor categories={categories} initial={{ title: "", content: "", excerpt: "", coverUrl: null, categoryId: null, tags: [], references: [], status: "draft" }} />
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,454 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Client, PASSWORD, adminClient, db, makeMember, registerVerified, serverUp, tokenFromEmail, uniq } from "./helpers";
+
+// End-to-end tests against a running dev/prod server (npm run dev). Skipped automatically when it is not up.
+const up = await serverUp();
+const d = up ? describe : describe.skip;
+
+d("CORTEX API", () => {
+  let admin: Client;
+  beforeAll(async () => {
+    admin = await adminClient();
+  });
+  afterAll(async () => {
+    await db.$disconnect();
+  });
+
+  describe("visitors", () => {
+    it("can read public content but not write", async () => {
+      const v = new Client();
+      expect((await v.get("/api/posts")).status).toBe(200);
+      expect((await v.get("/api/resources")).status).toBe(200);
+      expect((await v.get("/api/roadmaps")).status).toBe(200);
+      expect((await v.get("/api/problems")).status).toBe(200);
+      expect((await v.get("/api/members")).status).toBe(200);
+      expect((await v.post("/api/posts", { title: "Hello world", content: "x" })).status).toBe(401);
+      expect((await v.get("/api/admin/stats")).status).toBe(401);
+      expect((await v.get("/api/admin/audit")).status).toBe(401);
+    });
+
+    it("rejects cross-site mutations", async () => {
+      const res = await fetch("http://localhost:3000/api/auth/logout", { method: "POST", headers: { Origin: "https://evil.example" } });
+      expect(res.status).toBe(403);
+    });
+  });
+
+  describe("registration & email verification", () => {
+    it("registers, blocks privileges until verified, then verifies", async () => {
+      const c = new Client();
+      const email = `reg-${uniq()}@test.cortex`;
+      expect((await c.post("/api/auth/register", { name: "Reg Test", email, password: "short" })).status).toBe(422);
+      expect((await c.post("/api/auth/register", { name: "Reg Test", email, password: PASSWORD })).status).toBe(200);
+      expect((await c.post("/api/auth/register", { name: "Reg Test", email, password: PASSWORD })).status).toBe(409);
+      // unverified: normal registered-user privileges are withheld
+      const q = await c.patch("/api/me/profile", { bio: "hello" });
+      expect(q.status).toBe(403);
+      const token = await tokenFromEmail(email, "verifyEmail");
+      expect((await c.post("/api/auth/verify", { token })).status).toBe(200);
+      expect((await c.post("/api/auth/verify", { token })).status).toBe(400); // single use
+      expect((await c.patch("/api/me/profile", { bio: "hello" })).status).toBe(200);
+      const me = await c.get("/api/auth/me");
+      expect(me.data.user.emailVerified).toBe(true);
+      expect(me.data.user.permissions).toContain("discussion.participate");
+      expect(me.data.user.permissions).not.toContain("blog.create");
+    });
+
+    it("logs in, out, and resets passwords without revealing accounts", async () => {
+      const u = await registerVerified("Pw User");
+      const c2 = new Client();
+      expect((await c2.post("/api/auth/login", { email: u.email, password: "wrong-password-1" })).status).toBe(401);
+      expect((await c2.post("/api/auth/login", { email: u.email, password: PASSWORD })).status).toBe(200);
+      expect((await c2.get("/api/auth/me")).data.user.email).toBe(u.email);
+      await c2.post("/api/auth/logout");
+      expect((await c2.get("/api/auth/me")).data.user).toBeNull();
+
+      const unknown = await c2.post("/api/auth/forgot-password", { email: `nobody-${uniq()}@test.cortex` });
+      const known = await c2.post("/api/auth/forgot-password", { email: u.email });
+      expect(unknown.status).toBe(200);
+      expect(known.status).toBe(200);
+      const token = await tokenFromEmail(u.email, "resetPassword");
+      expect((await c2.post("/api/auth/reset-password", { token, password: "NewPassw0rd-123" })).status).toBe(200);
+      expect((await u.c.get("/api/auth/me")).data.user).toBeNull(); // old sessions were revoked
+      expect((await c2.post("/api/auth/login", { email: u.email, password: "NewPassw0rd-123" })).status).toBe(200);
+    });
+  });
+
+  describe("RBAC", () => {
+    it("registered users cannot use member or admin features", async () => {
+      const bob = await registerVerified("Bob Reg");
+      expect((await bob.c.post("/api/posts", { title: "Not allowed", content: "x", status: "draft" })).status).toBe(403);
+      expect((await bob.c.post("/api/problems", { title: "Not allowed title", description: "x".repeat(50), difficulty: "beginner" })).status).toBe(403);
+      expect((await bob.c.post("/api/teams", { name: "Nope team", description: "x".repeat(30) })).status).toBe(403);
+      for (const p of ["/api/admin/stats", "/api/admin/users", "/api/admin/applications", "/api/admin/audit", "/api/admin/reports", "/api/admin/posts"]) {
+        expect((await bob.c.get(p)).status, p).toBe(403);
+      }
+      expect((await bob.c.post("/api/admin/applications/x/decision", { decision: "approve" })).status).toBe(403);
+      expect((await bob.c.post(`/api/admin/users/${bob.id}/roles`, { action: "grant", role: "admin" })).status).toBe(403);
+    });
+
+    it("members cannot use admin features either", async () => {
+      const m = await makeMember(admin, "Mem Ber");
+      expect((await m.c.get("/api/admin/stats")).status).toBe(403);
+      expect((await m.c.post("/api/admin/resources", {})).status).toBe(403);
+      expect((await m.c.post("/api/admin/problems/x/decision", { decision: "approve" })).status).toBe(403);
+      expect((await m.c.post("/api/roadmaps", { title: "Mine", description: "A roadmap description", topic: "x", difficulty: "beginner", stages: [] })).status).toBe(403);
+    });
+
+    it("suspended accounts lose all privileges immediately", async () => {
+      const m = await makeMember(admin, "Sus Pend");
+      expect((await m.c.post("/api/posts", { title: "Before suspension", content: "hello world", status: "draft" })).status).toBe(200);
+      expect((await admin.post(`/api/admin/users/${m.id}/status`, { action: "suspend", reason: "test" })).status).toBe(200);
+      expect((await m.c.post("/api/posts", { title: "After suspension", content: "hello world", status: "draft" })).status).toBe(401);
+      const login = await new Client().post("/api/auth/login", { email: m.email, password: PASSWORD });
+      expect(login.status).toBe(403);
+    });
+  });
+
+  describe("membership workflow", () => {
+    it("keeps membership status separate and records decisions + audit", async () => {
+      const u = await registerVerified("Apply Er");
+      expect((await u.c.get("/api/membership")).data.status).toBe("none");
+      const bad = await u.c.post("/api/membership", { fullName: "A", branch: "", academicYear: "", interests: [], motivation: "short" });
+      expect(bad.status).toBe(422);
+      const apply = await u.c.post("/api/membership", { fullName: "Apply Er", branch: "IT", academicYear: "3rd year", interests: ["rl"], skills: [], motivation: "I would like to contribute to the society and learn from others here." });
+      expect(apply.status).toBe(200);
+      expect((await u.c.get("/api/membership")).data.status).toBe("pending");
+      expect((await u.c.post("/api/membership", { fullName: "Apply Er", branch: "IT", academicYear: "3rd year", interests: ["rl"], motivation: "x".repeat(40) })).status).toBe(409);
+      expect((await u.c.post("/api/posts", { title: "Pending can't write", content: "x", status: "draft" })).status).toBe(403);
+
+      const app = await db.membershipApplication.findFirstOrThrow({ where: { userId: u.id } });
+      const list = await admin.get("/api/admin/applications?status=pending");
+      expect(list.data.items.some((a: any) => a.id === app.id)).toBe(true);
+      expect((await admin.post(`/api/admin/applications/${app.id}/decision`, { decision: "approve", note: "welcome" })).status).toBe(200);
+      expect((await admin.post(`/api/admin/applications/${app.id}/decision`, { decision: "reject" })).status).toBe(409); // already decided
+      expect((await u.c.get("/api/membership")).data.status).toBe("approved");
+      expect((await u.c.post("/api/posts", { title: "Now a member", content: "hello there", status: "draft" })).status).toBe(200);
+      const audit = await db.auditLog.findFirst({ where: { action: "membership.approve", targetId: app.id } });
+      expect(audit).toBeTruthy();
+      const mail = await db.emailOutbox.findFirst({ where: { toEmail: u.email, template: "applicationDecision" } });
+      expect(mail?.subject).toMatch(/Welcome to CORTEX/);
+    });
+
+    it("rejection leaves the user without member permissions", async () => {
+      const u = await registerVerified("Rej Ected");
+      await u.c.post("/api/membership", { fullName: "Rej Ected", branch: "ECE", academicYear: "1st year", interests: ["x"], motivation: "I would like to join because I enjoy machine learning." });
+      const app = await db.membershipApplication.findFirstOrThrow({ where: { userId: u.id } });
+      await admin.post(`/api/admin/applications/${app.id}/decision`, { decision: "reject", note: "Try again next term" });
+      expect((await u.c.get("/api/membership")).data.status).toBe("rejected");
+      expect((await u.c.post("/api/posts", { title: "No access here", content: "x", status: "draft" })).status).toBe(403);
+    });
+  });
+
+  describe("contact privacy", () => {
+    it("never exposes contact details except to members, when the owner opted in, per field", async () => {
+      const owner = await makeMember(admin, "Priv Owner");
+      const member = await makeMember(admin, "Priv Member");
+      const reg = await registerVerified("Priv Regular");
+      await owner.c.patch("/api/me/profile", { contactEmail: "owner-private@example.com", contactPhone: "+91 99999 11111", showEmail: true, showPhone: false });
+
+      const fetchAs = async (c: Client) => (await c.get(`/api/members/${owner.slug}`)).data.profile;
+      const asVisitor = await fetchAs(new Client());
+      const asRegistered = await fetchAs(reg.c);
+      const asMember = await fetchAs(member.c);
+      const asOwner = await fetchAs(owner.c);
+
+      expect(asVisitor.contact).toBeUndefined();
+      expect(asRegistered.contact).toBeUndefined();
+      expect(asMember.contact).toEqual({ email: "owner-private@example.com" }); // phone not enabled
+      expect(asOwner.contact).toEqual({ email: "owner-private@example.com", phone: "+91 99999 11111" });
+      // raw leak checks across every public surface
+      for (const c of [new Client(), reg.c]) {
+        const dir = JSON.stringify((await c.get("/api/members?q=Priv&scope=all")).data);
+        const one = JSON.stringify((await c.get(`/api/members/${owner.slug}`)).data);
+        for (const s of [dir, one]) {
+          expect(s).not.toContain("owner-private@example.com");
+          expect(s).not.toContain("99999");
+          expect(s).not.toContain(owner.email); // login email never exposed
+        }
+      }
+      const dirMember = JSON.stringify((await member.c.get("/api/members?q=Priv%20Owner")).data);
+      expect(dirMember).toContain("owner-private@example.com");
+      expect(dirMember).not.toContain("99999");
+      // owner flips it off → disappears for members
+      await owner.c.patch("/api/me/profile", { showEmail: false });
+      expect((await fetchAs(member.c)).contact).toBeUndefined();
+    });
+
+    it("hides non-public profiles from the directory", async () => {
+      const m = await makeMember(admin, "Hidden Person");
+      await m.c.patch("/api/me/profile", { isPublic: false });
+      expect((await new Client().get(`/api/members/${m.slug}`)).status).toBe(404);
+      expect(JSON.stringify((await new Client().get("/api/members?q=Hidden")).data)).not.toContain("Hidden Person");
+    });
+  });
+
+  describe("blog, discussion & moderation", () => {
+    it("runs the full authoring and Q&A lifecycle with emails, votes and moderation", async () => {
+      const author = await makeMember(admin, "Blog Author");
+      const asker = await registerVerified("Quest Ioner");
+      const cats = (await new Client().get("/api/categories")).data.items;
+
+      // draft → invisible → publish
+      const created = await author.c.post("/api/posts", { title: "Understanding gradient descent", content: "## Intro\nSome **markdown** with <script>alert(1)</script>", tags: ["optimisation", "basics"], categoryId: cats[1].id, status: "draft", references: [{ title: "Ref", url: "https://example.com/a" }] });
+      expect(created.status).toBe(200);
+      const { id, slug } = created.data;
+      expect((await new Client().get(`/api/posts/${slug}`)).status).toBe(404);
+      expect((await author.c.get(`/api/posts/${slug}`)).status).toBe(200);
+      expect((await author.c.patch(`/api/posts/${id}`, { title: "Understanding gradient descent", content: "Updated body text here", categoryId: cats[1].id, status: "published", tags: ["basics"], references: [] })).status).toBe(200);
+      expect((await new Client().get(`/api/posts/${slug}`)).data.post.title).toMatch(/gradient/);
+      const revs = await db.postRevision.count({ where: { postId: id } });
+      expect(revs).toBeGreaterThanOrEqual(2);
+      // other users cannot edit
+      expect((await asker.c.patch(`/api/posts/${id}`, { title: "Hijacked title", content: "x", status: "published" })).status).toBe(403);
+      const other = await makeMember(admin, "Other Member");
+      expect((await other.c.patch(`/api/posts/${id}`, { title: "Hijacked title", content: "x", status: "published" })).status).toBe(404);
+
+      // discovery
+      expect((await new Client().get("/api/posts?q=gradient")).data.items.some((p: any) => p.id === id)).toBe(true);
+      expect((await new Client().get("/api/posts?tag=basics")).data.items.some((p: any) => p.id === id)).toBe(true);
+      expect((await new Client().get(`/api/posts?category=${cats[1].slug}`)).data.items.some((p: any) => p.id === id)).toBe(true);
+
+      // discussion: visitors read, cannot write
+      expect((await new Client().get(`/api/posts/${id}/comments`)).status).toBe(200);
+      expect((await new Client().post(`/api/posts/${id}/comments`, { body: "anonymous question" })).status).toBe(401);
+      const q = await asker.c.post(`/api/posts/${id}/comments`, { body: "Why does the learning rate matter so much here?" });
+      expect(q.status).toBe(200);
+      expect((await asker.c.post(`/api/posts/${id}/comments`, { body: "Why does the learning rate matter so much here?" })).status).toBe(409); // duplicate
+      const ans = await author.c.post(`/api/posts/${id}/comments`, { body: "Because it scales every update step.", parentId: q.data.id });
+      expect(ans.status).toBe(200);
+      const follow = await asker.c.post(`/api/posts/${id}/comments`, { body: "And what about momentum then?", parentId: ans.data.id });
+      expect(follow.status).toBe(200);
+
+      const tree = (await new Client().get(`/api/posts/${id}/comments`)).data.nodes;
+      expect(tree).toHaveLength(1);
+      expect(tree[0].kind).toBe("question");
+      expect(tree[0].replies[0].kind).toBe("answer");
+      expect(tree[0].replies[0].replies[0].kind).toBe("followup");
+
+      // votes: toggle, no self-vote, auth required
+      expect((await new Client().post(`/api/comments/${q.data.id}/vote`)).status).toBe(401);
+      expect((await asker.c.post(`/api/comments/${q.data.id}/vote`)).status).toBe(403);
+      const v1 = await author.c.post(`/api/comments/${q.data.id}/vote`);
+      expect(v1.data).toMatchObject({ voted: true, votes: 1 });
+      expect((await author.c.post(`/api/comments/${q.data.id}/vote`)).data).toMatchObject({ voted: false, votes: 0 });
+
+      // emails: author notified of the question, asker of the answer, author of the follow-up
+      await new Promise((r) => setTimeout(r, 600));
+      expect(await db.emailOutbox.count({ where: { toEmail: author.email, template: "newQuestion" } })).toBe(1);
+      expect(await db.emailOutbox.count({ where: { toEmail: asker.email, template: "newReply" } })).toBe(1);
+      expect(await db.emailOutbox.count({ where: { toEmail: author.email, template: "newReply" } })).toBe(1);
+
+      // preferences are respected
+      await author.c.patch("/api/me/settings", { discussions: false, teams: true, announcements: true, moderation: true });
+      await asker.c.post(`/api/posts/${id}/comments`, { body: "A second, different question for you." });
+      await new Promise((r) => setTimeout(r, 500));
+      expect(await db.emailOutbox.count({ where: { toEmail: author.email, template: "newQuestion" } })).toBe(1);
+
+      // reporting & moderation
+      expect((await new Client().post("/api/reports", { targetType: "comment", targetId: q.data.id, reason: "spam" })).status).toBe(401);
+      expect((await other.c.post("/api/reports", { targetType: "comment", targetId: q.data.id, reason: "spam" })).status).toBe(200);
+      expect((await other.c.post("/api/reports", { targetType: "comment", targetId: q.data.id, reason: "spam" })).status).toBe(200); // idempotent
+      const reports = (await admin.get("/api/admin/reports")).data.items;
+      const rep = reports.find((r: any) => r.targetId === q.data.id);
+      expect(rep).toBeTruthy();
+      expect((await other.c.get("/api/admin/reports")).status).toBe(403);
+      expect((await admin.post(`/api/admin/reports/${rep.id}/resolve`, { action: "hide", note: "off-topic" })).status).toBe(200);
+      const hidden = (await new Client().get(`/api/posts/${id}/comments`)).data.nodes.find((n: any) => n.id === q.data.id);
+      expect(hidden.body).toBe("");
+      expect(hidden.status).toBe("hidden");
+
+      // admin removes the post; author is told why
+      expect((await admin.post(`/api/admin/posts/${id}/moderate`, { action: "remove" })).status).toBe(422); // reason required
+      expect((await admin.post(`/api/admin/posts/${id}/moderate`, { action: "remove", reason: "Violates guidelines" })).status).toBe(200);
+      expect((await new Client().get(`/api/posts/${slug}`)).status).toBe(404);
+      expect((await author.c.patch(`/api/posts/${id}`, { title: "Understanding gradient descent", content: "edit", status: "published" })).status).toBe(403);
+      expect(await db.auditLog.count({ where: { action: "post.remove", targetId: id } })).toBe(1);
+      expect((await admin.post(`/api/admin/posts/${id}/moderate`, { action: "restore" })).status).toBe(200);
+      expect((await new Client().get(`/api/posts/${slug}`)).status).toBe(200);
+    });
+  });
+
+  describe("Research Radar", () => {
+    it("is curated by admins, bookmarked per user", async () => {
+      const u = await registerVerified("Book Marker");
+      const bad = await u.c.post("/api/admin/resources", { title: "x" });
+      expect(bad.status).toBe(403);
+      const r = await admin.post("/api/admin/resources", { title: `Test paper ${uniq()}`, publisher: "Test Lab", url: "https://example.com/paper", summary: "A short original summary of the paper for testing.", topic: "Testing", tags: ["t1"], difficulty: "beginner", status: "published" });
+      expect(r.status).toBe(200);
+      const list = await new Client().get("/api/resources?topic=Testing&difficulty=beginner");
+      expect(list.data.items.some((x: any) => x.id === r.data.id)).toBe(true);
+      expect((await new Client().post(`/api/resources/${r.data.id}/bookmark`)).status).toBe(401);
+      expect((await u.c.post(`/api/resources/${r.data.id}/bookmark`)).data.saved).toBe(true);
+      expect((await u.c.get("/api/resources?topic=Testing")).data.items.find((x: any) => x.id === r.data.id).saved).toBe(true);
+      expect((await new Client().get("/api/resources?topic=Testing")).data.items.find((x: any) => x.id === r.data.id).saved).toBe(false);
+      expect((await u.c.post(`/api/resources/${r.data.id}/bookmark`)).data.saved).toBe(false);
+      await admin.put(`/api/admin/resources/${r.data.id}`, { title: "Test paper", publisher: "Test Lab", url: "https://example.com/paper", summary: "A short original summary of the paper for testing.", topic: "Testing", tags: [], difficulty: "beginner", status: "archived" });
+      expect((await new Client().get("/api/resources?topic=Testing")).data.items.some((x: any) => x.id === r.data.id)).toBe(false);
+    });
+  });
+
+  describe("Learning Hub", () => {
+    it("keeps individual progress across roadmap edits and scopes division leads", async () => {
+      const divisions = (await new Client().get("/api/divisions")).data.items;
+      expect(divisions).toHaveLength(3);
+      const learner = await registerVerified("Learn Er");
+      const stage = (topics: any[]) => [{ title: "Stage A", topics }];
+      const topic = (title: string) => ({ title, resources: [{ kind: "reading", title: "Doc", url: "https://example.com/doc" }] });
+
+      const created = await admin.post("/api/roadmaps", { title: `Test roadmap ${uniq()}`, description: "A roadmap for testing the progress rules.", topic: "Testing", difficulty: "beginner", status: "published", divisionId: divisions[0].id, stages: stage([topic("T1"), topic("T2"), topic("T3")]) });
+      expect(created.status).toBe(200);
+      const doc = (await learner.c.get(`/api/roadmaps/${created.data.slug}`)).data.roadmap;
+      const [t1, t2, t3] = doc.stages[0].topics;
+
+      expect((await new Client().post(`/api/roadmaps/topics/${t1.id}/progress`, { done: true })).status).toBe(401);
+      expect((await learner.c.post(`/api/roadmaps/topics/${t1.id}/progress`, { done: true })).status).toBe(200);
+      expect((await learner.c.post(`/api/roadmaps/topics/${t2.id}/progress`, { done: true })).status).toBe(200);
+      expect((await learner.c.post(`/api/roadmaps/${doc.id}/save`, { goal: "Finish this month", saved: true })).status).toBe(200);
+
+      // admin renames + reorders T1/T3 and drops T2 → progress on T1 survives, T2 is archived (record kept)
+      const edited = await admin.put(`/api/roadmaps/${doc.id}`, { title: doc.title, description: doc.description, topic: "Testing", difficulty: "beginner", status: "published", divisionId: divisions[0].id, stages: [{ id: doc.stages[0].id, title: "Stage A renamed", topics: [{ ...topic("T3 renamed"), id: t3.id }, { ...topic("T1 renamed"), id: t1.id }, topic("T4 new")] }] });
+      expect(edited.status).toBe(200);
+      const after = (await learner.c.get(`/api/roadmaps/${created.data.slug}`)).data.roadmap;
+      const titles = after.stages[0].topics.map((t: any) => t.title);
+      expect(titles).toEqual(["T3 renamed", "T1 renamed", "T4 new"]);
+      expect(after.stages[0].topics.find((t: any) => t.id === t1.id).done).toBe(true);
+      expect(after.saved).toBe(true);
+      expect(after.goal).toBe("Finish this month");
+      expect(await db.topicProgress.count({ where: { userId: learner.id, topicId: t2.id } })).toBe(1); // preserved in DB
+      expect(await db.roadmapTopic.findUnique({ where: { id: t2.id } })).toMatchObject({ archivedAt: expect.any(Date) });
+
+      // other users' progress is independent
+      const other = await registerVerified("Other Learner");
+      expect((await other.c.get(`/api/roadmaps/${created.data.slug}`)).data.roadmap.stages[0].topics.some((t: any) => t.done)).toBe(false);
+
+      // division lead scope
+      const lead = await makeMember(admin, "Lead Person");
+      expect((await lead.c.post("/api/roadmaps", { title: "Lead attempt", description: "Should be forbidden.", topic: "x", difficulty: "beginner", stages: [] })).status).toBe(403);
+      expect((await admin.post(`/api/admin/users/${lead.id}/roles`, { action: "grant", role: "division_lead" })).status).toBe(422); // needs a division
+      expect((await admin.post(`/api/admin/users/${lead.id}/roles`, { action: "grant", role: "division_lead", divisionId: divisions[0].id })).status).toBe(200);
+      const mine = await lead.c.post("/api/roadmaps", { title: `Lead roadmap ${uniq()}`, description: "Created by a division lead.", topic: "Lead", difficulty: "beginner", divisionId: divisions[0].id, stages: [] });
+      expect(mine.status).toBe(200);
+      expect((await lead.c.post("/api/roadmaps", { title: "Wrong division", description: "Other division here.", topic: "Lead", difficulty: "beginner", divisionId: divisions[1].id, stages: [] })).status).toBe(403);
+      expect((await lead.c.post("/api/roadmaps", { title: "No division", description: "Society-wide attempt.", topic: "Lead", difficulty: "beginner", stages: [] })).status).toBe(403);
+      // can edit own-division roadmap (including the admin's), cannot touch another division's
+      const otherDiv = await admin.post("/api/roadmaps", { title: `Other div ${uniq()}`, description: "Belongs to division two.", topic: "xx", difficulty: "beginner", status: "published", divisionId: divisions[1].id, stages: [] });
+      expect((await lead.c.put(`/api/roadmaps/${otherDiv.data.id}`, { title: "Hijack", description: "Trying to edit it.", topic: "x", difficulty: "beginner", stages: [] })).status).toBe(403);
+      expect((await lead.c.put(`/api/roadmaps/${doc.id}`, { title: doc.title, description: doc.description, topic: "Testing", difficulty: "beginner", status: "published", stages: [] })).status).toBe(200);
+      // and a lead cannot use admin routes or change divisions
+      expect((await lead.c.patch(`/api/admin/divisions/${divisions[0].id}`, { name: "Renamed" })).status).toBe(403);
+      // learners (non-leads) cannot edit
+      expect((await learner.c.put(`/api/roadmaps/${doc.id}`, { title: "x", description: "x".repeat(20), topic: "x", difficulty: "beginner", stages: [] })).status).toBe(403);
+    });
+  });
+
+  describe("Problem Lab & teams", () => {
+    it("moderates suggestions, tracks the lifecycle, and runs team requests", async () => {
+      const alice = await makeMember(admin, "Alice Lab");
+      const carol = await makeMember(admin, "Carol Lab");
+      const reg = await registerVerified("Reg Lab");
+
+      const p = await alice.c.post("/api/problems", { title: `Detect drift in streaming data ${uniq()}`, description: "Build a detector that flags distribution shift in a stream of tabular events.", difficulty: "intermediate", concepts: ["drift"], skills: ["python"] });
+      expect(p.status).toBe(200);
+      expect(p.data.approval).toBe("pending");
+      expect((await new Client().get(`/api/problems`)).data.items.some((x: any) => x.id === p.data.id)).toBe(false);
+      expect((await carol.c.post(`/api/problems/${p.data.id}/interest`)).status).toBe(404); // not approved yet
+      expect((await carol.c.post(`/api/admin/problems/${p.data.id}/decision`, { decision: "approve" })).status).toBe(403);
+      expect((await admin.post(`/api/admin/problems/${p.data.id}/decision`, { decision: "approve" })).status).toBe(200);
+      expect((await new Client().get(`/api/problems`)).data.items.some((x: any) => x.id === p.data.id)).toBe(true);
+
+      expect((await reg.c.post(`/api/problems/${p.data.id}/interest`)).status).toBe(403); // registered, not a member
+      expect((await carol.c.post(`/api/problems/${p.data.id}/interest`)).data.interested).toBe(true);
+      expect((await new Client().get("/api/problems?stage=interested")).data.items.some((x: any) => x.id === p.data.id)).toBe(true);
+      expect((await reg.c.post(`/api/problems/${p.data.id}/save`)).data.saved).toBe(true); // any registered user can save
+
+      const t = await carol.c.post("/api/teams", { name: `Drift Hunters ${uniq()}`, description: "A team to build and evaluate drift detectors.", problemId: p.data.id, skills: ["python"], positions: 2, maxSize: 3 });
+      expect(t.status).toBe(200);
+      expect((await new Client().get(`/api/problems?stage=in_progress`)).data.items.some((x: any) => x.id === p.data.id)).toBe(true);
+
+      // join request → lead accepts
+      expect((await reg.c.post(`/api/teams/${t.data.id}/requests`, { message: "hi" })).status).toBe(403);
+      const r = await alice.c.post(`/api/teams/${t.data.id}/requests`, { message: "I can help with evaluation" });
+      expect(r.status).toBe(200);
+      expect((await alice.c.post(`/api/teams/${t.data.id}/requests`, {})).status).toBe(409);
+      expect((await alice.c.post(`/api/team-requests/${r.data.id}/decision`, { accept: true })).status).toBe(403); // requester cannot self-approve
+      expect((await carol.c.post(`/api/team-requests/${r.data.id}/decision`, { accept: true })).status).toBe(200);
+      await new Promise((res) => setTimeout(res, 500));
+      expect(await db.emailOutbox.count({ where: { toEmail: carol.email, template: "teamJoinRequest" } })).toBe(1);
+      expect(await db.emailOutbox.count({ where: { toEmail: alice.email, template: "teamRequestDecision" } })).toBe(1);
+      expect(await db.teamMember.count({ where: { teamId: t.data.id } })).toBe(2);
+
+      // invites: only the invitee can answer; only approved members can be invited
+      const dave = await makeMember(admin, "Dave Lab");
+      expect((await alice.c.post(`/api/teams/${t.data.id}/invites`, { slug: dave.slug })).status).toBe(403); // alice is not lead
+      const inv = await carol.c.post(`/api/teams/${t.data.id}/invites`, { slug: dave.slug });
+      expect(inv.status).toBe(200);
+      expect((await carol.c.post(`/api/team-requests/${inv.data.id}/decision`, { accept: true })).status).toBe(403);
+      expect((await dave.c.post(`/api/team-requests/${inv.data.id}/decision`, { accept: true })).status).toBe(200);
+      const full = await makeMember(admin, "Erin Lab");
+      expect((await full.c.post(`/api/teams/${t.data.id}/requests`, {})).status).toBe(409); // team full (max 3)
+      expect((await carol.c.post(`/api/teams/${t.data.id}/invites`, { slug: reg.slug })).status).toBe(404); // non-members cannot be invited
+
+      // lead protections
+      expect((await carol.c.del(`/api/teams/${t.data.id}/members/${carol.id}`)).status).toBe(409); // last lead
+      expect((await alice.c.del(`/api/teams/${t.data.id}/members/${dave.id}`)).status).toBe(403);
+      expect((await carol.c.del(`/api/teams/${t.data.id}/members/${dave.id}`)).status).toBe(200);
+      expect((await alice.c.del(`/api/teams/${t.data.id}/members/${alice.id}`)).status).toBe(200); // leaving
+
+      // submission & review → completed
+      const bad = await carol.c.post(`/api/problems/${p.data.id}/submissions`, { repoUrl: "https://evil.example/x", summary: "x".repeat(30) });
+      expect(bad.status).toBe(422);
+      const sub = await carol.c.post(`/api/problems/${p.data.id}/submissions`, { repoUrl: "https://github.com/example/drift", summary: "A detector using KS tests with a sliding window.", teamId: t.data.id });
+      expect(sub.status).toBe(200);
+      expect((await alice.c.post(`/api/problems/${p.data.id}/submissions`, { repoUrl: "https://github.com/example/x", summary: "y".repeat(30), teamId: t.data.id })).status).toBe(403); // not on the team any more
+      expect((await carol.c.post(`/api/admin/problems/submissions/${sub.data.id}/review`, { status: "accepted" })).status).toBe(403);
+      expect((await admin.post(`/api/admin/problems/submissions/${sub.data.id}/review`, { status: "accepted", complete: true })).status).toBe(200);
+      const done = (await new Client().get("/api/problems?stage=completed")).data.items;
+      expect(done.some((x: any) => x.id === p.data.id)).toBe(true);
+    });
+  });
+
+  describe("admin governance", () => {
+    it("assigns and revokes roles with audit entries, and protects the last self-lockout", async () => {
+      const m = await makeMember(admin, "Role Target");
+      expect((await admin.post(`/api/admin/users/${m.id}/roles`, { action: "grant", role: "admin" })).status).toBe(200);
+      expect((await m.c.get("/api/admin/stats")).status).toBe(200);
+      expect((await admin.post(`/api/admin/users/${m.id}/roles`, { action: "revoke", role: "admin" })).status).toBe(200);
+      expect((await m.c.get("/api/admin/stats")).status).toBe(403);
+      expect(await db.auditLog.count({ where: { targetId: m.id, action: { in: ["role.grant", "role.revoke"] } } })).toBe(2);
+      const me = (await admin.get("/api/auth/me")).data.user;
+      expect((await admin.post(`/api/admin/users/${me.id}/roles`, { action: "revoke", role: "admin" })).status).toBe(409);
+      expect((await admin.post(`/api/admin/users/${me.id}/status`, { action: "suspend" })).status).toBe(409);
+      expect((await admin.post(`/api/admin/users/${m.id}/roles`, { action: "grant", role: "member" })).status).toBe(422); // membership only via applications
+      const log = await admin.get("/api/admin/audit");
+      expect(log.status).toBe(200);
+      expect(log.data.items.length).toBeGreaterThan(0);
+    });
+
+    it("exactly three divisions, no create/delete API", async () => {
+      const items = (await new Client().get("/api/divisions")).data.items;
+      expect(items).toHaveLength(3);
+      expect((await admin.post("/api/admin/divisions", { name: "Fourth" })).status).toBe(404);
+      expect((await admin.del(`/api/admin/divisions/${items[0].id}`)).status).toBe(404);
+      expect((await admin.patch(`/api/admin/divisions/${items[0].id}`, { name: items[0].name })).status).toBe(200);
+    });
+  });
+
+  describe("uploads", () => {
+    it("accepts images by content and rejects everything else", async () => {
+      const u = await registerVerified("Up Loader");
+      const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+      const send = async (bytes: Buffer, name: string, type: string) => {
+        const form = new FormData();
+        form.append("file", new File([new Uint8Array(bytes)], name, { type }));
+        const res = await fetch("http://localhost:3000/api/me/upload", { method: "POST", headers: { Cookie: u.c.cookie, Origin: "http://localhost:3000" }, body: form });
+        return { status: res.status, data: await res.json() };
+      };
+      const ok = await send(png, "a.png", "image/png");
+      expect(ok.status).toBe(200);
+      expect(ok.data.url).toMatch(/^\/media\/[\w-]+\.png$/);
+      expect((await fetch(`http://localhost:3000${ok.data.url}`)).status).toBe(200);
+      expect((await send(Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"), "x.png", "image/png")).status).toBe(415);
+      expect((await send(Buffer.from("<?php echo 1;"), "x.jpg", "image/jpeg")).status).toBe(415);
+    });
+  });
+});

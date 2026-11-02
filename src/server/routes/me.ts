@@ -1,0 +1,119 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { HttpError } from "@/lib/auth";
+import { DEFAULT_EMAIL_PREFS } from "@/lib/constants";
+import { audit } from "@/lib/audit";
+import { rateLimit } from "@/lib/rate-limit";
+import { parseJson, toList } from "@/lib/utils";
+import { randomToken } from "@/lib/crypto";
+import { body, need, needUser, ok, router } from "../core";
+import { serializeProfile, profileInclude } from "../profiles";
+
+export const me = router();
+
+const host = (allowed: string[]) => (v: string) => {
+  try {
+    const h = new URL(v).hostname.replace(/^www\./, "");
+    return allowed.includes(h);
+  } catch {
+    return false;
+  }
+};
+const optionalUrl = (hosts: string[], label: string) =>
+  z
+    .string()
+    .trim()
+    .max(200)
+    .transform((v) => (v === "" ? null : v))
+    .refine((v) => v === null || host(hosts)(v), `Enter a full ${label} URL (https://…).`)
+    .nullable()
+    .optional();
+const text = (max: number) => z.string().trim().max(max).transform((v) => (v === "" ? null : v)).nullable().optional();
+const list = z.array(z.string().trim().min(1).max(40)).max(20).optional();
+
+export const profileSchema = z.object({
+  displayName: z.string().trim().min(2).max(80).optional(),
+  branch: text(60),
+  academicYear: text(40),
+  bio: text(600),
+  skills: list,
+  interests: list,
+  githubUrl: optionalUrl(["github.com"], "GitHub"),
+  xUrl: optionalUrl(["x.com", "twitter.com"], "X"),
+  contactEmail: z.string().trim().max(200).transform((v) => (v === "" ? null : v)).refine((v) => v === null || /^\S+@\S+\.\S+$/.test(v), "Enter a valid email.").nullable().optional(),
+  contactPhone: text(30),
+  showEmail: z.boolean().optional(),
+  showPhone: z.boolean().optional(),
+  isPublic: z.boolean().optional(),
+  divisionId: z.string().nullable().optional(),
+  avatarUrl: z.string().max(200).regex(/^\/media\/[a-zA-Z0-9_-]+\.(png|jpg|webp|gif)$/, "Invalid image.").nullable().optional(),
+});
+
+me.get("/profile", async (c) => {
+  const v = needUser(c);
+  const p = await db.profile.findUniqueOrThrow({ where: { userId: v.id }, include: profileInclude });
+  return c.json({ profile: serializeProfile(p, v), raw: { contactEmail: p.contactEmail, contactPhone: p.contactPhone, showEmail: p.showEmail, showPhone: p.showPhone, isPublic: p.isPublic } });
+});
+
+me.patch("/profile", async (c) => {
+  const v = need(c, "profile.edit_own");
+  const d = await body(c, profileSchema);
+  const { skills, interests, divisionId, ...rest } = d;
+  if (divisionId) {
+    if (!(await db.division.findUnique({ where: { id: divisionId } }))) throw new HttpError(422, "Unknown division.", { divisionId: "Pick one of the listed divisions." });
+    if (!v.isMember && !v.isAdmin) throw new HttpError(403, "Only CORTEX members can choose a division.");
+  }
+  await db.profile.update({
+    where: { userId: v.id },
+    data: { ...rest, ...(skills ? { skills: toList(skills) } : {}), ...(interests ? { interests: toList(interests) } : {}), ...(divisionId !== undefined ? { divisionId } : {}) },
+  });
+  return ok(c);
+});
+
+me.patch("/settings", async (c) => {
+  const v = needUser(c);
+  const d = await body(c, z.object({ discussions: z.boolean(), teams: z.boolean(), announcements: z.boolean(), moderation: z.boolean() }));
+  await db.user.update({ where: { id: v.id }, data: { emailPrefs: JSON.stringify({ ...DEFAULT_EMAIL_PREFS, ...d }) } });
+  return ok(c);
+});
+
+me.get("/settings", async (c) => {
+  const v = needUser(c);
+  const u = await db.user.findUniqueOrThrow({ where: { id: v.id } });
+  return c.json({ emailPrefs: { ...DEFAULT_EMAIL_PREFS, ...parseJson(u.emailPrefs, {}) } });
+});
+
+// ── Image uploads (avatars, blog covers). Stored outside /public and served by /media/[name]. ──
+const MAGIC: [string, number[], string][] = [
+  ["png", [0x89, 0x50, 0x4e, 0x47], "image/png"],
+  ["jpg", [0xff, 0xd8, 0xff], "image/jpeg"],
+  ["gif", [0x47, 0x49, 0x46, 0x38], "image/gif"],
+];
+function sniff(buf: Buffer): { ext: string; mime: string } | null {
+  for (const [ext, sig, mime] of MAGIC) if (sig.every((b, i) => buf[i] === b)) return { ext, mime };
+  if (buf.subarray(0, 4).toString() === "RIFF" && buf.subarray(8, 12).toString() === "WEBP") return { ext: "webp", mime: "image/webp" };
+  return null;
+}
+
+export const UPLOAD_DIR = path.join(process.cwd(), "storage", "uploads");
+
+me.post("/upload", async (c) => {
+  const v = need(c, "profile.edit_own");
+  rateLimit(`upload:${v.id}`, 20, 3600_000, "Upload limit reached. Try again later.");
+  const form = await c.req.parseBody();
+  const file = form["file"];
+  if (!(file instanceof File)) throw new HttpError(422, "Choose an image to upload.");
+  if (file.size > 3 * 1024 * 1024) throw new HttpError(413, "Images must be 3 MB or smaller.");
+  const buf = Buffer.from(await file.arrayBuffer());
+  const kind = sniff(buf);
+  if (!kind) throw new HttpError(415, "Only PNG, JPEG, WebP or GIF images are allowed.");
+  const name = `${randomToken(12)}.${kind.ext}`;
+  await fs.mkdir(UPLOAD_DIR, { recursive: true });
+  await fs.writeFile(path.join(UPLOAD_DIR, name), buf);
+  await db.mediaAsset.create({ data: { filename: name, originalName: file.name.slice(0, 120), mime: kind.mime, size: file.size, uploaderId: v.id, alt: (form["alt"] as string | undefined)?.slice(0, 200) } });
+  await audit(v.id, "media.upload", { type: "media", id: name });
+  return c.json({ ok: true, url: `/media/${name}` });
+});
+

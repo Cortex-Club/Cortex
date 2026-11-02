@@ -1,0 +1,32 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getViewer } from "@/lib/auth";
+import { AutoForm } from "@/components/ui/auto-form";
+
+export const metadata: Metadata = { title: "Create account" };
+
+export default async function RegisterPage() {
+  if (await getViewer()) redirect("/dashboard");
+  return (
+    <div className="container">
+      <div className="card auth-card">
+        <span className="eyebrow">Join the community</span>
+        <h1 style={{ fontSize: "1.6rem" }}>Create account</h1>
+        <p className="muted small">Anyone can register, with any email address — a college address is not required. You verify your email first, then you can apply for CORTEX membership whenever you like.</p>
+        <AutoForm
+          url="/api/auth/register"
+          submitLabel="Create account"
+          redirect="/verify-email"
+          hard
+          fields={[
+            { name: "name", label: "Full name", autoComplete: "name", required: true },
+            { name: "email", label: "Email", type: "email", autoComplete: "email", required: true },
+            { name: "password", label: "Password", type: "password", autoComplete: "new-password", required: true, help: "At least 10 characters, with a letter and a number." },
+          ]}
+        />
+        <p className="small muted" style={{ marginTop: 20 }}>Already registered? <Link href="/login" className="link">Sign in</Link></p>
+      </div>
+    </div>
+  );
+}

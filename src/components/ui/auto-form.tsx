@@ -1,0 +1,196 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { api, ApiError } from "@/lib/api-client";
+
+export type FieldDef = {
+  name: string; // dotted names build nested objects: "answers.heard_about"
+  label: string;
+  type?: "text" | "email" | "password" | "textarea" | "select" | "number" | "checkbox" | "list" | "date" | "url" | "image";
+  options?: { value: string; label: string }[];
+  help?: string;
+  placeholder?: string;
+  required?: boolean;
+  rows?: number;
+  full?: boolean;
+  autoComplete?: string;
+};
+
+type Values = Record<string, unknown>;
+
+function setDeep(obj: Values, path: string, value: unknown) {
+  const keys = path.split(".");
+  let cur = obj;
+  keys.slice(0, -1).forEach((k) => (cur = (cur[k] ??= {}) as Values));
+  cur[keys[keys.length - 1]] = value;
+}
+function getDeep(obj: Values, path: string): unknown {
+  return path.split(".").reduce<unknown>((o, k) => (o && typeof o === "object" ? (o as Values)[k] : undefined), obj);
+}
+
+function toPayload(fields: FieldDef[], values: Values, extra?: Values): Values {
+  const out: Values = { ...extra };
+  for (const f of fields) {
+    const raw = getDeep(values, f.name);
+    let v: unknown;
+    switch (f.type) {
+      case "checkbox": v = !!raw; break;
+      case "number": v = raw === "" || raw === undefined || raw === null ? undefined : Number(raw); break;
+      case "list": v = String(raw ?? "").split(/[\n,]/).map((s) => s.trim()).filter(Boolean); break;
+      case "select": v = raw === "" || raw === undefined ? null : raw; break;
+      case "image": v = raw ? raw : null; break;
+      default: v = raw ?? "";
+    }
+    setDeep(out, f.name, v);
+  }
+  return out;
+}
+
+export function initialValues(fields: FieldDef[], data: Values = {}): Values {
+  const v: Values = {};
+  for (const f of fields) {
+    const raw = getDeep(data, f.name);
+    if (f.type === "list") setDeep(v, f.name, Array.isArray(raw) ? raw.join(", ") : "");
+    else if (f.type === "checkbox") setDeep(v, f.name, !!raw);
+    else if (f.type === "date") setDeep(v, f.name, raw ? new Date(raw as string).toISOString().slice(0, 10) : "");
+    else setDeep(v, f.name, raw ?? "");
+  }
+  return v;
+}
+
+type Props = {
+  fields: FieldDef[];
+  url: string;
+  method?: "POST" | "PUT" | "PATCH";
+  initial?: Values;
+  extra?: Values; // constant payload fields (e.g. a token from the URL)
+  submitLabel?: string;
+  successMessage?: string;
+  redirect?: string; // navigate here on success (supports {id}/{slug} from the response)
+  refresh?: boolean; // router.refresh() on success (default true when no redirect)
+  reset?: boolean; // clear the form after success
+  hard?: boolean; // full page load on redirect (use after sign-in so the header re-renders)
+  columns?: boolean;
+  footer?: ReactNode;
+  secondary?: ReactNode;
+};
+
+export function AutoForm({ fields, url, method = "POST", initial, extra, submitLabel = "Save", successMessage = "Saved.", redirect, refresh, reset, hard, columns, footer, secondary }: Props) {
+  const router = useRouter();
+  const [values, setValues] = useState<Values>(() => initialValues(fields, initial));
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [message, setMessage] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const set = (name: string, v: unknown) => setValues((cur) => { const n = structuredClone(cur); setDeep(n, name, v); return n; });
+
+  async function upload(name: string, file: File) {
+    setBusy(true);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const r = await api<{ url: string }>("/api/me/upload", { form });
+      set(name, r.url);
+    } catch (e) {
+      setErrors((x) => ({ ...x, [name]: e instanceof ApiError ? e.message : "Upload failed." }));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setErrors({});
+    setMessage(null);
+    try {
+      const res = await api<Record<string, string>>(url, { method, body: toPayload(fields, values, extra) });
+      setMessage({ kind: "ok", text: successMessage });
+      if (reset) setValues(initialValues(fields, {}));
+      const dest = redirect?.replace(/\{(\w+)\}/g, (_, k) => res[k] ?? "");
+      if (dest && hard) { window.location.assign(dest); return; }
+      if (dest) router.push(dest);
+      if (refresh ?? !redirect) router.refresh();
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setErrors(err.fields ?? {});
+        setMessage({ kind: "err", text: err.message });
+      } else setMessage({ kind: "err", text: "Network problem. Please try again." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} noValidate>
+      {message && (
+        <div className={`alert ${message.kind === "ok" ? "ok" : ""}`} role={message.kind === "err" ? "alert" : "status"}>
+          {message.text}
+        </div>
+      )}
+      <div className={columns ? "form-grid" : undefined}>
+        {fields.map((f) => {
+          const id = `f-${f.name.replace(/\./g, "-")}`;
+          const err = errors[f.name];
+          const val = getDeep(values, f.name);
+          const common = { id, name: f.name, "aria-invalid": err ? true : undefined, "aria-describedby": err ? `${id}-err` : undefined } as const;
+          return (
+            <div key={f.name} className={`field ${f.full || f.type === "textarea" ? "full" : ""}`}>
+              {f.type === "checkbox" ? (
+                <label className="check">
+                  <input type="checkbox" {...common} checked={!!val} onChange={(e) => set(f.name, e.target.checked)} />
+                  <span>
+                    {f.label}
+                    {f.help && <span className="help" style={{ display: "block" }}>{f.help}</span>}
+                  </span>
+                </label>
+              ) : (
+                <>
+                  <label htmlFor={id}>
+                    {f.label}
+                    {f.required && <span aria-hidden="true" style={{ color: "var(--accent)" }}> *</span>}
+                  </label>
+                  {f.type === "textarea" ? (
+                    <textarea className="input" {...common} rows={f.rows ?? 4} placeholder={f.placeholder} value={String(val ?? "")} onChange={(e) => set(f.name, e.target.value)} />
+                  ) : f.type === "select" ? (
+                    <select className="input" {...common} value={String(val ?? "")} onChange={(e) => set(f.name, e.target.value)}>
+                      <option value="">{f.placeholder ?? "Select…"}</option>
+                      {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  ) : f.type === "image" ? (
+                    <div className="row">
+                      {typeof val === "string" && val && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={val} alt="" width={56} height={56} style={{ objectFit: "cover", border: "1px solid var(--line)" }} />
+                      )}
+                      <input className="input" {...common} type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => e.target.files?.[0] && upload(f.name, e.target.files[0])} />
+                      {typeof val === "string" && val && <button type="button" className="btn sm" onClick={() => set(f.name, "")}>Remove</button>}
+                    </div>
+                  ) : (
+                    <input
+                      className="input"
+                      {...common}
+                      type={f.type === "list" ? "text" : f.type ?? "text"}
+                      placeholder={f.placeholder ?? (f.type === "list" ? "Comma-separated" : undefined)}
+                      autoComplete={f.autoComplete}
+                      value={String(val ?? "")}
+                      onChange={(e) => set(f.name, e.target.value)}
+                    />
+                  )}
+                  {f.help && <span className="help">{f.help}</span>}
+                </>
+              )}
+              {err && <span className="err" id={`${id}-err`}>{err}</span>}
+            </div>
+          );
+        })}
+      </div>
+      <div className="row" style={{ marginTop: 8 }}>
+        <button className="btn primary" type="submit" disabled={busy}>{busy ? "Working…" : submitLabel}</button>
+        {secondary}
+      </div>
+      {footer}
+    </form>
+  );
+}

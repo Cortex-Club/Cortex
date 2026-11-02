@@ -1,0 +1,67 @@
+import { Hono } from "hono";
+import { HttpError } from "@/lib/auth";
+import { processOutbox } from "@/lib/email";
+import { db } from "@/lib/db";
+import { errorHandler, loadViewer, originGuard, ok, type Env } from "./core";
+import { auth } from "./routes/auth";
+import { me } from "./routes/me";
+import { membership } from "./routes/membership";
+import { posts, comments, reports } from "./routes/posts";
+import { resources, adminResources } from "./routes/resources";
+import { roadmaps } from "./routes/roadmaps";
+import { problems, adminProblems } from "./routes/problems";
+import { teams, teamRequests, adminTeams } from "./routes/teams";
+import { admin } from "./routes/admin";
+import { listMembers, getMember } from "./profiles";
+
+export const app = new Hono<Env>().basePath("/api");
+
+app.use("*", originGuard);
+app.use("*", loadViewer);
+app.onError(errorHandler);
+app.notFound((c) => c.json({ error: "Not found." }, 404));
+
+app.get("/health", async (c) => {
+  await db.$queryRaw`SELECT 1`;
+  return c.json({ ok: true });
+});
+
+app.route("/auth", auth);
+app.route("/me", me);
+app.route("/membership", membership);
+app.route("/posts", posts);
+app.route("/comments", comments);
+app.route("/reports", reports);
+app.route("/resources", resources);
+app.route("/roadmaps", roadmaps);
+app.route("/problems", problems);
+app.route("/teams", teams);
+app.route("/team-requests", teamRequests);
+
+// Public directory. Contact details pass through serializeProfile(), so they are only ever present for
+// approved members when the profile owner enabled them.
+app.get("/members", async (c) => {
+  const q = c.req.query();
+  return c.json(await listMembers(c.get("viewer"), { q: q.q, division: q.division, branch: q.branch, year: q.year, skill: q.skill, scope: q.scope === "all" ? "all" : "members", page: Number(q.page) || 1 }));
+});
+app.get("/members/:slug", async (c) => {
+  const m = await getMember(c.get("viewer"), c.req.param("slug"));
+  if (!m) throw new HttpError(404, "Profile not found.");
+  return c.json(m);
+});
+
+app.get("/divisions", async (c) => c.json({ items: await db.division.findMany({ orderBy: { sortOrder: "asc" } }) }));
+app.get("/categories", async (c) => c.json({ items: await db.category.findMany({ orderBy: { sortOrder: "asc" } }) }));
+
+// Administration — each route performs its own permission check.
+app.route("/admin", admin);
+app.route("/admin/resources", adminResources);
+app.route("/admin/problems", adminProblems);
+app.route("/admin/teams", adminTeams);
+
+// Email retry worker for external schedulers (Vercel Cron, GitHub Actions, etc.)
+app.post("/cron/email", async (c) => {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || c.req.header("authorization") !== `Bearer ${secret}`) throw new HttpError(401, "Unauthorized.");
+  return ok(c, { processed: await processOutbox(100) });
+});

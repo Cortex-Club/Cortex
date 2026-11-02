@@ -1,0 +1,50 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getViewer } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { AutoForm } from "@/components/ui/auto-form";
+import { PageHead } from "@/components/ui/misc";
+
+export const metadata: Metadata = { title: "Create a team" };
+export const dynamic = "force-dynamic";
+
+export default async function NewTeamPage({ searchParams }: { searchParams: Promise<{ problem?: string }> }) {
+  const { problem } = await searchParams;
+  const v = await getViewer();
+  if (!v) redirect("/login?next=/teams/new");
+  if (!v.perms.has("team.create")) {
+    return (
+      <div className="container" style={{ padding: "72px 24px" }}>
+        <div className="card narrow"><h1 style={{ fontSize: "1.3rem" }}>Members can create teams</h1><p className="muted">Team creation is limited to approved CORTEX members.</p><Link href="/join" className="btn primary">Apply for membership</Link></div>
+      </div>
+    );
+  }
+  const problems = await db.problem.findMany({ where: { approval: "approved", stage: { not: "completed" } }, orderBy: { title: "asc" }, select: { id: true, title: true } });
+  return (
+    <>
+      <PageHead eyebrow="Collaboration" title="Create a team">Teams are open to members from all three divisions.</PageHead>
+      <div className="container" style={{ paddingBottom: 80, maxWidth: 820 }}>
+        <div className="card">
+          <AutoForm
+            columns
+            url="/api/teams"
+            submitLabel="Create team"
+            redirect="/teams/{slug}"
+            initial={{ problemId: problem ?? "", positions: 2, maxSize: 5 }}
+            fields={[
+              { name: "name", label: "Team name", required: true },
+              { name: "problemId", label: "Associated challenge (optional)", type: "select", options: problems.map((p) => ({ value: p.id, label: p.title })) },
+              { name: "description", label: "Description", type: "textarea", rows: 4, required: true },
+              { name: "objective", label: "Project objective", type: "textarea", rows: 3 },
+              { name: "skills", label: "Required skills", type: "list", placeholder: "Python, PyTorch, …" },
+              { name: "positions", label: "Open positions", type: "number" },
+              { name: "maxSize", label: "Maximum team size", type: "number" },
+              { name: "repoUrl", label: "Repository (optional)", type: "url", placeholder: "https://github.com/…" },
+            ]}
+          />
+        </div>
+      </div>
+    </>
+  );
+}
