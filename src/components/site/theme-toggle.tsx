@@ -9,13 +9,32 @@ export function ThemeToggle() {
   function toggle() {
     const next = theme === "dark" ? "light" : "dark";
     const root = document.documentElement;
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      root.classList.add("theme-anim");
-      window.setTimeout(() => root.classList.remove("theme-anim"), 450);
+    const applyTheme = () => {
+      root.dataset.theme = next;
+      try { localStorage.setItem("cortex-theme", next); } catch {}
+      setTheme(next);
+    };
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const startViewTransition = (document as Document & {
+      startViewTransition?: (callback: () => void) => { finished: Promise<void> };
+    }).startViewTransition;
+
+    if (!reduceMotion && startViewTransition) {
+      const directionClass = `theme-wipe-${next}`;
+      root.classList.add("theme-wipe", directionClass);
+      const clearTransition = () => {
+        root.classList.remove("theme-wipe", "theme-wipe-dark", "theme-wipe-light");
+      };
+      try {
+        const transition = startViewTransition.call(document, applyTheme);
+        void transition.finished.then(clearTransition, clearTransition);
+      } catch {
+        clearTransition();
+        applyTheme();
+      }
+    } else {
+      applyTheme();
     }
-    root.dataset.theme = next;
-    try { localStorage.setItem("cortex-theme", next); } catch {}
-    setTheme(next);
   }
 
   return (

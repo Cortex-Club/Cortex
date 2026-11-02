@@ -5,36 +5,81 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 export const NAV = [
+  { href: "/", label: "Home" },
   { href: "/#about", label: "About" },
   { href: "/#divisions", label: "Divisions" },
   { href: "/#team", label: "Team" },
+  { href: "/join", label: "Join" },
+];
+
+const EXPLORE = [
+  { href: "/events", label: "Events" },
+  { href: "/teams", label: "Team applications" },
+  { href: "/register", label: "Create account" },
   { href: "/insights", label: "Insights" },
-  { href: "/research", label: "Research" },
-  { href: "/learn", label: "Learn" },
+  { href: "/research", label: "Research Radar" },
+  { href: "/learn", label: "Learning Hub" },
   { href: "/problems", label: "Problem Lab" },
 ];
 
 export function HeaderNav({ children }: { children: ReactNode }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState("top");
   useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    if (path !== "/") {
+      setActiveSection("");
+      return;
+    }
+    const ids = ["top", "about", "divisions", "team"];
+    const nodes = ids.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
+    const observer = new IntersectionObserver((entries) => {
+      const current = entries.filter((entry) => entry.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (current) setActiveSection(current.target.id);
+    }, { rootMargin: "-24% 0px -62% 0px", threshold: [0, .2, .45, .7] });
+    nodes.forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, [path]);
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [open]);
 
   return (
     <>
       <nav className={`nav ${open ? "open" : ""}`} id="primary-nav" aria-label="Primary">
-        {NAV.map((n) => {
-          const base = n.href.startsWith("/#") ? null : n.href;
-          const current = base && (path === base || path.startsWith(base + "/"));
-          return (
-            <Link key={n.href} href={n.href} aria-current={current ? "page" : undefined} onClick={() => setOpen(false)}>
-              {n.label}
-            </Link>
-          );
-        })}
+        <div className="nav-primary">
+          {NAV.map((n) => {
+            const base = n.href.startsWith("/#") ? null : n.href;
+            const sectionId = n.href === "/" ? "top" : n.href.startsWith("/#") ? n.href.slice(2) : null;
+            const current = path === "/"
+              ? sectionId ? activeSection === sectionId : false
+              : base ? (base === "/" ? path === "/" : path === base || path.startsWith(base + "/")) : false;
+            return (
+              <Link key={n.href} href={n.href} aria-current={current ? (path === "/" ? "location" : "page") : undefined} onClick={() => setOpen(false)}>
+                {n.label}
+              </Link>
+            );
+          })}
+          <details className="nav-more">
+            <summary>Explore</summary>
+            <div className="nav-more-menu">
+              {EXPLORE.map((n) => <Link key={n.href} href={n.href} aria-current={path === n.href || path.startsWith(`${n.href}/`) ? "page" : undefined} onClick={() => setOpen(false)}>{n.label}</Link>)}
+            </div>
+          </details>
+        </div>
+        <div className="nav-utility">
+          {children}
+        </div>
       </nav>
       <div className="header-actions">
-        {children}
-        <button type="button" className="icon-btn menu-btn" aria-expanded={open} aria-controls="primary-nav" aria-label="Menu" onClick={() => setOpen((o) => !o)}>
+        <button type="button" className="icon-btn menu-btn" aria-expanded={open} aria-controls="primary-nav" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((o) => !o)}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             {open ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
           </svg>

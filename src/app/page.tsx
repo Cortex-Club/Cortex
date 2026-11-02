@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { db } from "@/lib/db";
 import { getViewer } from "@/lib/auth";
 import { listPosts } from "@/server/posts";
@@ -6,11 +7,11 @@ import { listResources } from "@/server/routes/resources";
 import { listRoadmaps } from "@/server/routes/roadmaps";
 import { listProblems } from "@/server/routes/problems";
 import { getDivisions, getLeadership, getSetting } from "@/server/site";
-import { MazeC } from "@/components/brand/logo";
 import { Robot } from "@/components/brand/robot";
-import { Rail } from "@/components/site/rail";
+import { SectionRail } from "@/components/site/section-rail";
 import { PostCard, ProblemCard, ResourceCard, RoadmapCard } from "@/components/cards";
 import { Arrow, Avatar, Empty } from "@/components/ui/misc";
+import { EventPopup } from "@/components/events/event-popup";
 
 export const dynamic = "force-dynamic";
 
@@ -44,11 +45,10 @@ export default async function Home() {
   const topLead = leadership.filter((l) => l.group === "leadership");
   const divLeads = leadership.filter((l) => l.group === "division_lead");
   const others = leadership.filter((l) => l.group === "member");
+  const upcomingEvents = await db.event.findMany({ where: { published: true, archived: false, startsAt: { gte: new Date() } }, orderBy: [{ featured: "desc" }, { startsAt: "asc" }], take: 3, include: { _count: { select: { registrations: { where: { status: "confirmed" } } } } } });
 
   return (
     <>
-      <Rail />
-
       {/* ───────── Hero ───────── */}
       <section className="hero" id="top" aria-labelledby="hero-title">
         <div className="hero-bg" />
@@ -56,9 +56,10 @@ export default async function Home() {
         <div className="hero-slash thin" />
         <Robot />
         <div className="hero-tags" aria-hidden="true">{hero.tags.map((t) => <span key={t}>{t}</span>)}</div>
+        <SectionRail />
         <div className="container">
           <div className="hero-copy">
-            <span className="eyebrow"><MazeC className="mono-c" /> AI &amp; Machine Learning Society</span>
+            <span className="eyebrow hero-kicker">AI-Focused Society</span>
             <h1 id="hero-title" className="hero-title">
               Beyond the<span className="red">Obvious.</span>
             </h1>
@@ -70,14 +71,15 @@ export default async function Home() {
             <div className="hero-pillars" aria-hidden="true"><span>Think</span>/<b>Explore</b>/<span>Build</span></div>
           </div>
         </div>
+        <Link className="hero-scroll" href="#about" aria-label="Scroll to About CORTEX"><span /></Link>
       </section>
 
       {/* ───────── About ───────── */}
       <section className="section" id="about" aria-labelledby="about-h">
-        <div className="container about-grid">
+        <div className="container about-grid" data-reveal>
           <div>
-            <span className="eyebrow">About CORTEX</span>
-            <h2 id="about-h">A society built around depth, not noise.</h2>
+            <span className="eyebrow">The society</span>
+            <h2 id="about-h">About CORTEX</h2>
             <p className="muted" style={{ fontSize: "1.05rem" }}>{about.purpose}</p>
             <ul className="stack" style={{ padding: 0, listStyle: "none", marginTop: 28 }}>
               {about.activities.map((a) => (
@@ -85,8 +87,8 @@ export default async function Home() {
               ))}
             </ul>
             <div className="row" style={{ marginTop: 28 }}>
-              <div className="stat"><b>{memberCount}</b><span>Members</span></div>
-              <div className="stat"><b>3</b><span>Divisions</span></div>
+              <div className="stat"><b>{memberCount}</b><span>Community members</span></div>
+              <div className="stat"><b>{divisions.length}</b><span>Divisions</span></div>
             </div>
           </div>
           <div>
@@ -100,18 +102,36 @@ export default async function Home() {
       {/* ───────── Divisions ───────── */}
       <section className="section alt" id="divisions" aria-labelledby="div-h">
         <div className="container">
-          <SectionHead id="div-h" eyebrow="Structure" title="Three divisions" blurb="Members collaborate across all three. Teams are never limited to one division." />
+          <SectionHead id="div-h" eyebrow="Structure" title="Our divisions" blurb="Members collaborate across all three. Teams are never limited to one division." />
           <div className="grid c3">
             {divisions.map((d, i) => (
-              <article key={d.id} className="card hover division-card">
-                <div className="idx">0{i + 1}</div>
-                <h3>{d.name}</h3>
-                {d.tagline && <p className="small" style={{ color: "var(--accent)", fontWeight: 600, marginBottom: 8 }}>{d.tagline}</p>}
-                <p className="muted small" style={{ margin: 0 }}>{d.description}</p>
-                <Link className="link" style={{ display: "inline-block", marginTop: 16 }} href={`/members?division=${d.slug}`}>View members <Arrow /></Link>
+              <article key={d.id} className="card hover division-card" data-reveal>
+                <div className="division-icon" aria-hidden="true"><DivisionGlyph index={i} /></div>
+                <div className="division-copy">
+                  <div className="idx">0{i + 1}</div>
+                  <h3>{d.name}</h3>
+                  {d.tagline && <p className="division-tagline small">{d.tagline}</p>}
+                  <p className="muted small division-description">{d.description}</p>
+                  <Link className="link division-link" href={`/members?division=${d.slug}`}>View members <Arrow /></Link>
+                </div>
               </article>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* ───────── Events ───────── */}
+      <section className="section" id="events" aria-labelledby="events-h">
+        <div className="container">
+          <div className="section-head">
+            <div><span className="eyebrow">CORTEX calendar</span><h2 id="events-h">Upcoming events</h2><p>Talks, workshops and society sessions. Register directly on the CORTEX website.</p></div>
+            <div className="row"><EventPopup items={upcomingEvents.map((event) => ({ ...event, startsAt: event.startsAt.toISOString() }))} /><Link href="/events" className="link">All events <Arrow /></Link></div>
+          </div>
+          {upcomingEvents.length ? <div className="grid c3 event-grid">{upcomingEvents.map((event) => <article className="card event-card" key={event.slug} style={{ "--event-accent": event.accentColor } as CSSProperties}>
+            <span className="chip on">{event.category}</span><h3><Link href={`/events/${event.slug}`}>{event.title}</Link></h3>
+            <time className="small muted" dateTime={event.startsAt.toISOString()}>{new Intl.DateTimeFormat("en-IN", { timeZone: event.timezone, dateStyle: "medium", timeStyle: "short" }).format(event.startsAt)} · {event.timezone}</time>
+            <p className="small muted">{event.summary}</p>{event.showAttendeeCount && <p className="small muted">{event._count.registrations} confirmed attendees</p>}<Link className="link" href={`/events/${event.slug}`}>{event.buttonLabel} →</Link>
+          </article>)}</div> : <Empty>New event dates will appear here once published. <Link className="link" href="/events">View the event calendar</Link></Empty>}
         </div>
       </section>
 
@@ -214,4 +234,10 @@ function PersonCard({ p }: { p: { name: string; title: string; bio: string | nul
       </div>
     </article>
   );
+}
+
+function DivisionGlyph({ index }: { index: number }) {
+  if (index === 0) return <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="7" y="7" width="18" height="18" rx="2" /><path d="M12 12h8v8h-8zM16 3v4m0 18v4M3 16h4m18 0h4M9 5l2 2m10 18 2 2m4-18-2 2M7 21l-2 2" /></svg>;
+  if (index === 1) return <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="m16 3 12 7v12l-12 7-12-7V10zM4 10l12 7 12-7M16 17v12" /></svg>;
+  return <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m11 9-7 7 7 7m10-14 7 7-7 7m-4-19-4 18" /></svg>;
 }

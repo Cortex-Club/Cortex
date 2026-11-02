@@ -13,7 +13,7 @@ export default async function RegisterPage() {
       <div className="card auth-card">
         <span className="eyebrow">Join the community</span>
         <h1 style={{ fontSize: "1.6rem" }}>Create account</h1>
-        <p className="muted small">Anyone can register, with any email address — a college address is not required. You verify your email first, then you can apply for CORTEX membership whenever you like.</p>
+        <p className="muted small">Create a Learner account with any email address — a college address is not required. Verify your email first, then apply to become a CORTEX Community member whenever you like.</p>
         <AutoForm
           url="/api/auth/register"
           submitLabel="Create account"

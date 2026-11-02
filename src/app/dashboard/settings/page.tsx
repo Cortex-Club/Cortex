@@ -44,14 +44,14 @@ export default async function SettingsPage() {
                 { name: "githubUrl", label: "GitHub URL", type: "url", placeholder: "https://github.com/you" },
                 { name: "xUrl", label: "X URL", type: "url", placeholder: "https://x.com/you" },
                 { name: "bio", label: "Short biography", type: "textarea", rows: 4, full: true },
-                { name: "isPublic", label: "Show my profile in the public directory", help: "CORTEX members are listed by default. Turn this off to hide your profile from search and the directory.", type: "checkbox", full: true },
+                { name: "isPublic", label: "Show my profile in the public directory", help: "Community members are listed by default. Turn this off to hide your profile from search and the directory.", type: "checkbox", full: true },
               ]}
             />
           </section>
 
           <section className="card" aria-labelledby="s-contact">
             <h2 id="s-contact" style={{ fontSize: "1rem" }}>Contact privacy</h2>
-            <p className="small muted">Only approved CORTEX members can ever see these, and only the ones you switch on. They are never included in public pages, API responses, search or page source for anyone else.</p>
+            <p className="small muted">Only approved CORTEX Community members can ever see these, and only the ones you switch on. They are never included in public pages, API responses, search or page source for anyone else.</p>
             <AutoForm
               columns
               url="/api/me/profile"
@@ -61,8 +61,8 @@ export default async function SettingsPage() {
               fields={[
                 { name: "contactEmail", label: "Contact email (optional)", type: "email", help: "Separate from your login email." },
                 { name: "contactPhone", label: "Phone (optional)", type: "text" },
-                { name: "showEmail", label: "Let CORTEX members see my email", type: "checkbox" },
-                { name: "showPhone", label: "Let CORTEX members see my phone", type: "checkbox" },
+                { name: "showEmail", label: "Let Community members see my email", type: "checkbox" },
+                { name: "showPhone", label: "Let Community members see my phone", type: "checkbox" },
               ]}
             />
           </section>

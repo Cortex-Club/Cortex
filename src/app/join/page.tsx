@@ -8,7 +8,7 @@ import { getSetting } from "@/server/site";
 import { AutoForm, type FieldDef } from "@/components/ui/auto-form";
 import { PageHead, fmtDate } from "@/components/ui/misc";
 
-export const metadata: Metadata = { title: "Join CORTEX", description: "Apply for CORTEX membership." };
+export const metadata: Metadata = { title: "Join CORTEX", description: "Apply to become a CORTEX Community member." };
 export const dynamic = "force-dynamic";
 
 export default async function JoinPage() {
@@ -39,7 +39,7 @@ export default async function JoinPage() {
 
   return (
     <>
-      <PageHead eyebrow="Join CORTEX" title="Become a member">Registration is open to everyone. CORTEX membership is a separate step — an administrator reviews each application.</PageHead>
+      <PageHead eyebrow="Join CORTEX" title="Join the community">Anyone can learn on CORTEX. Community membership is a separate step — an administrator reviews each application.</PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
         <div className="grid" style={{ gridTemplateColumns: "minmax(0,1fr) 360px", gap: 48, alignItems: "start" }}>
           <div>
@@ -54,7 +54,7 @@ export default async function JoinPage() {
               <div className="card stack"><h2 style={{ fontSize: "1.1rem" }}>Verify your email first</h2><p className="muted">We need a verified email before you can apply.</p><Link href="/verify-email" className="btn primary">Verify email</Link></div>
             )}
             {v?.emailVerified && v.membership === "approved" && (
-              <div className="card stack"><h2 style={{ fontSize: "1.1rem" }}>You are a CORTEX member 🎉</h2><p className="muted">Approved {app?.decidedAt ? fmtDate(app.decidedAt) : ""}. Head to your dashboard to write, propose challenges or build a team.</p><Link href="/dashboard" className="btn primary">Open dashboard</Link></div>
+              <div className="card stack"><h2 style={{ fontSize: "1.1rem" }}>You are a CORTEX Community member 🎉</h2><p className="muted">Approved {app?.decidedAt ? fmtDate(app.decidedAt) : ""}. Head to your dashboard to write, propose challenges or build a team.</p><Link href="/dashboard" className="btn primary">Open dashboard</Link></div>
             )}
             {v?.emailVerified && v.membership === "pending" && (
               <div className="card stack"><span className="chip solid" style={{ alignSelf: "start" }}>Pending review</span><h2 style={{ fontSize: "1.1rem" }}>Your application is in</h2><p className="muted">Submitted {app ? fmtDate(app.createdAt) : ""}. You will receive an email when an administrator has decided. You do not need to do anything else.</p></div>

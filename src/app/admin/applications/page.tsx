@@ -51,7 +51,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
             {Object.entries(answers).map(([k, val]) => <div key={k} className="small"><b>{label.get(k) ?? k}</b><p style={{ margin: "4px 0 0" }}>{val}</p></div>)}
             {a.status === "pending" ? (
               <div className="row">
-                <Act url={`/api/admin/applications/${a.id}/decision`} body={{ decision: "approve" }} className="btn primary sm" confirm={`Approve ${a.fullName} as a CORTEX member? They will be emailed.`}>Approve</Act>
+                <Act url={`/api/admin/applications/${a.id}/decision`} body={{ decision: "approve" }} className="btn primary sm" confirm={`Approve ${a.fullName} as a CORTEX Community member? They will be emailed.`}>Approve</Act>
                 <Act url={`/api/admin/applications/${a.id}/decision`} body={{ decision: "reject" }} promptReason="Optional note to the applicant (included in the email):" className="btn danger sm">Reject</Act>
               </div>
             ) : (

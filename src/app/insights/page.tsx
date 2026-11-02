@@ -29,7 +29,7 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
         title="Insights"
         actions={canWrite ? <Link href="/insights/write" className="btn primary">Write an article</Link> : undefined}
       >
-        Technical writing from CORTEX members. Anyone can read; registered users can ask questions and reply.
+        Technical writing from CORTEX Community members. Anyone can read; Learners can ask questions and reply.
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
         <FilterForm action="/insights">

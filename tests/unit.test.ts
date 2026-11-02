@@ -5,8 +5,9 @@ import { serializeProfile } from "@/server/profiles";
 import { rateLimit, rejectDuplicate } from "@/lib/rate-limit";
 import { templates, esc } from "@/lib/email/templates";
 import { DEFAULT_ROLES, PERMISSIONS } from "@/lib/permissions";
+import { hasAdminAccess } from "@/lib/access";
 
-const viewer = (over: Partial<Viewer> & { perms?: string[] } = {}): Viewer => ({
+const viewer = (over: Omit<Partial<Viewer>, "perms"> & { perms?: string[] } = {}): Viewer => ({
   id: "u1", email: "v@example.com", name: "V", slug: "v", avatarUrl: null, emailVerified: true, suspended: false, membership: "approved",
   roles: [], leadDivisionIds: [], isAdmin: false, isMember: false, isLead: false, ...over, perms: new Set(over.perms ?? []),
 });
@@ -86,6 +87,20 @@ describe("permission model", () => {
     expect(by.member.has("user.manage")).toBe(false);
     expect(by.division_lead.has("roadmap.manage")).toBe(false);
     expect(by.division_lead.has("roadmap.manage_division")).toBe(true);
+    expect(by.president.has("role.assign")).toBe(true);
+    expect(by.vice_president.has("event.manage")).toBe(true);
+    expect(by.faculty_coordinator.has("settings.manage")).toBe(true);
+    expect(by.treasurer.has("event.registrations.view")).toBe(true);
+    expect(by.treasurer.has("event.registrations.manage")).toBe(true);
+    expect(by.treasurer.has("event.manage")).toBe(false);
+    expect(by.treasurer.has("role.assign")).toBe(false);
+    expect(by.cortex_team_lead.has("roadmap.manage_division")).toBe(true);
+    expect(by.cortex_team_lead.has("roadmap.manage")).toBe(false);
+    expect(by.associate.has("team.collaborate")).toBe(true);
+    expect(by.associate.has("user.manage")).toBe(false);
+    expect(hasAdminAccess(viewer({ perms: ["event.registrations.view"] }))).toBe(true);
+    expect(hasAdminAccess(viewer({ perms: ["event.registrations.manage"] }))).toBe(true);
+    expect(hasAdminAccess(viewer({ perms: ["team.collaborate"] }))).toBe(false);
   });
 });
 

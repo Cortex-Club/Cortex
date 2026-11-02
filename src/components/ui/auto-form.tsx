@@ -7,7 +7,7 @@ import { api, ApiError } from "@/lib/api-client";
 export type FieldDef = {
   name: string; // dotted names build nested objects: "answers.heard_about"
   label: string;
-  type?: "text" | "email" | "password" | "textarea" | "select" | "number" | "checkbox" | "list" | "date" | "url" | "image";
+  type?: "text" | "email" | "password" | "textarea" | "select" | "number" | "checkbox" | "list" | "date" | "datetime-local" | "url" | "image";
   options?: { value: string; label: string }[];
   help?: string;
   placeholder?: string;
@@ -15,6 +15,7 @@ export type FieldDef = {
   rows?: number;
   full?: boolean;
   autoComplete?: string;
+  timezoneField?: string;
 };
 
 type Values = Record<string, unknown>;
@@ -29,6 +30,29 @@ function getDeep(obj: Values, path: string): unknown {
   return path.split(".").reduce<unknown>((o, k) => (o && typeof o === "object" ? (o as Values)[k] : undefined), obj);
 }
 
+function datetimeForZone(value: string, timeZone?: string): string {
+  if (!timeZone) return new Date(value).toISOString();
+  try {
+    const guess = Date.parse(`${value}:00Z`);
+    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(new Date(guess)).map((p) => [p.type, p.value]));
+    const represented = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute), Number(parts.second));
+    return new Date(guess - (represented - guess)).toISOString();
+  } catch { return new Date(value).toISOString(); }
+}
+
+function datetimeInputValue(raw: unknown, timeZone?: string): string {
+  if (!raw) return "";
+  const date = new Date(raw as string);
+  if (!timeZone) {
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+  try {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(date).map((part) => [part.type, part.value]));
+    return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+  } catch { return datetimeInputValue(raw); }
+}
+
 function toPayload(fields: FieldDef[], values: Values, extra?: Values): Values {
   const out: Values = { ...extra };
   for (const f of fields) {
@@ -37,6 +61,7 @@ function toPayload(fields: FieldDef[], values: Values, extra?: Values): Values {
     switch (f.type) {
       case "checkbox": v = !!raw; break;
       case "number": v = raw === "" || raw === undefined || raw === null ? undefined : Number(raw); break;
+      case "datetime-local": v = raw ? datetimeForZone(String(raw), f.timezoneField ? String(getDeep(values, f.timezoneField) ?? "") : undefined) : null; break;
       case "list": v = String(raw ?? "").split(/[\n,]/).map((s) => s.trim()).filter(Boolean); break;
       case "select": v = raw === "" || raw === undefined ? null : raw; break;
       case "image": v = raw ? raw : null; break;
@@ -54,6 +79,7 @@ export function initialValues(fields: FieldDef[], data: Values = {}): Values {
     if (f.type === "list") setDeep(v, f.name, Array.isArray(raw) ? raw.join(", ") : "");
     else if (f.type === "checkbox") setDeep(v, f.name, !!raw);
     else if (f.type === "date") setDeep(v, f.name, raw ? new Date(raw as string).toISOString().slice(0, 10) : "");
+    else if (f.type === "datetime-local") setDeep(v, f.name, datetimeInputValue(raw, f.timezoneField ? String(getDeep(data, f.timezoneField) ?? "") : undefined));
     else setDeep(v, f.name, raw ?? "");
   }
   return v;

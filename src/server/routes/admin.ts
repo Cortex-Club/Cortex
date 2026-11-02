@@ -11,6 +11,7 @@ import { body, need, ok, router } from "../core";
 import { decideApplication, appAnswers } from "./membership";
 import { UPLOAD_DIR } from "./me";
 import { SETTING_DEFAULTS } from "../site";
+import { ADMIN_ROLE_KEYS, DIVISION_LEAD_ROLE_KEYS, MANAGEABLE_ROLE_KEYS } from "@/lib/permissions";
 
 export const admin = router();
 
@@ -73,16 +74,41 @@ admin.post("/users/:id/roles", async (c) => {
   const d = await body(c, z.object({ action: z.enum(["grant", "revoke"]), role: z.string().min(1), divisionId: z.string().nullable().optional() }));
   const target = await db.user.findUnique({ where: { id } });
   if (!target) throw new HttpError(404, "User not found.");
-  if (d.role === "user") throw new HttpError(422, "The base user role cannot be changed.");
-  if (d.role === "member") throw new HttpError(422, "Membership is managed through applications. Use the membership controls.");
-  if (d.role === "division_lead") {
+  if (!(MANAGEABLE_ROLE_KEYS as readonly string[]).includes(d.role)) throw new HttpError(422, "That role cannot be assigned here.");
+  const isDivisionLead = (DIVISION_LEAD_ROLE_KEYS as readonly string[]).includes(d.role);
+  const isPrivileged = (ADMIN_ROLE_KEYS as readonly string[]).includes(d.role);
+  if (d.action === "grant" && isPrivileged && id === v.id) throw new HttpError(409, "Administrative officer roles must be assigned to another verified account.");
+  if (isPrivileged || isDivisionLead || d.role === "treasurer") {
+    if (!target.emailVerifiedAt || target.accountStatus !== "active") throw new HttpError(409, "Only verified, active accounts can receive an officer role.");
+  }
+  if (isDivisionLead) {
     if (!d.divisionId || !(await db.division.findUnique({ where: { id: d.divisionId } }))) throw new HttpError(422, "Choose a division for the lead role.");
     if (d.action === "grant" && target.membershipStatus !== "approved") throw new HttpError(409, "Only approved CORTEX members can become division leads.");
   }
-  if (d.action === "revoke" && d.role === "admin" && id === v.id) throw new HttpError(409, "You cannot revoke your own administrator role.");
-  if (d.action === "grant") await grantRole(id, d.role, { divisionId: d.role === "division_lead" ? d.divisionId : null, by: v.id });
-  else await revokeRole(id, d.role, d.role === "division_lead" ? d.divisionId : undefined);
+  if (d.action === "revoke" && isPrivileged) {
+    if (id === v.id) throw new HttpError(409, "You cannot revoke your own administrative officer role.");
+    const remaining = await db.userRole.count({ where: { userId: { not: id }, role: { key: { in: [...ADMIN_ROLE_KEYS] } }, user: { accountStatus: "active", emailVerifiedAt: { not: null } } } });
+    if (remaining === 0) throw new HttpError(409, "Keep at least one verified, active administrative officer assigned.");
+  }
+  if (d.action === "grant") await grantRole(id, d.role, { divisionId: isDivisionLead ? d.divisionId : null, by: v.id });
+  else await revokeRole(id, d.role, isDivisionLead ? d.divisionId : undefined);
   await audit(v.id, d.action === "grant" ? "role.grant" : "role.revoke", { type: "user", id }, { role: d.role, divisionId: d.divisionId ?? null });
+  return ok(c);
+});
+
+admin.post("/users/:id/membership/add", async (c) => {
+  const v = need(c, "membership.review");
+  const id = c.req.param("id");
+  const d = await body(c, z.object({ note: z.string().trim().max(300).optional() }));
+  const target = await db.user.findUnique({ where: { id }, include: { profile: true } });
+  if (!target) throw new HttpError(404, "User not found.");
+  if (!target.emailVerifiedAt || target.accountStatus !== "active") throw new HttpError(409, "Only verified, active accounts can be added as associates.");
+  if (target.membershipStatus !== "none") throw new HttpError(409, "Only accounts without a pending or approved membership can be added directly.");
+  await db.user.update({ where: { id }, data: { membershipStatus: "approved" } });
+  await grantRole(id, "member", { by: v.id });
+  await grantRole(id, "associate", { by: v.id });
+  await audit(v.id, "membership.manual_add", { type: "user", id }, { note: d.note ?? null });
+  sendTemplate(target.email, "applicationDecision", { name: target.profile?.displayName ?? target.email, approved: true, note: d.note ?? "Your membership was added by a CORTEX administrator." }, `manual-member:${id}`);
   return ok(c);
 });
 
@@ -94,8 +120,85 @@ admin.post("/users/:id/membership/revoke", async (c) => {
   if (!u || u.membershipStatus !== "approved") throw new HttpError(404, "That user is not an approved member.");
   await db.user.update({ where: { id }, data: { membershipStatus: "none" } });
   await revokeRole(id, "member");
+  await revokeRole(id, "associate");
   await revokeRole(id, "division_lead");
+  await revokeRole(id, "cortex_team_lead");
+  await db.chapterMember.updateMany({ where: { userId: id, status: "active" }, data: { status: "left", leftAt: new Date() } });
   await audit(v.id, "membership.revoke", { type: "user", id }, { reason });
+  return ok(c);
+});
+
+// ───────────── Chapters / member batches ─────────────
+admin.get("/chapters", async (c) => {
+  need(c, "site.manage");
+  const rows = await db.chapter.findMany({
+    orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+    include: { members: { where: { status: "active" }, orderBy: { joinedAt: "asc" }, include: { user: { select: { id: true, email: true, profile: { select: { displayName: true } } } } } } },
+  });
+  return c.json({ items: rows.map((chapter) => ({ ...chapter, members: chapter.members.map((m) => ({ id: m.id, userId: m.user.id, name: m.user.profile?.displayName ?? m.user.email, email: m.user.email, role: m.role, joinedAt: m.joinedAt })) })) });
+});
+
+const chapterInput = z.object({ name: z.string().trim().min(2).max(80), batch: z.string().trim().min(2).max(80), description: z.string().trim().max(1000).optional() });
+admin.post("/chapters", async (c) => {
+  const v = need(c, "site.manage");
+  const d = await body(c, chapterInput);
+  if (await db.chapter.findFirst({ where: { name: d.name, batch: d.batch } })) throw new HttpError(409, "A chapter with that name and batch already exists.");
+  const chapter = await db.chapter.create({ data: { ...d, createdById: v.id } });
+  await audit(v.id, "chapter.create", { type: "chapter", id: chapter.id }, { name: chapter.name, batch: chapter.batch });
+  return c.json({ ok: true, id: chapter.id });
+});
+
+admin.put("/chapters/:id", async (c) => {
+  const v = need(c, "site.manage");
+  const d = await body(c, chapterInput.extend({ status: z.enum(["active", "archived"]) }));
+  const chapter = await db.chapter.update({ where: { id: c.req.param("id") }, data: d }).catch(() => null);
+  if (!chapter) throw new HttpError(404, "Chapter not found.");
+  await audit(v.id, "chapter.update", { type: "chapter", id: chapter.id }, { name: chapter.name, batch: chapter.batch, status: chapter.status });
+  return ok(c);
+});
+
+admin.post("/chapters/:id/members", async (c) => {
+  const v = need(c, "site.manage");
+  const chapterId = c.req.param("id");
+  const d = await body(c, z.object({ userIds: z.array(z.string().min(1)).min(1).max(100), role: z.enum(["associate", "team_lead"]) }).transform((value) => ({ ...value, userIds: [...new Set(value.userIds)] })));
+  const chapter = await db.chapter.findUnique({ where: { id: chapterId } });
+  if (!chapter) throw new HttpError(404, "Chapter not found.");
+  if (chapter.status !== "active") throw new HttpError(409, "Archived chapters cannot accept new members.");
+  const users = await db.user.findMany({ where: { id: { in: d.userIds } }, include: { profile: true } });
+  if (users.length !== d.userIds.length) throw new HttpError(404, "One or more selected accounts no longer exist.");
+  const ineligible = users.find((u) => !u.emailVerifiedAt || u.accountStatus !== "active" || !["none", "approved"].includes(u.membershipStatus));
+  if (ineligible) throw new HttpError(409, `${ineligible.profile?.displayName ?? ineligible.email} must be verified, active, and not awaiting a membership decision.`);
+  const memberRole = await db.role.findUnique({ where: { key: "member" } });
+  const associateRole = await db.role.findUnique({ where: { key: "associate" } });
+  if (!memberRole || !associateRole) throw new HttpError(500, "Community roles are not initialized. Run the role seeder first.");
+  await db.$transaction(async (tx) => {
+    for (const user of users) {
+      if (user.membershipStatus === "none") await tx.user.update({ where: { id: user.id }, data: { membershipStatus: "approved" } });
+      for (const role of [memberRole, associateRole]) {
+        const existing = await tx.userRole.findFirst({ where: { userId: user.id, roleId: role.id, divisionId: null } });
+        if (!existing) await tx.userRole.create({ data: { userId: user.id, roleId: role.id, assignedById: v.id } });
+      }
+      await tx.chapterMember.upsert({
+        where: { chapterId_userId: { chapterId, userId: user.id } },
+        create: { chapterId, userId: user.id, role: d.role },
+        update: { role: d.role, status: "active", joinedAt: new Date(), leftAt: null },
+      });
+    }
+  });
+  for (const user of users) {
+    await audit(v.id, "chapter.member.add", { type: "chapter_member", id: `${chapterId}:${user.id}` }, { chapterId, role: d.role });
+    if (user.membershipStatus === "none") sendTemplate(user.email, "applicationDecision", { name: user.profile?.displayName ?? user.email, approved: true, note: `You were added to the ${chapter.name} community chapter (${chapter.batch}).` }, `chapter-member:${chapterId}:${user.id}`);
+  }
+  return c.json({ ok: true, added: users.length });
+});
+
+admin.delete("/chapters/:id/members/:userId", async (c) => {
+  const v = need(c, "site.manage");
+  const chapterId = c.req.param("id");
+  const userId = c.req.param("userId");
+  const result = await db.chapterMember.updateMany({ where: { chapterId, userId, status: "active" }, data: { status: "left", leftAt: new Date() } });
+  if (!result.count) throw new HttpError(404, "Active chapter member not found.");
+  await audit(v.id, "chapter.member.remove", { type: "chapter_member", id: `${chapterId}:${userId}` }, { chapterId });
   return ok(c);
 });
 
@@ -370,6 +473,29 @@ admin.put("/leadership/:id", async (c) => {
   const e = await db.leadershipEntry.update({ where: { id: c.req.param("id") }, data: d }).catch(() => null);
   if (!e) throw new HttpError(404, "Entry not found.");
   await audit(v.id, "leadership.change", { type: "leadership", id: e.id }, { op: "update", name: e.name });
+  return ok(c);
+});
+admin.post("/leadership/:id/vacate", async (c) => {
+  const v = need(c, "site.manage");
+  const current = await db.leadershipEntry.findUnique({ where: { id: c.req.param("id") } });
+  if (!current) throw new HttpError(404, "Position not found.");
+  const linked = current.profileSlug ? await db.profile.findUnique({ where: { slug: current.profileSlug }, select: { userId: true } }) : null;
+  if (linked) {
+    const officerRole: Record<string, string> = { President: "president", "Vice President": "vice_president", "Faculty Coordinator": "faculty_coordinator" };
+    const role = officerRole[current.title];
+    if (role) {
+      const otherAdmins = await db.userRole.count({ where: { userId: { not: linked.userId }, role: { key: { in: [...ADMIN_ROLE_KEYS] } }, user: { accountStatus: "active", emailVerifiedAt: { not: null } } } });
+      const retainedOnSameAccount = await db.userRole.count({ where: { userId: linked.userId, role: { key: { in: [...ADMIN_ROLE_KEYS].filter((key) => key !== role) } } } });
+      if (!otherAdmins && !retainedOnSameAccount) throw new HttpError(409, "Keep at least one verified, active administrative officer assigned before vacating this position.");
+      await revokeRole(linked.userId, role);
+    }
+    if (current.group === "division_lead" && current.divisionId) {
+      await revokeRole(linked.userId, "cortex_team_lead", current.divisionId);
+      await revokeRole(linked.userId, "division_lead", current.divisionId);
+    }
+  }
+  await db.leadershipEntry.update({ where: { id: current.id }, data: { name: "Vacant", profileSlug: null, photoUrl: null, bio: null, githubUrl: null, xUrl: null, linkedinUrl: null, visible: true } });
+  await audit(v.id, "leadership.vacate", { type: "leadership", id: current.id }, { position: current.title, previousName: current.name });
   return ok(c);
 });
 admin.delete("/leadership/:id", async (c) => {

@@ -9,6 +9,7 @@ const securityHeaders = [
 
 const config: NextConfig = {
   poweredByHeader: false,
+  devIndicators: false,
   serverExternalPackages: ["@prisma/client", "bcryptjs", "nodemailer"],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

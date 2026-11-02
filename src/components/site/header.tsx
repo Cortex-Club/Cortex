@@ -12,9 +12,9 @@ export async function SiteHeader() {
   return (
     <header className="site-header">
       <div className="container">
-        <Link href="/" className="brand" aria-label="CORTEX — AI & Machine Learning Society, home">
+        <Link href="/" className="brand" aria-label="CORTEX — AI-Focused Society, home">
           <Wordmark accent label={false} />
-          <span className="sub">AI &amp; ML Society</span>
+          <span className="sub">AI-Focused Society</span>
         </Link>
         <HeaderNav>
           <ThemeToggle />
@@ -25,6 +25,7 @@ export async function SiteHeader() {
               </summary>
               <div className="pop">
                 <span className="small muted" style={{ padding: "6px 12px" }}>{v.name}</span>
+                <span className="small" style={{ padding: "0 12px 7px", color: "var(--accent)" }}>{v.isMember ? "Community member" : "Learner"}</span>
                 <Link href="/dashboard">Dashboard</Link>
                 {v.slug && <Link href={`/members/${v.slug}`}>My public profile</Link>}
                 <Link href="/dashboard/settings">Settings</Link>
@@ -36,9 +37,9 @@ export async function SiteHeader() {
           ) : (
             <span className="row auth-links" style={{ gap: 8 }}>
               <Link href="/login" className="btn sm ghost-link">Sign in</Link>
-              <Link href="/join" className="btn sm primary">Join CORTEX</Link>
             </span>
           )}
+          <Link href="/join" className="btn sm primary nav-apply">Apply Now <span aria-hidden="true">→</span></Link>
         </HeaderNav>
       </div>
     </header>

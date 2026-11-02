@@ -10,7 +10,7 @@ export async function SiteFooter() {
         <div className="footer-grid">
           <div>
             <Wordmark />
-            <p className="muted small" style={{ maxWidth: "34ch" }}>CORTEX — AI &amp; Machine Learning Society, Dronacharya College of Engineering, Gurugram University.</p>
+            <p className="muted small" style={{ maxWidth: "34ch" }}>CORTEX — AI-Focused Society, Dronacharya College of Engineering, Gurugram University.</p>
             <p style={{ fontFamily: "var(--font-display)", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--accent)", fontSize: "0.7rem" }}>Beyond the obvious.</p>
           </div>
           <div>
@@ -44,7 +44,7 @@ export async function SiteFooter() {
           </div>
         </div>
         <div className="footer-base">
-          <span>© {new Date().getFullYear()} CORTEX — AI &amp; ML Society. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} CORTEX — AI-Focused Society. All rights reserved.</span>
           <span>Dronacharya College of Engineering · Gurugram University</span>
         </div>
       </div>

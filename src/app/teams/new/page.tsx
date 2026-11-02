@@ -16,7 +16,7 @@ export default async function NewTeamPage({ searchParams }: { searchParams: Prom
   if (!v.perms.has("team.create")) {
     return (
       <div className="container" style={{ padding: "72px 24px" }}>
-        <div className="card narrow"><h1 style={{ fontSize: "1.3rem" }}>Members can create teams</h1><p className="muted">Team creation is limited to approved CORTEX members.</p><Link href="/join" className="btn primary">Apply for membership</Link></div>
+        <div className="card narrow"><h1 style={{ fontSize: "1.3rem" }}>Community members can create teams</h1><p className="muted">Team creation is limited to approved CORTEX Community members.</p><Link href="/join" className="btn primary">Apply to join the community</Link></div>
       </div>
     );
   }

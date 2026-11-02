@@ -112,8 +112,13 @@ export async function decideApplication(actorId: string, applicationId: string, 
         ]
       : []),
   ]);
-  if (approved) await grantRole(app.userId, "member", { by: actorId });
-  else await revokeRole(app.userId, "member");
+  if (approved) {
+    await grantRole(app.userId, "member", { by: actorId }); // legacy capability role
+    await grantRole(app.userId, "associate", { by: actorId });
+  } else {
+    await revokeRole(app.userId, "member");
+    await revokeRole(app.userId, "associate");
+  }
 
   await audit(actorId, approved ? "membership.approve" : "membership.reject", { type: "application", id: app.id }, { userId: app.userId, note: note ?? null });
   sendTemplate(app.user.email, "applicationDecision", { name: app.user.profile?.displayName ?? app.fullName, approved, note }, `app-decision:${app.id}`);

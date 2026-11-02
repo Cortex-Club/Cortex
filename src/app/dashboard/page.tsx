@@ -12,13 +12,14 @@ export const metadata: Metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
 
 const MEMBERSHIP_LABEL: Record<string, string> = { none: "Not applied", pending: "Pending review", approved: "Approved", rejected: "Not approved" };
+const ROLE_LABEL: Record<string, string> = { member: "Community member", associate: "Associate", cortex_team_lead: "Team Lead", division_lead: "Division Lead", treasurer: "Treasurer", president: "President", vice_president: "Vice President", faculty_coordinator: "Faculty Coordinator", admin: "Administrator", user: "Learner" };
 
 export default async function Dashboard() {
   const v = await getViewer();
   if (!v) redirect("/login?next=/dashboard");
 
   const member = v.isMember;
-  const [profile, myComments, bookmarks, saves, progressCount, app, posts, problems, teams, requests, interests, savedProblems] = await Promise.all([
+  const [profile, myComments, bookmarks, saves, progressCount, app, posts, problems, teams, requests, interests, savedProblems, eventRegistrations] = await Promise.all([
     db.profile.findUniqueOrThrow({ where: { userId: v.id } }),
     db.comment.findMany({ where: { authorId: v.id, status: { not: "removed" } }, orderBy: { createdAt: "desc" }, take: 5, include: { post: { select: { title: true, slug: true } } } }),
     db.resourceBookmark.findMany({ where: { userId: v.id }, orderBy: { createdAt: "desc" }, take: 6, include: { resource: true } }),
@@ -31,6 +32,7 @@ export default async function Dashboard() {
     member ? db.teamRequest.findMany({ where: { status: "pending", OR: [{ userId: v.id }, { team: { members: { some: { userId: v.id, role: "lead" } } }, type: "request" }] }, include: { team: { select: { name: true, slug: true } }, user: { select: { profile: { select: { displayName: true } } } } } }) : Promise.resolve([]),
     member ? db.problemInterest.findMany({ where: { userId: v.id }, include: { problem: { select: { title: true, slug: true, stage: true } } }, orderBy: { createdAt: "desc" }, take: 6 }) : Promise.resolve([]),
     db.problemSave.findMany({ where: { userId: v.id }, include: { problem: { select: { title: true, slug: true, stage: true } } }, orderBy: { createdAt: "desc" }, take: 6 }),
+    db.eventRegistration.findMany({ where: { userId: v.id, status: { not: "cancelled" } }, orderBy: { createdAt: "desc" }, take: 8, include: { event: { select: { title: true, slug: true, startsAt: true, timezone: true } } } }),
   ]);
   const comp = profileCompletion(profile);
   const doneBy = new Map<string, number>();
@@ -45,6 +47,7 @@ export default async function Dashboard() {
     <>
       <PageHead eyebrow="Dashboard" title={`Hello, ${v.name.split(" ")[0]}`}>
         <span className="chips" style={{ display: "inline-flex" }}>
+          <span className="chip on">{member ? "Community member" : "Learner"}</span>
           <span className={`chip ${v.emailVerified ? "on" : "solid"}`}>{v.emailVerified ? "Email verified" : "Email not verified"}</span>
           <span className={`chip ${v.membership === "approved" ? "solid" : ""}`}>Membership: {MEMBERSHIP_LABEL[v.membership]}</span>
           {v.isLead && <span className="chip on">Division lead</span>}
@@ -52,7 +55,7 @@ export default async function Dashboard() {
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
         {!v.emailVerified && <div className="alert warn" role="status">Verify your email to unlock posting, saving and applying. <Link href="/verify-email" className="link">Resend the link</Link></div>}
-        {v.emailVerified && !member && v.membership !== "pending" && <div className="alert">You are a registered user. <Link href="/join" className="link">Apply for CORTEX membership</Link> to publish articles, suggest challenges and form teams.</div>}
+        {v.emailVerified && !member && v.membership !== "pending" && <div className="alert">You are a CORTEX learner. <Link href="/join" className="link">Apply to become a Community member</Link> to publish articles, suggest challenges and form teams.</div>}
         {v.membership === "pending" && <div className="alert">Your membership application is under review. You will be emailed when it is decided.</div>}
 
         <div className="grid c3" style={{ alignItems: "start" }}>
@@ -99,6 +102,11 @@ export default async function Dashboard() {
               {myComments.map((c) => <li key={c.id}><span className="kind-tag">{c.kind === "followup" ? "Follow-up" : c.kind}</span> on <Link href={`/insights/${c.post.slug}#c-${c.id}`} className="link">{c.post.title}</Link><br /><span className="muted">{c.body.slice(0, 140)}{c.body.length > 140 ? "…" : ""}</span></li>)}
             </ul>
           )}
+        </section>
+
+        <section style={{ marginTop: 24 }} className="card" aria-labelledby="my-events">
+          <div className="row between"><h3 id="my-events" style={{ margin: 0 }}>My event registrations</h3><Link href="/events" className="link">Browse events →</Link></div>
+          {eventRegistrations.length ? <div className="stack" style={{ marginTop: 12 }}>{eventRegistrations.map((r) => <div className="row between" key={r.id}><div><Link className="link" href={`/events/${r.event.slug}`}>{r.event.title}</Link><div className="small muted">{new Intl.DateTimeFormat("en-IN", { timeZone: r.event.timezone, dateStyle: "medium", timeStyle: "short" }).format(r.event.startsAt)} · {r.event.timezone} · {r.code}</div></div><span className={`chip ${r.status === "confirmed" ? "on" : ""}`}>{r.status}</span></div>)}</div> : <p className="small muted" style={{ marginTop: 12 }}>You have no active event registrations yet.</p>}
         </section>
 
         {member && (
@@ -148,7 +156,7 @@ export default async function Dashboard() {
                   <div><dt className="muted">Status</dt><dd style={{ margin: 0 }}>{MEMBERSHIP_LABEL[v.membership]}</dd></div>
                   {app?.decidedAt && <div><dt className="muted">Approved on</dt><dd style={{ margin: 0 }}>{fmtDate(app.decidedAt)}</dd></div>}
                   {profile.divisionId && <div><dt className="muted">Division</dt><dd style={{ margin: 0 }}>{(await db.division.findUnique({ where: { id: profile.divisionId } }))?.name}</dd></div>}
-                  <div><dt className="muted">Roles</dt><dd style={{ margin: 0 }}>{v.roles.join(", ")}</dd></div>
+                  <div><dt className="muted">Roles</dt><dd style={{ margin: 0 }}>{v.roles.map((role) => ROLE_LABEL[role] ?? role).join(", ") || "Learner"}</dd></div>
                 </dl>
               </section>
             </div>

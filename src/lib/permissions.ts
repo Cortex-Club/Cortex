@@ -33,6 +33,9 @@ export const PERMISSIONS = {
   "site.manage": "Manage announcements, divisions, team page, homepage and media",
   "audit.view": "View audit logs",
   "settings.manage": "Configure platform settings",
+  "event.manage": "Create, edit, publish and archive CORTEX events",
+  "event.registrations.view": "View event registration lists and waitlists",
+  "event.registrations.manage": "Cancel registrations and manage event waitlists",
 } as const;
 
 export type Permission = keyof typeof PERMISSIONS;
@@ -48,12 +51,22 @@ const MEMBER: Permission[] = [
   "member.contact_view",
 ];
 const LEAD: Permission[] = [...MEMBER, "roadmap.manage_division"];
+const ADMIN: Permission[] = Object.keys(PERMISSIONS) as Permission[];
 
 export const DEFAULT_ROLES: { key: string; name: string; description: string; permissions: Permission[] }[] = [
-  { key: "user", name: "Registered user", description: "Verified account holder", permissions: REGISTERED },
-  { key: "member", name: "CORTEX member", description: "Approved society member", permissions: MEMBER },
+  { key: "user", name: "Learner", description: "Registered learner who can read, discuss and track learning", permissions: REGISTERED },
+  { key: "member", name: "Community member", description: "Official CORTEX community member", permissions: MEMBER },
   { key: "division_lead", name: "Division lead", description: "Leads one division", permissions: LEAD },
-  { key: "admin", name: "Administrator", description: "Full platform control", permissions: Object.keys(PERMISSIONS) as Permission[] },
+  { key: "cortex_team_lead", name: "Community member — Team Lead", description: "Official member who leads one division and its learning activity", permissions: LEAD },
+  { key: "associate", name: "Community member — Associate", description: "Official associate in the CORTEX community", permissions: MEMBER },
+  { key: "treasurer", name: "Treasurer", description: "Can view attendee records and manage event registration status", permissions: ["event.registrations.view", "event.registrations.manage"] },
+  { key: "president", name: "President", description: "Society president with platform administration access", permissions: ADMIN },
+  { key: "vice_president", name: "Vice President", description: "Society vice president with platform administration access", permissions: ADMIN },
+  { key: "faculty_coordinator", name: "Faculty Coordinator", description: "Faculty coordinator with platform administration access", permissions: ADMIN },
+  { key: "admin", name: "Administrator", description: "Full platform control", permissions: ADMIN },
 ];
 
-export const ROLE_KEYS = { user: "user", member: "member", lead: "division_lead", admin: "admin" } as const;
+export const ADMIN_ROLE_KEYS = ["admin", "president", "vice_president", "faculty_coordinator"] as const;
+export const DIVISION_LEAD_ROLE_KEYS = ["division_lead", "cortex_team_lead"] as const;
+export const MANAGEABLE_ROLE_KEYS = [...ADMIN_ROLE_KEYS, ...DIVISION_LEAD_ROLE_KEYS, "treasurer"] as const;
+export const ROLE_KEYS = { user: "user", member: "member", associate: "associate", lead: "division_lead", admin: "admin" } as const;

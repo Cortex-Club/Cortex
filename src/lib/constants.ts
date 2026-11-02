@@ -1,6 +1,6 @@
 export const SITE = {
   name: "CORTEX",
-  descriptor: "AI & Machine Learning Society",
+  descriptor: "AI-Focused Society",
   tagline: "BEYOND THE OBVIOUS.",
   institution: "Dronacharya College of Engineering, Gurugram University",
 } as const;

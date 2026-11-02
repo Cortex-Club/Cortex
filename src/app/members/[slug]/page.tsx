@@ -29,7 +29,7 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
           <div>
             <h1 style={{ fontSize: "1.4rem", margin: "8px 0 6px" }}>{p.name}</h1>
             <div className="chips">
-              {p.isMember ? <span className="chip solid">CORTEX member</span> : <span className="chip">Registered user</span>}
+              {p.isMember ? <span className="chip solid">Community member</span> : <span className="chip">Learner</span>}
               {p.isLead && <span className="chip on">Division lead</span>}
             </div>
           </div>

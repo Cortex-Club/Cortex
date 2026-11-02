@@ -15,7 +15,7 @@ function layout(opts: { title: string; paragraphs: string[]; cta?: { label: stri
   const html = `<!doctype html><html><body style="margin:0;background:#f2f2f2;font-family:Inter,Segoe UI,Arial,sans-serif">
   <table width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px"><tr><td align="center">
   <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-top:3px solid #D6002F">
-    <tr><td style="padding:22px 28px 6px;font-weight:800;letter-spacing:.18em;font-size:15px;color:#090909">CORTEX <span style="color:#D6002F">/</span> <span style="font-weight:500;font-size:11px;letter-spacing:.12em;color:#666">AI &amp; ML SOCIETY</span></td></tr>
+    <tr><td style="padding:22px 28px 6px;font-weight:800;letter-spacing:.18em;font-size:15px;color:#090909">CORTEX <span style="color:#D6002F">/</span> <span style="font-weight:500;font-size:11px;letter-spacing:.12em;color:#666">AI-FOCUSED SOCIETY</span></td></tr>
     <tr><td style="padding:10px 28px 6px"><h1 style="margin:0 0 16px;font-size:20px;color:#090909">${esc(title)}</h1>${body}${button}</td></tr>
     <tr><td style="padding:14px 28px 24px;font-size:12px;color:#888;border-top:1px solid #eee">${footnote ?? "You are receiving this because of your CORTEX account."}</td></tr>
   </table></td></tr></table></body></html>`;
@@ -50,6 +50,15 @@ export const templates = {
         ...(d.note ? [`<em>Reviewer note:</em> ${esc(d.note)}`] : []),
       ],
       cta: { label: d.approved ? "Open your dashboard" : "View your application", url: `${appUrl()}${d.approved ? "/dashboard" : "/join"}` },
+    }),
+  }),
+  eventRegistration: (d: { name: string; event: string; startsAt: string; code: string; waitlisted: boolean; url: string }): Rendered => ({
+    subject: `${d.waitlisted ? "Waitlist" : "Registration confirmed"}: ${d.event}`,
+    ...layout({
+      title: d.waitlisted ? "You are on the event waitlist" : "Your event place is confirmed",
+      paragraphs: [`Hi ${esc(d.name)},`, `Your ${d.waitlisted ? "waitlist request" : "registration"} for <strong>${esc(d.event)}</strong> is recorded.`, `When: ${esc(d.startsAt)}`, `Reference code: <strong>${esc(d.code)}</strong>`],
+      cta: { label: "View event details", url: d.url },
+      footnote: "You registered for this event on CORTEX. Keep your reference code for check-in.",
     }),
   }),
   newQuestion: (d: { name: string; asker: string; post: string; excerpt: string; url: string }): Rendered => ({

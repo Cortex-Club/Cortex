@@ -6,7 +6,7 @@ import { fmtDate } from "@/components/ui/misc";
 export default async function AdminHome() {
   const v = (await getViewer())!;
   const can = (p: string) => v.perms.has(p);
-  const [users, members, pending, posts, reports, problems, teams, failed, recent] = await Promise.all([
+  const [users, members, pending, posts, reports, problems, teams, failed, recent, upcomingEvents, eventRegistrations] = await Promise.all([
     can("user.manage") ? db.user.count() : null,
     can("user.manage") ? db.user.count({ where: { membershipStatus: "approved" } }) : null,
     can("membership.review") ? db.membershipApplication.count({ where: { status: "pending" } }) : null,
@@ -16,6 +16,8 @@ export default async function AdminHome() {
     can("team.moderate") ? db.team.count({ where: { status: { not: "archived" } } }) : null,
     can("settings.manage") ? db.emailOutbox.count({ where: { status: "failed" } }) : null,
     can("audit.view") ? db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 8 }) : [],
+    can("event.manage") ? db.event.count({ where: { published: true, archived: false, startsAt: { gte: new Date() } } }) : null,
+    can("event.registrations.view") ? db.eventRegistration.count({ where: { status: "confirmed", event: { archived: false } } }) : null,
   ]);
   const stat = (label: string, n: number | null, href: string, alert = false) =>
     n === null ? null : (
@@ -32,10 +34,12 @@ export default async function AdminHome() {
         {stat("Open reports", reports, "/admin/moderation", true)}
         {stat("Challenges awaiting approval", problems, "/admin/problems", true)}
         {stat("Failed emails", failed, "/admin/settings", true)}
-        {stat("Registered users", users, "/admin/users")}
-        {stat("Approved members", members, "/admin/users")}
+        {stat("Learners", users, "/admin/users")}
+        {stat("Community members", members, "/admin/users")}
         {stat("Published articles", posts, "/admin/moderation")}
         {stat("Active teams", teams, "/admin/teams")}
+        {stat("Upcoming events", upcomingEvents, "/admin/events")}
+        {stat("Confirmed event registrations", eventRegistrations, "/admin/events")}
       </div>
       {recent.length > 0 && (
         <section>

@@ -17,7 +17,7 @@ export default async function WritePage() {
       <div className="container" style={{ padding: "72px 24px" }}>
         <div className="card narrow">
           <h1 style={{ fontSize: "1.3rem" }}>Members can publish</h1>
-          <p className="muted">Writing articles is a CORTEX member feature. {v.emailVerified ? "Apply for membership to start publishing." : "Verify your email first, then apply for membership."}</p>
+          <p className="muted">Writing articles is a Community member feature. {v.emailVerified ? "Apply to join the community to start publishing." : "Verify your email first, then apply to join the community."}</p>
           <Link className="btn primary" href={v.emailVerified ? "/join" : "/verify-email"}>{v.emailVerified ? "Apply for membership" : "Verify email"}</Link>
         </div>
       </div>

@@ -9,14 +9,15 @@ import "./globals.css";
 import { SiteHeader } from "@/components/site/header";
 import { SiteFooter } from "@/components/site/footer";
 import { Intro } from "@/components/site/intro";
+import { ScrollReveal } from "@/components/site/scroll-reveal";
 import { getAnnouncements } from "@/server/site";
 import { SITE } from "@/lib/constants";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
-  title: { default: "CORTEX — AI & Machine Learning Society", template: "%s · CORTEX" },
+  title: { default: "CORTEX — AI-Focused Society", template: "%s · CORTEX" },
   description: "A student community exploring artificial intelligence, machine learning and the ideas shaping tomorrow. Dronacharya College of Engineering, Gurugram University.",
-  openGraph: { title: "CORTEX — Beyond the obvious.", description: "AI & Machine Learning Society, Dronacharya College of Engineering.", type: "website" },
+  openGraph: { title: "CORTEX — Beyond the obvious.", description: "An AI-focused society at Dronacharya College of Engineering.", type: "website" },
 };
 export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f5f5f5" }, { media: "(prefers-color-scheme: dark)", color: "#090909" }] };
 
@@ -45,6 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         )}
         <SiteHeader />
+        <ScrollReveal />
         <main id="main">{children}</main>
         <SiteFooter />
       </body>

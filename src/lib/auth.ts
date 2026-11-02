@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { db } from "./db";
 import { randomToken, sha256 } from "./crypto";
 import type { Permission } from "./permissions";
+import { ADMIN_ROLE_KEYS, DIVISION_LEAD_ROLE_KEYS } from "./permissions";
 
 export const SESSION_COOKIE = "cortex_session";
 const SESSION_DAYS = 30;
@@ -80,7 +81,7 @@ export async function viewerFromToken(token: string | undefined | null): Promise
   const leadDivisionIds: string[] = [];
   for (const ur of u.roles) {
     roles.push(ur.role.key);
-    if (ur.role.key === "division_lead" && ur.divisionId) leadDivisionIds.push(ur.divisionId);
+    if ((DIVISION_LEAD_ROLE_KEYS as readonly string[]).includes(ur.role.key) && ur.divisionId) leadDivisionIds.push(ur.divisionId);
     if (effective) for (const rp of ur.role.permissions) perms.add(rp.permission.key);
   }
   return {
@@ -95,8 +96,8 @@ export async function viewerFromToken(token: string | undefined | null): Promise
     roles,
     perms,
     leadDivisionIds: effective ? leadDivisionIds : [],
-    isAdmin: effective && roles.includes("admin"),
-    isMember: effective && u.membershipStatus === "approved" && roles.includes("member"),
+    isAdmin: effective && ((ADMIN_ROLE_KEYS as readonly string[]).some((key) => roles.includes(key)) || perms.has("settings.manage")),
+    isMember: effective && u.membershipStatus === "approved" && (roles.includes("member") || roles.includes("associate") || roles.includes("cortex_team_lead") || roles.includes("division_lead")),
     isLead: effective && leadDivisionIds.length > 0,
   };
 }

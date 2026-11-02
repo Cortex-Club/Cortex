@@ -12,6 +12,7 @@ import { roadmaps } from "./routes/roadmaps";
 import { problems, adminProblems } from "./routes/problems";
 import { teams, teamRequests, adminTeams } from "./routes/teams";
 import { admin } from "./routes/admin";
+import { adminEvents, events } from "./routes/events";
 import { listMembers, getMember } from "./profiles";
 
 export const app = new Hono<Env>().basePath("/api");
@@ -37,6 +38,7 @@ app.route("/roadmaps", roadmaps);
 app.route("/problems", problems);
 app.route("/teams", teams);
 app.route("/team-requests", teamRequests);
+app.route("/events", events);
 
 // Public directory. Contact details pass through serializeProfile(), so they are only ever present for
 // approved members when the profile owner enabled them.
@@ -58,6 +60,7 @@ app.route("/admin", admin);
 app.route("/admin/resources", adminResources);
 app.route("/admin/problems", adminProblems);
 app.route("/admin/teams", adminTeams);
+app.route("/admin/events", adminEvents);
 
 // Email retry worker for external schedulers (Vercel Cron, GitHub Actions, etc.)
 app.post("/cron/email", async (c) => {

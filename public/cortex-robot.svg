@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 900" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">CORTEX machine intelligence sentinel</title>
+  <desc id="desc">A dark, angular armored robot in profile with a narrow crimson illuminated visor.</desc>
+  <defs>
+    <linearGradient id="shell" x1="198" y1="51" x2="508" y2="438" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#676B74"/><stop offset=".18" stop-color="#3A3D45"/><stop offset=".48" stop-color="#202228"/><stop offset=".78" stop-color="#111216"/><stop offset="1" stop-color="#07080A"/>
+    </linearGradient>
+    <linearGradient id="face" x1="149" y1="201" x2="370" y2="389" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A0A4AD"/><stop offset=".2" stop-color="#737781"/><stop offset=".53" stop-color="#3B3E47"/><stop offset="1" stop-color="#17191E"/>
+    </linearGradient>
+    <linearGradient id="faceLower" x1="235" y1="298" x2="368" y2="452" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#646873"/><stop offset=".52" stop-color="#30333A"/><stop offset="1" stop-color="#111216"/>
+    </linearGradient>
+    <linearGradient id="neck" x1="328" y1="432" x2="416" y2="700" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#282B32"/><stop offset=".35" stop-color="#111216"/><stop offset="1" stop-color="#050608"/>
+    </linearGradient>
+    <linearGradient id="shoulder" x1="294" y1="687" x2="552" y2="853" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3A3D45"/><stop offset=".25" stop-color="#22252B"/><stop offset=".68" stop-color="#101115"/><stop offset="1" stop-color="#08090B"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="156" y1="89" x2="327" y2="335" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F3F4F6" stop-opacity=".84"/><stop offset=".52" stop-color="#AEB2BC" stop-opacity=".28"/><stop offset="1" stop-color="#AEB2BC" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="visor" x1="154" y1="260" x2="334" y2="224" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8E001F"/><stop offset=".22" stop-color="#F20A3D"/><stop offset=".78" stop-color="#FF315A"/><stop offset="1" stop-color="#87001C"/>
+    </linearGradient>
+    <linearGradient id="redEdge" x1="252" y1="337" x2="349" y2="444" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D6002F" stop-opacity=".95"/><stop offset="1" stop-color="#D6002F" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="eyeBloom" cx="0" cy="0" r="1" gradientTransform="matrix(115 0 0 28 238 250)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF214C" stop-opacity=".8"/><stop offset="1" stop-color="#D6002F" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="hex" width="24" height="21" patternUnits="userSpaceOnUse" patternTransform="rotate(8)">
+      <path d="M6 1h12l6 10-6 10H6L0 11 6 1Z" stroke="#A9ADB7" stroke-opacity=".16" stroke-width="1"/>
+    </pattern>
+    <filter id="glow" x="-50%" y="-250%" width="200%" height="600%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+    <filter id="softGlow" x="-30%" y="-100%" width="160%" height="300%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+    <clipPath id="shoulderClip">
+      <path d="M192 900c-7-87 1-147 48-184 54-43 160-53 239-36 92 19 146 76 164 146l15 74H192Z"/>
+    </clipPath>
+    <style>
+      .visor-bloom { animation: visor-pulse 5.2s ease-in-out infinite; }
+      @keyframes visor-pulse { 0%,100% { opacity:.5 } 50% { opacity:.95 } }
+      @media (prefers-reduced-motion: reduce) { .visor-bloom { animation:none; opacity:.62 } }
+    </style>
+  </defs>
+
+  <!-- Rear crown and shell -->
+  <path d="M224 96C282 38 385 18 477 55c73 29 115 93 119 179 4 76-13 149-52 212l-93 80-125-23-87-99-77-109c-31-67-20-151 62-199Z" fill="url(#shell)"/>
+  <path d="M224 96C282 38 385 18 477 55c73 29 115 93 119 179" stroke="url(#rim)" stroke-width="3"/>
+  <path d="M282 87c60-40 140-46 208-18l43 37-75 11-84-10-92 42-41-20 41-42Z" fill="#747984" fill-opacity=".29" stroke="#D5D7DC" stroke-opacity=".28" stroke-width="1.5"/>
+  <path d="m363 102 96-25 75 29-37 44-100 18-82-18 48-48Z" fill="#17191E" stroke="#8D929D" stroke-opacity=".32" stroke-width="1.5"/>
+  <path d="m497 109 55 16 33 62-19 133-43 66-47-40 38-99-17-88Z" fill="#08090B" stroke="#777C86" stroke-opacity=".28" stroke-width="1.5"/>
+
+  <!-- Helmet cheek and angular face plates -->
+  <path d="m176 224 39-87c38-48 96-71 154-72l56 29-18 79-65 55-113 28-39 74-37-47 23-59Z" fill="#373A42" stroke="#B7BBC4" stroke-opacity=".38" stroke-width="2"/>
+  <path d="m214 137 57-48 85-24-28 64-77 43-36 63-39-11 38-87Z" fill="#868A94" fill-opacity=".52"/>
+  <path d="m271 89 85-24 56 29-14 55-70 23-77-19 20-64Z" fill="#535761" fill-opacity=".58" stroke="#E1E3E8" stroke-opacity=".24" stroke-width="1.5"/>
+  <path d="m412 94 46-17 75 29-35 39-52 12-34-25V94Z" fill="#101216"/>
+  <path d="m178 224 71-34 99 7 63 66-34 82-79 78-78-44-66-86 24-69Z" fill="url(#face)" stroke="#C7CAD1" stroke-opacity=".48" stroke-width="2"/>
+  <path d="m178 224 71-34 99 7-52 42-82 15-60 34 24-64Z" fill="#B4B7BF" fill-opacity=".23"/>
+  <path d="m307 239 104-42 50 53-34 91-61 60-45-32 51-64-65-66Z" fill="#101216" fill-opacity=".76"/>
+  <path d="m180 286 55-30 80-16 94 39-23 62-66 70-79-42-61-83Z" fill="url(#faceLower)"/>
+  <path d="m180 286 55-30 80-16 94 39-45 15-78-20-81 34-25-22Z" fill="#B3B7C0" fill-opacity=".2"/>
+  <path d="m235 256 80-16 94 39-23 62-66 70-79-42-61-83" stroke="#D4D7DE" stroke-opacity=".36" stroke-width="2"/>
+  <path d="m330 280 79 59-38 48m-57-51 50 59m-88-78 32 67" stroke="#090A0C" stroke-opacity=".66" stroke-width="5"/>
+  <path d="m261 350 69 67 64-12-44-51" fill="#090A0C" fill-opacity=".82"/>
+  <path d="m266 355 65 63" stroke="url(#redEdge)" stroke-width="3"/>
+
+  <!-- Recessed temple bearing -->
+  <path d="M478 229c16-4 36 1 47 13l-6 66c-4 18-21 31-41 31h-18l10-49 8-61Z" fill="#08090B"/>
+  <circle cx="491" cy="281" r="35" fill="#08090B" stroke="#8D929D" stroke-opacity=".32" stroke-width="2"/>
+  <circle cx="491" cy="281" r="23" stroke="#B3B7C0" stroke-opacity=".22" stroke-width="2"/>
+  <circle cx="491" cy="281" r="11" fill="#121419" stroke="#D0D3DA" stroke-opacity=".18"/>
+
+  <!-- Single illuminated visor -->
+  <path class="visor-bloom" d="m150 257 176-42 23 17-180 49-19-24Z" fill="url(#eyeBloom)" filter="url(#glow)"/>
+  <path d="m146 250 186-45 25 21-190 53-21-29Z" fill="#050608" stroke="#AEB2BC" stroke-opacity=".24" stroke-width="2"/>
+  <path class="visor-bloom" d="m158 257 166-39 13 10-167 43-12-14Z" fill="url(#eyeBloom)" filter="url(#softGlow)"/>
+  <path d="m158 257 166-39 13 10-167 43-12-14Z" fill="url(#visor)"/>
+  <path d="m166 258 146-34 8 5-145 38-9-9Z" fill="#FFCAD4" fill-opacity=".8"/>
+
+  <!-- Neck: stacked armored segments -->
+  <path d="m320 411 127-22 48 26-43 274-176-22 44-216Z" fill="url(#neck)" stroke="#4B4F58" stroke-opacity=".48" stroke-width="2"/>
+  <path d="m320 411 31 15-36 245-39-5 44-216Z" fill="#33363E" fill-opacity=".48"/>
+  <path d="m356 423-31 238m74-250-14 263m54-254-35 248" stroke="#030405" stroke-opacity=".78" stroke-width="8"/>
+  <path d="m321 423 125-22" stroke="#B3B7C0" stroke-opacity=".28" stroke-width="2"/>
+  <path d="m276 644 176 22 3 45-191-26 12-41Z" fill="#090A0C" stroke="#626671" stroke-opacity=".3" stroke-width="2"/>
+
+  <!-- Shoulder armor with subtle hex microtexture -->
+  <path d="M192 900c-7-87 1-147 48-184 54-43 160-53 239-36 92 19 146 76 164 146l15 74H192Z" fill="url(#shoulder)"/>
+  <g clip-path="url(#shoulderClip)">
+    <path d="M179 688h487v212H179z" fill="url(#hex)" opacity=".9"/>
+    <path d="M218 755c76-75 192-103 303-75 42 11 75 27 104 51l-51 59c-73-48-174-57-264-14-28 13-49 28-68 48l-24-69Z" fill="#4A4E57" fill-opacity=".32" stroke="#AEB2BC" stroke-opacity=".3" stroke-width="2"/>
+    <path d="M257 830c98-59 210-67 321-27" stroke="#D6002F" stroke-opacity=".68" stroke-width="2"/>
+  </g>
+  <path d="M238 716c48-38 120-54 190-53" stroke="#E2E4E9" stroke-opacity=".2" stroke-width="2"/>
+
+  <!-- Narrow status notches on the rear shell -->
+  <path d="m551 381 27-37m-40 59 14-18" stroke="#D6002F" stroke-opacity=".72" stroke-width="3"/>
+</svg>

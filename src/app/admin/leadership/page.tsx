@@ -28,7 +28,7 @@ export default async function Leadership() {
   return (
     <div className="stack">
       <h1 style={{ fontSize: "1.6rem" }}>Team page</h1>
-      <p className="muted small">Shown in the “Leadership &amp; team” section of the homepage. Entries are placeholders (“To be announced”) until the real people are added.</p>
+      <p className="muted small">Shown in the “Leadership &amp; team” section of the homepage. Add a person to fill a position; vacating keeps the position visible and revokes any linked officer or division-lead access.</p>
       <details className="panel"><summary>Add a person</summary><div className="inner"><AutoForm columns url="/api/admin/leadership" submitLabel="Add" reset initial={{ group: "leadership", visible: true, sortOrder: 0 }} fields={fields} successMessage="Added." /></div></details>
       {rows.map((r) => (
         <details key={r.id} className="panel">
@@ -36,6 +36,7 @@ export default async function Leadership() {
           <div className="inner stack">
             <AutoForm columns url={`/api/admin/leadership/${r.id}`} method="PUT" submitLabel="Save" fields={fields}
               initial={{ group: r.group, name: r.name, title: r.title, divisionId: r.divisionId ?? "", photoUrl: r.photoUrl ?? "", bio: r.bio ?? "", profileSlug: r.profileSlug ?? "", githubUrl: r.githubUrl ?? "", xUrl: r.xUrl ?? "", linkedinUrl: r.linkedinUrl ?? "", sortOrder: r.sortOrder, visible: r.visible }} />
+            {r.name !== "Vacant" && <Act url={`/api/admin/leadership/${r.id}/vacate`} confirm={`Vacate “${r.title}” and revoke any linked officer or division lead role?`} className="btn sm">Vacate position</Act>}
             <Act url={`/api/admin/leadership/${r.id}`} method="DELETE" confirm="Remove this entry?" className="btn sm danger">Remove</Act>
           </div>
         </details>

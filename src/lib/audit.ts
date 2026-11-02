@@ -12,6 +12,7 @@ export type AuditAction =
   | "membership.approve"
   | "membership.reject"
   | "membership.revoke"
+  | "membership.manual_add"
   | "post.remove"
   | "post.restore"
   | "post.feature"
@@ -37,8 +38,17 @@ export type AuditAction =
   | "announcement.delete"
   | "site.update"
   | "leadership.change"
+  | "leadership.vacate"
   | "media.upload"
-  | "application_field.change";
+  | "application_field.change"
+  | "event.create"
+  | "event.update"
+  | "event.archive"
+  | "event.registration.cancel"
+  | "chapter.create"
+  | "chapter.update"
+  | "chapter.member.add"
+  | "chapter.member.remove";
 
 export async function audit(actorId: string | null, action: AuditAction, target?: { type?: string; id?: string }, meta: Record<string, unknown> = {}) {
   try {

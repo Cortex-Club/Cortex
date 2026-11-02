@@ -30,14 +30,14 @@ export function PostCard({ post }: { post: PostCardData }) {
 
 export function ResourceCard({ r, viewer }: { r: ResourceItem; viewer: Viewer | null }) {
   return (
-    <article className="card hover stack" style={{ display: "flex", flexDirection: "column" }}>
+    <article className="card hover stack resource-card" style={{ display: "flex", flexDirection: "column" }}>
       <div className="meta">
         <span className="chip on">{r.topic}</span>
         <DifficultyChip level={r.difficulty} />
         {r.readMinutes && <span>{r.readMinutes} min read</span>}
       </div>
-      <h3 style={{ margin: 0 }}>
-        <a href={r.url} target="_blank" rel="noopener noreferrer">{r.title} <span aria-hidden="true">↗</span></a>
+      <h3 className="resource-title" style={{ margin: 0 }}>
+        <a href={r.url} target="_blank" rel="noopener noreferrer">{r.title}<span className="resource-external" aria-hidden="true">↗</span></a>
       </h3>
       <div className="small muted">{r.publisher}{r.publishedOn ? ` · ${fmtDate(r.publishedOn)}` : ""}</div>
       <p className="small" style={{ margin: 0 }}>{r.summary}</p>
