@@ -3,14 +3,21 @@
 import { useEffect, useState } from "react";
 
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<"light" | "dark">("dark");
-  useEffect(() => setTheme((document.documentElement.dataset.theme as "light" | "dark") ?? "dark"), []);
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+  useEffect(() => {
+    const current = (document.documentElement.dataset.theme as "light" | "dark") ?? "light";
+    setTheme(current);
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (meta) meta.content = current === "dark" ? "#090909" : "#f5f5f5";
+  }, []);
 
   function toggle() {
     const next = theme === "dark" ? "light" : "dark";
     const root = document.documentElement;
     const applyTheme = () => {
       root.dataset.theme = next;
+      const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+      if (meta) meta.content = next === "dark" ? "#090909" : "#f5f5f5";
       try { localStorage.setItem("cortex-theme", next); } catch {}
       setTheme(next);
     };

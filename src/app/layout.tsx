@@ -24,18 +24,18 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: "CORTEX — Beyond the obvious.", description: "An AI-focused society at Dronacharya College of Engineering." },
   verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
 };
-export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f5f5f5" }, { media: "(prefers-color-scheme: dark)", color: "#090909" }] };
+export const viewport: Viewport = { themeColor: "#f5f5f5" };
 
 // Runs before first paint: resolves the theme and plays the logo intro on every full page load.
 const bootstrap = () => `(function(){try{var d=document.documentElement,t=null;try{t=localStorage.getItem('cortex-theme')}catch(e){}
-if(t!=='light'&&t!=='dark'){t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}d.setAttribute('data-theme',t);
+if(t!=='light'&&t!=='dark'){t='light'}d.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='dark'?'#090909':'#f5f5f5';
 var rm=matchMedia('(prefers-reduced-motion: reduce)').matches,skip=/^\\/(admin|verify-email|reset-password)/.test(location.pathname);
 if(!rm&&!skip){d.setAttribute('data-intro','1')}}catch(e){}})();`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [latest] = await getAnnouncements(1).catch(() => []);
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning>
+    <html lang="en" data-theme="light" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: bootstrap() }} />
       </head>

@@ -68,7 +68,6 @@ export default async function Home() {
             <div className="hero-pillars" aria-hidden="true"><span>Think</span>/<b>Explore</b>/<span>Build</span></div>
           </div>
         </div>
-        <Link className="hero-scroll" href="#about" aria-label="Scroll to About CORTEX"><span /></Link>
       </section>
 
       {/* ───────── About ───────── */}
