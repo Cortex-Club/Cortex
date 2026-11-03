@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useMemo, useEffect } from "react";
+import { useRef, useMemo, useCallback, useEffect } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useTexture } from "@react-three/drei";
@@ -18,23 +18,25 @@ import {
 /* ─── Scroll-driven scene light behind the robot ─── */
 
 export function HeroAtmosphere({ scrollProgress, isDark }: { scrollProgress: React.MutableRefObject<number>; isDark: boolean }) {
+  const meshRef = useRef<THREE.Mesh>(null);
   const matRef = useRef<THREE.ShaderMaterial>(null);
-  const { viewport, size } = useThree();
-  const compact = size.width <= 860;
-  const focusX = compact ? 0.5 : 0.68;
-  const focusY = size.width <= 640 ? 0.67 : compact ? 0.56 : 0.53;
+  const maskMap = useTexture("/assets/robot/robot-mask.png");
   const uniforms = useMemo(() => ({
+    uMaskMap: { value: maskMap },
     uTime: { value: 0 },
     uProgress: { value: 0 },
     uDark: { value: isDark ? 1 : 0 },
-    uFocus: { value: new THREE.Vector2(focusX, focusY) },
-  }), [isDark, focusX, focusY]);
+  }), [maskMap]);
+
+  useMemo(() => {
+    maskMap.minFilter = THREE.LinearFilter;
+    maskMap.magFilter = THREE.LinearFilter;
+    maskMap.generateMipmaps = false;
+  }, [maskMap]);
 
   useEffect(() => {
-    if (!matRef.current) return;
-    matRef.current.uniforms.uDark.value = isDark ? 1 : 0;
-    matRef.current.uniforms.uFocus.value.set(focusX, focusY);
-  }, [isDark, focusX, focusY]);
+    if (matRef.current) matRef.current.uniforms.uDark.value = isDark ? 1 : 0;
+  }, [isDark]);
 
   useFrame((state) => {
     const progress = scrollProgress.current;
@@ -42,11 +44,12 @@ export function HeroAtmosphere({ scrollProgress, isDark }: { scrollProgress: Rea
       matRef.current.uniforms.uTime.value = state.clock.getElapsedTime();
       matRef.current.uniforms.uProgress.value = progress;
     }
+    if (meshRef.current) meshRef.current.rotation.z = (progress - 0.5) * 0.035;
   });
 
   return (
-    <mesh position={[0, 0, -0.16]} scale={[viewport.width * 1.2, viewport.height * 1.2, 1]} renderOrder={-1}>
-      <planeGeometry args={[1, 1]} />
+    <mesh ref={meshRef} position={[0, 0, -0.08]} renderOrder={-1}>
+      <planeGeometry args={[1.08, 1.08]} />
       <shaderMaterial
         ref={matRef}
         vertexShader={atmosphereVertexShader}
@@ -69,14 +72,8 @@ interface RobotMeshProps {
 }
 
 export function RobotMesh({ scrollProgress, dissolve, isDark }: RobotMeshProps) {
-  const groupRef = useRef<THREE.Group>(null);
+  const meshRef = useRef<THREE.Mesh>(null);
   const matRef = useRef<THREE.ShaderMaterial>(null);
-  const { viewport, size } = useThree();
-  const compact = size.width <= 860;
-  const mobile = size.width <= 640;
-  const robotScale = compact ? Math.min(mobile ? 0.52 : 0.58, viewport.width * 0.96) : Math.min(0.95, viewport.width * 0.58);
-  const originX = mobile ? 0 : viewport.width * (compact ? 0.1 : 0.18);
-  const originY = mobile ? 0.18 : compact ? 0.11 : 0;
 
   const colorPath = isDark
     ? "/cortex-robot-dark.png"
@@ -119,14 +116,12 @@ export function RobotMesh({ scrollProgress, dissolve, isDark }: RobotMeshProps) 
   }, [colorMap]);
 
   useFrame((state) => {
-    if (!matRef.current || !groupRef.current) return;
+    if (!matRef.current || !meshRef.current) return;
     const t = state.clock.getElapsedTime();
 
-    // Scroll alone turns and lowers the robot, then reverses on upward scroll.
-    const progress = scrollProgress.current;
-    const targetTurn = progress * 0.58;
-    groupRef.current.rotation.y += (targetTurn - groupRef.current.rotation.y) * 0.045;
-    groupRef.current.position.y = originY - progress * 0.12;
+    // Scroll alone turns the depth-displaced image and reverses naturally on upward scroll.
+    const targetTurn = (scrollProgress.current - 0.5) * 1.12;
+    meshRef.current.rotation.y += (targetTurn - meshRef.current.rotation.y) * 0.045;
     matRef.current.uniforms.uTime.value = t;
     matRef.current.uniforms.uDissolve.value = dissolve;
   });
@@ -138,19 +133,17 @@ export function RobotMesh({ scrollProgress, dissolve, isDark }: RobotMeshProps) 
   }, []);
 
   return (
-    <group ref={groupRef} position={[originX, originY, 0]} scale={robotScale}>
-      <mesh geometry={geometry}>
-        <shaderMaterial
-          ref={matRef}
-          vertexShader={robotVertexShader}
-          fragmentShader={robotFragmentShader}
-          uniforms={uniforms}
-          transparent
-          depthWrite={false}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-    </group>
+    <mesh ref={meshRef} geometry={geometry}>
+      <shaderMaterial
+        ref={matRef}
+        vertexShader={robotVertexShader}
+        fragmentShader={robotFragmentShader}
+        uniforms={uniforms}
+        transparent
+        depthWrite={false}
+        side={THREE.DoubleSide}
+      />
+    </mesh>
   );
 }
 
