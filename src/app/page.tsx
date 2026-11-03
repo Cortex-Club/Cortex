@@ -8,7 +8,6 @@ import { listRoadmaps } from "@/server/routes/roadmaps";
 import { listProblems } from "@/server/routes/problems";
 import { getDivisions, getLeadership, getSetting } from "@/server/site";
 import { Robot } from "@/components/brand/robot";
-import { SectionRail } from "@/components/site/section-rail";
 import { PostCard, ProblemCard, ResourceCard, RoadmapCard } from "@/components/cards";
 import { Arrow, Avatar, Empty } from "@/components/ui/misc";
 import { EventPopup } from "@/components/events/event-popup";
@@ -49,7 +48,6 @@ export default async function Home() {
 
   return (
     <>
-      <SectionRail />
       {/* ───────── Hero ───────── */}
       <section className="hero" id="top" aria-labelledby="hero-title">
         <div className="hero-bg" data-parallax="0.25" />
