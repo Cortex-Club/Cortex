@@ -393,7 +393,7 @@ const settingSchemas = {
   about: z.object({ mission: z.string().max(1500), vision: z.string().max(1500), philosophy: z.string().max(1500), purpose: z.string().max(1500), activities: z.array(z.string().max(200)).max(12) }),
   hero: z.object({ intro: z.string().max(400), tags: z.array(z.string().max(24)).max(8) }),
   contact: z.object({ email: z.string().max(200), location: z.string().max(200), github: z.string().max(200), x: z.string().max(200) }),
-  join: z.object({ benefits: z.array(z.string().max(200)).max(10), requirements: z.array(z.string().max(300)).max(12), process: z.array(z.string().max(200)).max(10) }),
+  join: z.object({ applicationsOpen: z.boolean().default(false), benefits: z.array(z.string().max(200)).max(10), requirements: z.array(z.string().max(300)).max(12), process: z.array(z.string().max(200)).max(10) }),
 } as const;
 
 admin.put("/site/:key", async (c) => {

@@ -55,6 +55,7 @@ export const DEFAULT_CONTACT = {
 };
 
 export const DEFAULT_JOIN = {
+  applicationsOpen: false,
   benefits: [
     "Publish technical articles on CORTEX Insights",
     "Propose challenges in the Problem Lab",

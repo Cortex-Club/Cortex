@@ -5,6 +5,7 @@ import { getViewer } from "@/lib/auth";
 import { getTeam } from "@/server/routes/teams";
 import { Avatar, PageHead } from "@/components/ui/misc";
 import { TeamPanel } from "./team-panel";
+import { getSetting } from "@/server/site";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function TeamPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const v = await getViewer();
-  const t = await getTeam(v, slug);
+  const [t, join] = await Promise.all([getTeam(v, slug), getSetting("join")]);
   if (!t) notFound();
   return (
     <>
@@ -55,6 +56,7 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
               signedIn={!!v}
               canModerate={!!v?.perms.has("team.moderate")}
               meId={v?.id ?? null}
+              applicationsOpen={join.applicationsOpen}
             />
           </aside>
         </div>

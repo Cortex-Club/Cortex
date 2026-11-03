@@ -17,11 +17,12 @@ import {
 
 interface RobotMeshProps {
   mouse: React.MutableRefObject<{ x: number; y: number }>;
+  scrollProgress: React.MutableRefObject<number>;
   dissolve: number;
   isDark: boolean;
 }
 
-export function RobotMesh({ mouse, dissolve, isDark }: RobotMeshProps) {
+export function RobotMesh({ mouse, scrollProgress, dissolve, isDark }: RobotMeshProps) {
   const meshRef = useRef<THREE.Mesh>(null);
   const matRef = useRef<THREE.ShaderMaterial>(null);
 
@@ -71,12 +72,16 @@ export function RobotMesh({ mouse, dissolve, isDark }: RobotMeshProps) {
   const smoothMouse = useRef({ x: 0, y: 0 });
 
   useFrame((state) => {
-    if (!matRef.current) return;
+    if (!matRef.current || !meshRef.current) return;
     const t = state.clock.getElapsedTime();
 
     // Smooth mouse interpolation
     smoothMouse.current.x += (mouse.current.x - smoothMouse.current.x) * 0.05;
     smoothMouse.current.y += (mouse.current.y - smoothMouse.current.y) * 0.05;
+
+    // Turn the depth-displaced plane slowly as the visitor travels down the page.
+    meshRef.current.rotation.y += ((scrollProgress.current - 0.5) * 1.12 + smoothMouse.current.x * 0.18 - meshRef.current.rotation.y) * 0.045;
+    meshRef.current.rotation.x += (smoothMouse.current.y * 0.12 - meshRef.current.rotation.x) * 0.045;
 
     matRef.current.uniforms.uMouse.value.set(
       smoothMouse.current.x,

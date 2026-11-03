@@ -5,6 +5,7 @@ import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { PostEditor } from "@/components/post-editor";
 import { PageHead } from "@/components/ui/misc";
+import { getSetting } from "@/server/site";
 
 export const metadata: Metadata = { title: "Write an article" };
 export const dynamic = "force-dynamic";
@@ -13,12 +14,13 @@ export default async function WritePage() {
   const v = await getViewer();
   if (!v) redirect("/login?next=/insights/write");
   if (!v.perms.has("blog.create")) {
+    const join = await getSetting("join");
     return (
       <div className="container" style={{ padding: "72px 24px" }}>
         <div className="card narrow">
           <h1 style={{ fontSize: "1.3rem" }}>Members can publish</h1>
-          <p className="muted">Writing articles is a Community member feature. {v.emailVerified ? "Apply to join the community to start publishing." : "Verify your email first, then apply to join the community."}</p>
-          <Link className="btn primary" href={v.emailVerified ? "/join" : "/verify-email"}>{v.emailVerified ? "Apply for membership" : "Verify email"}</Link>
+          <p className="muted">Writing articles is a Community member feature. {v.emailVerified ? join.applicationsOpen ? "Apply to join the community to start publishing." : "Membership applications reopen at the start of each session." : "Verify your email first; membership applications open at the start of each session."}</p>
+          {v.emailVerified ? join.applicationsOpen && <Link className="btn primary" href="/join">Apply for membership</Link> : <Link className="btn primary" href="/verify-email">Verify email</Link>}
         </div>
       </div>
     );

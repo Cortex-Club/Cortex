@@ -47,6 +47,7 @@ export default async function Website() {
         <h2 id="jn" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Join CORTEX content</h2>
         <AutoForm url="/api/admin/site/join" method="PUT" submitLabel="Save" initial={join}
           fields={[
+            { name: "applicationsOpen", label: "Membership applications are open", type: "checkbox", help: "Turn this on only during the admission window. The Apply Now button and application form stay hidden while off." },
             { name: "benefits", label: "Membership benefits", type: "list" },
             { name: "requirements", label: "Membership requirements", type: "list" },
             { name: "process", label: "Application process steps", type: "list" },

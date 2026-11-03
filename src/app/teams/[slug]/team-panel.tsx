@@ -7,7 +7,7 @@ import { AutoForm } from "@/components/ui/auto-form";
 import { TEAM_STATUS } from "@/lib/constants";
 import type { TeamDoc } from "@/server/routes/teams";
 
-export function TeamPanel({ team: t, canCollaborate, signedIn, canModerate, meId }: { team: TeamDoc; canCollaborate: boolean; signedIn: boolean; canModerate: boolean; meId: string | null }) {
+export function TeamPanel({ team: t, canCollaborate, signedIn, canModerate, meId, applicationsOpen }: { team: TeamDoc; canCollaborate: boolean; signedIn: boolean; canModerate: boolean; meId: string | null; applicationsOpen: boolean }) {
   const [roleEdit, setRoleEdit] = useState<string | null>(null);
   const [role, setRole] = useState("");
 
@@ -19,7 +19,7 @@ export function TeamPanel({ team: t, canCollaborate, signedIn, canModerate, meId
           {!signedIn ? (
             <p className="small muted"><Link href={`/login?next=/teams/${t.slug}`} className="link">Sign in</Link> as a CORTEX member to request to join.</p>
           ) : !canCollaborate ? (
-            <p className="small muted">Collaboration is open to approved CORTEX members. <Link href="/join" className="link">Apply for membership</Link>.</p>
+            <p className="small muted">{applicationsOpen ? <>Collaboration is open to approved CORTEX members. <Link href="/join" className="link">Apply for membership</Link>.</> : "Collaboration is open to approved members. Membership applications reopen at the start of each session."}</p>
           ) : t.myRequest ? (
             <>
               <p className="small muted">{t.myRequest.type === "invite" ? "You have been invited to this team." : "Your request is waiting for the team lead."}</p>

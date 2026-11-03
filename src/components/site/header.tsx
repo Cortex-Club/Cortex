@@ -7,9 +7,10 @@ import { ThemeToggle } from "./theme-toggle";
 import { HeaderNav } from "./header-nav";
 import { LogoutButton } from "./logout-button";
 import { HomeBrandLink } from "./home-brand-link";
+import { getSetting } from "@/server/site";
 
 export async function SiteHeader() {
-  const v = await getViewer();
+  const [v, join] = await Promise.all([getViewer(), getSetting("join")]);
   return (
     <header className="site-header">
       <div className="container">
@@ -40,7 +41,7 @@ export async function SiteHeader() {
               <Link href="/login" className="btn sm ghost-link">Sign in</Link>
             </span>
           )}
-          <Link href="/join" className="btn sm primary nav-apply">Apply Now <span aria-hidden="true">→</span></Link>
+          {join.applicationsOpen && <Link href="/join" className="btn sm primary nav-apply">Apply Now <span aria-hidden="true">→</span></Link>}
         </HeaderNav>
       </div>
     </header>

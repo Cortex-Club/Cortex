@@ -7,6 +7,7 @@ import { getProblem } from "@/server/routes/problems";
 import { Act, Toggle } from "@/components/ui/act";
 import { AutoForm } from "@/components/ui/auto-form";
 import { DifficultyChip, PageHead, fmtDate } from "@/components/ui/misc";
+import { getSetting } from "@/server/site";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function ProblemPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const v = await getViewer();
-  const p = await getProblem(v, slug);
+  const [p, join] = await Promise.all([getProblem(v, slug), getSetting("join")]);
   if (!p) notFound();
   const canParticipate = !!v?.perms.has("problem.participate");
   const canSave = !!v?.perms.has("library.save");
@@ -113,7 +114,7 @@ export default async function ProblemPage({ params }: { params: Promise<{ slug: 
                       <Link href={`/teams/new?problem=${p.id}`} className="btn">Form a team</Link>
                     </>
                   ) : (
-                    <p className="small muted">{v ? "Members can express interest, form teams and submit work." : <><Link href="/login" className="link">Sign in</Link> as a member to take part.</>}{v && !v.isMember && <> <Link href="/join" className="link">Apply for membership</Link>.</>}</p>
+                    <p className="small muted">{v ? "Members can express interest, form teams and submit work." : <><Link href="/login" className="link">Sign in</Link> as a member to take part.</>}{v && !v.isMember && join.applicationsOpen && <> <Link href="/join" className="link">Apply for membership</Link>.</>}{v && !v.isMember && !join.applicationsOpen && <> Membership applications reopen at the start of each session.</>}</p>
                   )}
                   <Toggle url={`/api/problems/${p.id}/save`} initial={p.saved} onLabel="Saved" offLabel="Save for later" field="saved" signInHref={v ? undefined : "/login"} className="btn" />
                 </div>

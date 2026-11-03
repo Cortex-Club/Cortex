@@ -772,9 +772,8 @@ html.scroll-reveals-ready [data-reveal]:not([data-revealed="true"]) { opacity: 0
 /* ── Scroll parallax ──────────────────────────────────────────────────────────
    ScrollParallax writes a vertical offset to --sp on any [data-parallax] element. It is applied
    with the standalone `translate` property, which composes with the transforms and animations
-   already in use (reveals, mouse parallax, skewed slashes). Layers that animate `translate`
-   themselves (.robot) are wrapped in .hero-layer instead. */
-.hero-layer { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+   already in use (reveals, mouse parallax, skewed slashes). The homepage robot is tracked by
+   RobotJourney so it can travel and turn through the long landing page. */
 html.parallax-ready [data-parallax] { translate: 0 var(--sp, 0px); will-change: translate; }
 .section#about::before { inset: -80px 0 auto auto; height: calc(100% + 160px); translate: 0 var(--sp, 0px); }
 @media (prefers-reduced-motion: reduce) {
@@ -826,7 +825,7 @@ input[type="date"].input::-webkit-calendar-picker-indicator, input[type="datetim
 
 /* Intro reveal: robot arrives first, eyes charge, then the headline and copy follow. */
 @media (prefers-reduced-motion: no-preference) {
-  html[data-intro="1"] .hero-layer { opacity: 0; animation: heroRobotArrival .9s cubic-bezier(.2,.8,.2,1) 1.55s forwards; }
+  html[data-intro="1"] .robot-journey { opacity: 0; animation: heroRobotArrival .9s cubic-bezier(.2,.8,.2,1) 1.55s forwards; }
   html[data-intro="1"] .robot-eye-glow { animation: introEyeCharge 1.2s ease-out 1.85s both, robot-eye-pulse 4.4s ease-in-out 3.05s infinite; }
   html[data-intro="1"] .robot-laser { opacity: 0; animation: introLaserStrike .8s ease-out 2s both, robot-laser-scan 5.4s ease-in-out 2.8s infinite; }
   html[data-intro="1"] .hero-copy { opacity: 0; animation: heroTextArrival .8s cubic-bezier(.2,.8,.2,1) 2.42s forwards; }
@@ -836,3 +835,66 @@ input[type="date"].input::-webkit-calendar-picker-indicator, input[type="datetim
 @keyframes introEyeCharge { 0% { opacity: 0; filter: blur(14px); } 60% { opacity: 1; filter: blur(10px); } 100% { opacity: .9; filter: blur(8px); } }
 @keyframes introLaserStrike { 0% { opacity: 0; scale: .15 1; } 18% { opacity: 1; scale: 1.14 1; } 42% { opacity: .95; scale: 1 1; } 60% { opacity: .2; scale: 1.04 1; } 72% { opacity: 1; scale: 1 1; } 100% { opacity: .9; scale: 1 1; box-shadow: 0 0 8px #fff, 0 0 28px #ff123f, 0 0 75px rgba(255, 0, 55, .98); } }
 @media (prefers-reduced-motion: reduce) { .nav-more-menu { transition: none; } }
+
+/* Homepage shader scene: the robot travels down the viewport and turns with scroll progress. */
+.robot-journey { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; opacity: var(--journey-alpha, .86); transition: opacity .25s ease; }
+.robot-journey::before { content: ""; position: absolute; right: 2%; top: 14%; width: min(50vw, 700px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 13%, transparent), transparent 68%); filter: blur(18px); animation: robot-loader-pulse 4.8s ease-in-out infinite; }
+.robot-journey::after { content: ""; position: absolute; right: 5%; top: 9%; width: min(45vw, 620px); aspect-ratio: 1; border: 1px solid color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 50%; box-shadow: 0 0 0 22px color-mix(in srgb, var(--accent) 2%, transparent), inset 0 0 60px color-mix(in srgb, var(--accent) 4%, transparent); animation: robot-loader-turn 34s linear infinite; }
+.robot-journey-model { top: var(--journey-top, 4svh) !important; right: -1% !important; bottom: auto !important; width: min(52vw, 720px) !important; height: 84svh !important; transform: perspective(1400px) rotateY(-4deg); transform-origin: 70% 50%; transition: filter .45s ease; }
+.robot-journey-model:hover { filter: drop-shadow(0 0 30px color-mix(in srgb, var(--accent) 30%, transparent)); }
+@keyframes robot-loader-pulse { 0%, 100% { opacity: .45; transform: scale(.92); } 50% { opacity: .9; transform: scale(1.04); } }
+@keyframes robot-loader-turn { to { transform: rotate(360deg); } }
+.section .container, .hero .container, .site-footer > .container { position: relative; z-index: 2; }
+.section { border-top: 1px solid var(--line); }
+.section.alt { border-block: 1px solid var(--line-strong); }
+.card.hover { transition: transform .28s var(--ease), border-color .28s var(--ease), box-shadow .28s var(--ease); }
+.card.hover:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--accent) 55%, var(--line-strong)); box-shadow: 0 16px 40px -28px color-mix(in srgb, var(--accent) 38%, transparent); }
+.btn, button.icon-btn, .pagination a { transition: transform .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease), background-color .2s var(--ease), box-shadow .2s var(--ease); }
+.btn:hover, button.icon-btn:hover { transform: translateY(-2px); }
+.admissions-note { display: inline-flex; align-items: center; min-height: 46px; padding: 10px 14px; border-left: 2px solid var(--line-strong); }
+.admissions-closed { border-top: 2px solid var(--line-strong); }
+
+/* Fine-pointer halo; it decorates the native cursor instead of replacing it. */
+.cursor-glow { position: fixed; top: 0; left: 0; z-index: 999; width: 30px; height: 30px; margin: -15px 0 0 -15px; pointer-events: none; border-radius: 50%; opacity: 0; mix-blend-mode: screen; transition: opacity .2s ease; }
+.cursor-glow[data-active="true"] { opacity: .8; }
+.cursor-glow::before { content: ""; position: absolute; inset: -13px; border: 1px solid color-mix(in srgb, var(--accent) 52%, transparent); border-radius: inherit; box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 28%, transparent); }
+.cursor-glow span { display: block; width: 100%; height: 100%; border-radius: inherit; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 50%, transparent), color-mix(in srgb, var(--accent) 9%, transparent) 60%, transparent 75%); }
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) { .cursor-glow { display: none; } }
+
+/* Tighter mobile rhythm, clear section breaks, and a compact hero composition. */
+@media (max-width: 640px) {
+  .section { padding-block: 50px; }
+  .section.alt { background: color-mix(in srgb, var(--surface) 96%, var(--accent)); }
+  .section .container { padding-inline: 20px; }
+  .section-head { align-items: flex-start; gap: 14px; margin-bottom: 24px; }
+  .section-head h2 { max-width: 18ch; font-size: clamp(1.45rem, 7vw, 2rem); line-height: 1.1; }
+  .section-head > .row { width: 100%; justify-content: space-between; }
+  .hero { min-height: calc(100svh - var(--header-h) - 10px); margin: 5px; border-radius: 16px; }
+  .hero .container { padding-inline: 18px; }
+  .hero-copy { padding: clamp(225px, 36svh, 300px) 0 42px; }
+  .hero-title { font-size: clamp(2.35rem, 10.8vw, 3.5rem); line-height: .98; }
+  .hero-lead { max-width: 34ch; font-size: .96rem; line-height: 1.5; }
+  .hero-cta { grid-template-columns: 1fr 1fr; gap: 9px; }
+  .hero-cta .btn { width: 100%; min-height: 48px; padding-inline: 10px; font-size: .82rem; }
+  .hero-pillars { margin-top: 19px; }
+  .about-grid { gap: 24px; }
+  .about-grid .row { gap: 10px; }
+  .about-grid .stat { flex: 1; min-width: 0; }
+  .section#about, .section#divisions { padding-block: 50px; }
+  .event-grid .event-card, .grid.c3 > .card { min-width: 0; }
+  .robot-journey-model { width: 84vw !important; height: 54svh !important; right: -19% !important; top: var(--journey-top, 3svh) !important; opacity: .62 !important; }
+  .robot-journey::before { width: 85vw; right: -13%; top: 4%; }
+  .robot-journey::after { width: 76vw; right: -8%; top: 5%; }
+  .cursor-glow { display: none; }
+  .admissions-note { min-height: 42px; padding: 7px 10px; font-size: .8rem; }
+}
+@media (max-width: 380px) {
+  .hero-copy { padding-top: 228px; }
+  .hero-cta { grid-template-columns: 1fr; }
+  .section .container { padding-inline: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .robot-journey::before, .robot-journey::after { animation: none !important; }
+  .card.hover:hover, .btn:hover, button.icon-btn:hover { transform: none; }
+  .card.hover, .btn, button.icon-btn { transition: none !important; }
+}

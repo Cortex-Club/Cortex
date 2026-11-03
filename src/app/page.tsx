@@ -7,7 +7,7 @@ import { listResources } from "@/server/routes/resources";
 import { listRoadmaps } from "@/server/routes/roadmaps";
 import { listProblems } from "@/server/routes/problems";
 import { getDivisions, getLeadership, getSetting } from "@/server/site";
-import { Robot } from "@/components/brand/robot";
+import { RobotJourney } from "@/components/site/robot-journey";
 import { SectionRail } from "@/components/site/section-rail";
 import { PostCard, ProblemCard, ResourceCard, RoadmapCard } from "@/components/cards";
 import { Arrow, Avatar, Empty } from "@/components/ui/misc";
@@ -50,12 +50,12 @@ export default async function Home() {
   return (
     <>
       <SectionRail />
+      <RobotJourney />
       {/* ───────── Hero ───────── */}
       <section className="hero" id="top" aria-labelledby="hero-title">
         <div className="hero-bg" data-parallax="0.25" />
         <div className="hero-slash" data-parallax="0.3" />
         <div className="hero-slash thin" data-parallax="0.42" />
-        <div className="hero-layer" data-parallax="0.52"><Robot /></div>
         <div className="hero-tags" aria-hidden="true" data-parallax="0.2">{hero.tags.map((t) => <span key={t}>{t}</span>)}</div>
         <div className="container">
           <div className="hero-copy" data-parallax="-0.07">
@@ -198,7 +198,7 @@ export default async function Home() {
             <h2 id="join-h">Become a member</h2>
             <p className="muted">Anyone can create an account and read, discuss and learn. Membership is how you start publishing, proposing challenges and building teams.</p>
             <div className="row" style={{ marginTop: 24 }}>
-              <Link href="/join" className="btn primary">{viewer?.membership === "approved" ? "You are a member" : "Apply for membership"} <Arrow /></Link>
+              {join.applicationsOpen ? <Link href="/join" className="btn primary">{viewer?.membership === "approved" ? "You are a member" : "Apply for membership"} <Arrow /></Link> : <span className="small muted admissions-note">Membership admissions open at the start of each session.</span>}
               {!viewer && <Link href="/register" className="btn">Create account</Link>}
             </div>
           </div>
