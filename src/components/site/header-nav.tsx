@@ -43,7 +43,7 @@ export function HeaderNav({ children }: { children: ReactNode }) {
     exploreCloseTimer.current = window.setTimeout(() => {
       setExploreOpen(false);
       exploreCloseTimer.current = null;
-    }, 180);
+    }, 240);
   };
   const closeExplore = () => {
     cancelExploreClose();
@@ -111,6 +111,9 @@ export function HeaderNav({ children }: { children: ReactNode }) {
   return (
     <div className="header-nav">
       <nav className={`nav ${open ? "open" : ""}`} id="primary-nav" aria-label="Primary">
+        <div className="nav-utility">
+          {children}
+        </div>
         <div className="nav-primary">
           {NAV.map((n) => {
             const base = n.href.startsWith("/#") ? null : n.href;
@@ -148,9 +151,6 @@ export function HeaderNav({ children }: { children: ReactNode }) {
               {EXPLORE.map((n) => <Link key={n.href} href={n.href} aria-current={path === n.href || path.startsWith(`${n.href}/`) ? "page" : undefined} onClick={() => { setOpen(false); closeExplore(); }}>{n.label}</Link>)}
             </div>
           </div>
-        </div>
-        <div className="nav-utility">
-          {children}
         </div>
       </nav>
       <div className="header-actions">
