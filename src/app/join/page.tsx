@@ -8,7 +8,7 @@ import { getSetting } from "@/server/site";
 import { AutoForm, type FieldDef } from "@/components/ui/auto-form";
 import { PageHead, fmtDate } from "@/components/ui/misc";
 
-export const metadata: Metadata = { title: "Join CORTEX", description: "Apply to become a CORTEX Community member." };
+export const metadata: Metadata = { title: "Join CORTEX", description: "Learn how CORTEX selects Community members through audition rounds and when applications open." };
 export const dynamic = "force-dynamic";
 
 export default async function JoinPage() {
@@ -39,28 +39,28 @@ export default async function JoinPage() {
 
   return (
     <>
-      <PageHead eyebrow="Join CORTEX" title="Join the community">Anyone can learn on CORTEX. Community membership is a separate step — an administrator reviews each application.</PageHead>
+      <PageHead eyebrow="Community membership" title="Join CORTEX">Membership is selective and includes auditions. Applications open after a session ends, when current third-year members move into fourth year, or when a Community position becomes vacant. An account or application alone does not make someone a Community member.</PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
         <div className="grid" style={{ gridTemplateColumns: "minmax(0,1fr) 360px", gap: 48, alignItems: "start" }}>
           <div>
             {!v && (
               <div className="card stack">
                 <h2 style={{ fontSize: "1.1rem" }}>Start with an account</h2>
-                <p className="muted">{join.applicationsOpen ? "Create a free account (any email works), verify it, then apply for Community membership." : "We are not accepting membership applications right now. You can still create an account to explore and learn on CORTEX."}</p>
+                <p className="muted">{join.applicationsOpen ? "Create an account, verify your email and apply for this audition round." : "Applications are currently closed. You can still create an account to explore and learn on CORTEX."}</p>
                 <div className="row"><Link href="/register" className="btn primary">Create account</Link><Link href="/login?next=/join" className="btn">Sign in</Link></div>
               </div>
             )}
             {v && !v.emailVerified && (
-              <div className="card stack"><h2 style={{ fontSize: "1.1rem" }}>Verify your email first</h2><p className="muted">{join.applicationsOpen ? "We need a verified email before you can apply." : "Verifying your email prepares your account for the next membership window."}</p><Link href="/verify-email" className="btn primary">Verify email</Link></div>
+              <div className="card stack"><h2 style={{ fontSize: "1.1rem" }}>Verify your email first</h2><p className="muted">{join.applicationsOpen ? "A verified email is required to apply for this audition round." : "Verify your email now so your account is ready when the next membership window opens."}</p><Link href="/verify-email" className="btn primary">Verify email</Link></div>
             )}
             {v?.emailVerified && v.membership === "approved" && (
               <div className="card stack"><h2 style={{ fontSize: "1.1rem" }}>You are a CORTEX Community member 🎉</h2><p className="muted">Approved {app?.decidedAt ? fmtDate(app.decidedAt) : ""}. Head to your dashboard to write, propose challenges or build a team.</p><Link href="/dashboard" className="btn primary">Open dashboard</Link></div>
             )}
             {v?.emailVerified && v.membership === "pending" && (
-              <div className="card stack"><span className="chip solid" style={{ alignSelf: "start" }}>Pending review</span><h2 style={{ fontSize: "1.1rem" }}>Your application is in</h2><p className="muted">Submitted {app ? fmtDate(app.createdAt) : ""}. You will receive an email when an administrator has decided. You do not need to do anything else.</p></div>
+              <div className="card stack"><span className="chip solid" style={{ alignSelf: "start" }}>In selection</span><h2 style={{ fontSize: "1.1rem" }}>Your application is in</h2><p className="muted">Submitted {app ? fmtDate(app.createdAt) : ""}. CORTEX will contact you about audition arrangements and the selection outcome.</p></div>
             )}
             {v?.emailVerified && (v.membership === "none" || v.membership === "rejected") && !join.applicationsOpen && (
-              <div className="card stack admissions-closed"><span className="chip" style={{ alignSelf: "start" }}>Admissions closed</span><h2 style={{ fontSize: "1.1rem" }}>Applications open at the start of each session</h2><p className="muted">You can still explore CORTEX and prepare your profile. Check back here when the next membership window opens.</p><Link href="/members" className="btn">Explore the community</Link></div>
+              <div className="card stack admissions-closed"><span className="chip" style={{ alignSelf: "start" }}>Applications closed</span><h2 style={{ fontSize: "1.1rem" }}>When applications open</h2><p className="muted">A new window opens after a session ends, as current third-year members move into fourth year, or when a Community position becomes vacant. Selection includes auditions. The Apply Now button will appear when the next window is open.</p><Link href="/members" className="btn">Explore the community</Link></div>
             )}
             {v?.emailVerified && join.applicationsOpen && (v.membership === "none" || v.membership === "rejected") && (
               <div className="card">
@@ -70,7 +70,7 @@ export default async function JoinPage() {
                   columns
                   url="/api/membership"
                   submitLabel="Submit application"
-                  successMessage="Application submitted. We will email you once it is reviewed."
+                  successMessage="Application submitted. CORTEX will contact you about audition arrangements and the selection outcome."
                   initial={{ fullName: profile?.displayName ?? "", branch: profile?.branch ?? "", academicYear: profile?.academicYear ?? "", interests: parseList(profile?.interests), skills: parseList(profile?.skills), githubUrl: profile?.githubUrl ?? "", xUrl: profile?.xUrl ?? "" }}
                   fields={fields}
                 />
@@ -80,7 +80,7 @@ export default async function JoinPage() {
           <aside className="stack">
             <div className="card"><h3>Benefits</h3><ul className="small stack" style={{ paddingLeft: 18, margin: 0 }}>{join.benefits.map((b) => <li key={b}>{b}</li>)}</ul></div>
             <div className="card"><h3>Requirements</h3><ul className="small stack" style={{ paddingLeft: 18, margin: 0 }}>{join.requirements.map((b) => <li key={b}>{b}</li>)}</ul></div>
-            <div className="card"><h3>Process</h3><ol className="small stack" style={{ paddingLeft: 18, margin: 0 }}>{join.process.map((b) => <li key={b}>{b}</li>)}</ol></div>
+            <div className="card"><h3>Selection process</h3><p className="small muted">Applications open after a session ends as current third-year members move into fourth year, or when a Community position becomes vacant. Selection includes auditions.</p><ol className="small stack" style={{ paddingLeft: 18, margin: 0 }}>{join.process.map((b) => <li key={b}>{b}</li>)}</ol></div>
           </aside>
         </div>
         <style>{`@media (max-width: 900px){ .grid[style*="360px"]{ grid-template-columns: 1fr !important; } }`}</style>

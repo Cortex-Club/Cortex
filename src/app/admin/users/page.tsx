@@ -31,7 +31,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   return (
     <div className="stack">
       <h1 style={{ fontSize: "1.6rem" }}>Users &amp; roles</h1>
-      <p className="small muted">People create a Learner account at <Link href="/register" className="link">Sign up</Link>, then apply for Community membership separately. Approve an application below, or add a verified account directly as an Associate. Officer roles require a verified, active account; Team Leads also need approved Community membership and a division.</p>
+      <p className="small muted">People create a Learner account at <Link href="/register" className="link">Sign up</Link> and apply during an open audition window. Select applicants only after their audition. Add an account directly as an Associate only when their selection has already been completed outside the application form. Officer roles require a verified, active account; Team Leads also need approved Community membership and a division.</p>
       <FilterForm action="/admin/users">
         <div className="field grow"><label htmlFor="q">Search</label><input id="q" name="q" className="input" defaultValue={sp.q} placeholder="Name or email" /></div>
         <div className="field"><label htmlFor="membership">Membership</label><select id="membership" name="membership" className="input" defaultValue={sp.membership ?? ""}><option value="">Any</option><option value="none">Not applied</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>
@@ -55,7 +55,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 ? <Act url={`/api/admin/users/${u.id}/status`} body={{ action: "suspend" }} promptReason="Reason (emailed to the user):" className="btn sm danger">Suspend account</Act>
                 : <Act url={`/api/admin/users/${u.id}/status`} body={{ action: "restore" }} className="btn sm">Restore account</Act>)}
               {u.membershipStatus === "approved" && v.perms.has("membership.review") && <Act url={`/api/admin/users/${u.id}/membership/revoke`} promptReason="Reason for revoking membership:" className="btn sm danger">Remove Community membership</Act>}
-              {u.membershipStatus === "none" && u.emailVerifiedAt && u.accountStatus === "active" && v.perms.has("membership.review") && <Act url={`/api/admin/users/${u.id}/membership/add`} className="btn sm primary">Add as Associate</Act>}
+              {u.membershipStatus === "none" && u.emailVerifiedAt && u.accountStatus === "active" && v.perms.has("membership.review") && <Act url={`/api/admin/users/${u.id}/membership/add`} className="btn sm primary" confirm={`Confirm ${u.profile?.displayName ?? u.email} has completed the audition and should be selected as a Community Associate?`}>Record selection: Add as Associate</Act>}
             </div>
             {canRoles && (
               <div>

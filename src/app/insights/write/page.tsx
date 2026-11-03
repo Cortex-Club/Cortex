@@ -19,7 +19,7 @@ export default async function WritePage() {
       <div className="container" style={{ padding: "72px 24px" }}>
         <div className="card narrow">
           <h1 style={{ fontSize: "1.3rem" }}>Members can publish</h1>
-          <p className="muted">Writing articles is a Community member feature. {v.emailVerified ? join.applicationsOpen ? "Apply to join the community to start publishing." : "Membership applications reopen at the start of each session." : "Verify your email first; membership applications open at the start of each session."}</p>
+          <p className="muted">Writing articles is a Community member feature. {v.emailVerified ? join.applicationsOpen ? "Applications for this audition round are open." : "Applications open after a session ends as third-year members move into fourth year, or when a Community position becomes vacant. Selection includes auditions." : join.applicationsOpen ? "Verify your email first to apply for this audition round." : "Verify your email now so your account is ready for a future audition round."}</p>
           {v.emailVerified ? join.applicationsOpen && <Link className="btn primary" href="/join">Apply for membership</Link> : <Link className="btn primary" href="/verify-email">Verify email</Link>}
         </div>
       </div>

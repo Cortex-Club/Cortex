@@ -19,7 +19,7 @@ export function TeamPanel({ team: t, canCollaborate, signedIn, canModerate, meId
           {!signedIn ? (
             <p className="small muted"><Link href={`/login?next=/teams/${t.slug}`} className="link">Sign in</Link> as a CORTEX member to request to join.</p>
           ) : !canCollaborate ? (
-            <p className="small muted">{applicationsOpen ? <>Collaboration is open to approved CORTEX members. <Link href="/join" className="link">Apply for membership</Link>.</> : "Collaboration is open to approved members. Membership applications reopen at the start of each session."}</p>
+            <p className="small muted">{applicationsOpen ? <>Collaboration is open to approved CORTEX members. <Link href="/join" className="link">Apply for this audition round</Link>.</> : "Collaboration is open to approved members. Membership applications open after a session ends as third-year members move into fourth year, or when a Community position becomes vacant. Selection includes auditions."}</p>
           ) : t.myRequest ? (
             <>
               <p className="small muted">{t.myRequest.type === "invite" ? "You have been invited to this team." : "Your request is waiting for the team lead."}</p>

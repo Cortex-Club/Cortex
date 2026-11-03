@@ -192,9 +192,9 @@ export default async function Home() {
           <div>
             <span className="eyebrow">Join CORTEX</span>
             <h2 id="join-h">Become a member</h2>
-            <p className="muted">Anyone can create an account and read, discuss and learn. Membership is how you start publishing, proposing challenges and building teams.</p>
+            <p className="muted">Anyone can create an account and read, discuss and learn. Community members are selected through auditions and can publish, propose challenges and build teams.</p>
             <div className="row" style={{ marginTop: 24 }}>
-              {join.applicationsOpen ? <Link href="/join" className="btn primary">{viewer?.membership === "approved" ? "You are a member" : "Apply for membership"} <Arrow /></Link> : <span className="small muted admissions-note">Membership admissions open at the start of each session.</span>}
+              {join.applicationsOpen ? <Link href="/join" className="btn primary">{viewer?.membership === "approved" ? "You are a member" : "Apply for membership"} <Arrow /></Link> : <span className="small muted admissions-note">Applications open after a session ends as third-year members move into fourth year, or when a Community position becomes vacant. Selection includes auditions.</span>}
               {!viewer && <Link href="/register" className="btn">Create account</Link>}
             </div>
           </div>

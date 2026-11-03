@@ -114,7 +114,7 @@ export default async function ProblemPage({ params }: { params: Promise<{ slug: 
                       <Link href={`/teams/new?problem=${p.id}`} className="btn">Form a team</Link>
                     </>
                   ) : (
-                    <p className="small muted">{v ? "Members can express interest, form teams and submit work." : <><Link href="/login" className="link">Sign in</Link> as a member to take part.</>}{v && !v.isMember && join.applicationsOpen && <> <Link href="/join" className="link">Apply for membership</Link>.</>}{v && !v.isMember && !join.applicationsOpen && <> Membership applications reopen at the start of each session.</>}</p>
+                    <p className="small muted">{v ? "Members can express interest, form teams and submit work." : <><Link href="/login" className="link">Sign in</Link> as a member to take part.</>}{v && !v.isMember && join.applicationsOpen && <> <Link href="/join" className="link">Apply for this audition round</Link>.</>}{v && !v.isMember && !join.applicationsOpen && <> Applications open after a session ends as third-year members move into fourth year, or when a Community position becomes vacant. Selection includes auditions.</>}</p>
                   )}
                   <Toggle url={`/api/problems/${p.id}/save`} initial={p.saved} onLabel="Saved" offLabel="Save for later" field="saved" signInHref={v ? undefined : "/login"} className="btn" />
                 </div>

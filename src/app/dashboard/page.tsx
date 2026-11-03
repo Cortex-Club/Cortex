@@ -5,6 +5,7 @@ import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { STAGE_LABEL } from "@/lib/constants";
 import { profileCompletion } from "@/server/profiles";
+import { getSetting } from "@/server/site";
 import { Act } from "@/components/ui/act";
 import { PageHead, fmtDate } from "@/components/ui/misc";
 
@@ -19,7 +20,7 @@ export default async function Dashboard() {
   if (!v) redirect("/login?next=/dashboard");
 
   const member = v.isMember;
-  const [profile, myComments, bookmarks, saves, progressCount, app, posts, problems, teams, requests, interests, savedProblems, eventRegistrations] = await Promise.all([
+  const [profile, myComments, bookmarks, saves, progressCount, app, posts, problems, teams, requests, interests, savedProblems, eventRegistrations, join] = await Promise.all([
     db.profile.findUniqueOrThrow({ where: { userId: v.id } }),
     db.comment.findMany({ where: { authorId: v.id, status: { not: "removed" } }, orderBy: { createdAt: "desc" }, take: 5, include: { post: { select: { title: true, slug: true } } } }),
     db.resourceBookmark.findMany({ where: { userId: v.id }, orderBy: { createdAt: "desc" }, take: 6, include: { resource: true } }),
@@ -49,6 +50,7 @@ export default async function Dashboard() {
     member ? db.problemInterest.findMany({ where: { userId: v.id }, include: { problem: { select: { title: true, slug: true, stage: true } } }, orderBy: { createdAt: "desc" }, take: 6 }) : Promise.resolve([]),
     db.problemSave.findMany({ where: { userId: v.id }, include: { problem: { select: { title: true, slug: true, stage: true } } }, orderBy: { createdAt: "desc" }, take: 6 }),
     db.eventRegistration.findMany({ where: { userId: v.id, status: { not: "cancelled" } }, orderBy: { createdAt: "desc" }, take: 8, include: { event: { select: { title: true, slug: true, startsAt: true, timezone: true } } } }),
+    member ? Promise.resolve(null) : getSetting("join"),
   ]);
   const comp = profileCompletion(profile);
   const doneBy = new Map<string, number>();
@@ -71,8 +73,8 @@ export default async function Dashboard() {
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
         {!v.emailVerified && <div className="alert warn" role="status">Verify your email to unlock posting, saving and applying. <Link href="/verify-email" className="link">Resend the link</Link></div>}
-        {v.emailVerified && !member && v.membership !== "pending" && <div className="alert">You are a CORTEX learner. <Link href="/join" className="link">Apply to become a Community member</Link> to publish articles, suggest challenges and form teams.</div>}
-        {v.membership === "pending" && <div className="alert">Your membership application is under review. You will be emailed when it is decided.</div>}
+        {v.emailVerified && !member && v.membership !== "pending" && <div className="alert">You are a CORTEX learner. {join?.applicationsOpen ? <><Link href="/join" className="link">Apply for this audition round</Link> to be considered for Community membership.</> : <>Applications open after a session ends as third-year members move into fourth year, or when a Community position becomes vacant. Selection includes auditions. <Link href="/join" className="link">View membership details</Link>.</>}</div>}
+        {v.membership === "pending" && <div className="alert">Your application is in the selection process. CORTEX will contact you about audition arrangements and the outcome.</div>}
 
         <div className="grid c3" style={{ alignItems: "start" }}>
           <section className="card" aria-labelledby="pc">

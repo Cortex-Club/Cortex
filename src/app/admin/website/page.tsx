@@ -47,10 +47,10 @@ export default async function Website() {
         <h2 id="jn" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Join CORTEX content</h2>
         <AutoForm url="/api/admin/site/join" method="PUT" submitLabel="Save" initial={join}
           fields={[
-            { name: "applicationsOpen", label: "Membership applications are open", type: "checkbox", help: "Turn this on only during the admission window. The Apply Now button and application form stay hidden while off." },
+            { name: "applicationsOpen", label: "Open membership applications now", type: "checkbox", help: "Enable after a session ends, when current third-year members move into fourth year, or to fill a vacant Community position. This shows Apply Now and opens the form; turn it off when the window closes. Selection includes auditions." },
             { name: "benefits", label: "Membership benefits", type: "list" },
             { name: "requirements", label: "Membership requirements", type: "list" },
-            { name: "process", label: "Application process steps", type: "list" },
+            { name: "process", label: "Additional application process steps", type: "list", help: "These appear alongside the required timing and audition information. Keep them consistent with the selection process." },
           ]} />
       </section>
       <section className="card" aria-labelledby="ct">

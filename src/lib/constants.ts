@@ -66,7 +66,8 @@ export const DEFAULT_JOIN = {
   process: [
     "Create an account and verify your email",
     "Complete your profile",
-    "Submit the membership application",
-    "An administrator reviews it and you are notified by email",
+    "Apply during an open window after a session ends or when a Community position becomes vacant",
+    "Take part in the audition round",
+    "CORTEX will contact you with the selection outcome",
   ],
 };

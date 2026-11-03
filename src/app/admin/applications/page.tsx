@@ -25,6 +25,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
   return (
     <div className="stack">
       <h1 style={{ fontSize: "1.6rem" }}>Membership applications</h1>
+      <p className="small muted">Confirm an applicant has completed an audition in the relevant selection round before recording a selection.</p>
       <div className="tabs">
         {["pending", "approved", "rejected"].map((s) => <Link key={s} href={`/admin/applications?status=${s}`} aria-current={status === s ? "page" : undefined}>{s[0].toUpperCase() + s.slice(1)}</Link>)}
       </div>
@@ -51,7 +52,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
             {Object.entries(answers).map(([k, val]) => <div key={k} className="small"><b>{label.get(k) ?? k}</b><p style={{ margin: "4px 0 0" }}>{val}</p></div>)}
             {a.status === "pending" ? (
               <div className="row">
-                <Act url={`/api/admin/applications/${a.id}/decision`} body={{ decision: "approve" }} className="btn primary sm" confirm={`Approve ${a.fullName} as a CORTEX Community member? They will be emailed.`}>Approve</Act>
+                <Act url={`/api/admin/applications/${a.id}/decision`} body={{ decision: "approve" }} className="btn primary sm" confirm={`Confirm ${a.fullName} has completed the audition and should be selected as a CORTEX Community member? They will be emailed.`}>Select after audition</Act>
                 <Act url={`/api/admin/applications/${a.id}/decision`} body={{ decision: "reject" }} promptReason="Optional note to the applicant (included in the email):" className="btn danger sm">Reject</Act>
               </div>
             ) : (

@@ -36,7 +36,7 @@ export const templates = {
   }),
   applicationReceived: (d: { name: string }): Rendered => ({
     subject: "We received your CORTEX membership application",
-    ...layout({ title: "Application received", paragraphs: [`Hi ${esc(d.name)},`, "Your membership application is now pending review. You will receive an email as soon as an administrator has made a decision."], cta: { label: "View application status", url: `${appUrl()}/join` } }),
+    ...layout({ title: "Application received", paragraphs: [`Hi ${esc(d.name)},`, "Your membership application is in for this audition round. CORTEX will contact you about audition arrangements and the selection outcome."], cta: { label: "View application status", url: `${appUrl()}/join` } }),
   }),
   applicationDecision: (d: { name: string; approved: boolean; note?: string | null }): Rendered => ({
     subject: d.approved ? "Welcome to CORTEX — membership approved" : "Update on your CORTEX membership application",
