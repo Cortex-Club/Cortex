@@ -5,6 +5,9 @@ const g = globalThis as unknown as { prisma?: PrismaClient };
 function getDatabaseUrl() {
   const value = process.env.DATABASE_URL;
   if (!value) return undefined;
+  // Keep SQLite's schema-relative `file:./…` URL intact. Normalizing it with URL()
+  // turns its relative path into a root path on Windows and the local server cannot open it.
+  if (/^file:/i.test(value)) return value;
 
   // Vercel runs short-lived serverless functions. Supabase's session pooler
   // (5432) has a small per-role connection cap, so use transaction pooling

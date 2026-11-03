@@ -9,8 +9,10 @@ import { listProblems } from "@/server/routes/problems";
 import { getDivisions, getLeadership, getSetting } from "@/server/site";
 import { Robot } from "@/components/brand/robot";
 import { PostCard, ProblemCard, ResourceCard, RoadmapCard } from "@/components/cards";
-import { Arrow, Avatar, Empty } from "@/components/ui/misc";
+import { Arrow, Empty } from "@/components/ui/misc";
 import { EventPopup } from "@/components/events/event-popup";
+import { TeamShowcase, type TeamShowcaseMember } from "@/components/site/team-showcase";
+import { profileInclude, serializeProfile } from "@/server/profiles";
 
 export const dynamic = "force-dynamic";
 
@@ -42,10 +44,33 @@ export default async function Home() {
     listProblems(viewer, { take: 3 }),
     db.user.count({ where: { membershipStatus: "approved" } }),
   ]);
-  const topLead = leadership.filter((l) => l.group === "leadership");
-  const divLeads = leadership.filter((l) => l.group === "division_lead");
-  const others = leadership.filter((l) => l.group === "member");
   const upcomingEvents = await db.event.findMany({ where: { published: true, archived: false, startsAt: { gte: new Date() } }, orderBy: [{ featured: "desc" }, { startsAt: "asc" }], take: 3, include: { _count: { select: { registrations: { where: { status: "confirmed" } } } } } });
+  const profileSlugs = [...new Set(leadership.map((person) => person.profileSlug).filter((slug): slug is string => !!slug))];
+  const profileRows = profileSlugs.length ? await db.profile.findMany({
+    where: { slug: { in: profileSlugs }, isPublic: true, user: { accountStatus: "active", emailVerifiedAt: { not: null } } },
+    include: profileInclude,
+  }) : [];
+  const publicProfiles = new Map(profileRows.map((profile) => [profile.slug, serializeProfile(profile, null)]));
+  const teamMembers: TeamShowcaseMember[] = leadership
+    .filter((person) => person.name.trim() && person.name.toLowerCase() !== "to be announced")
+    .map((person) => {
+      const profile = person.profileSlug ? publicProfiles.get(person.profileSlug) : undefined;
+      return {
+        id: person.id,
+        name: person.name,
+        title: person.title,
+        bio: profile?.bio ?? person.bio,
+        photoUrl: profile?.avatarUrl ?? person.photoUrl,
+        githubUrl: profile?.githubUrl ?? person.githubUrl,
+        xUrl: profile?.xUrl ?? person.xUrl,
+        linkedinUrl: person.linkedinUrl,
+        profileSlug: profile ? person.profileSlug : null,
+        interests: profile?.interests ?? [],
+        division: profile?.division?.name ?? person.division?.name ?? null,
+        branch: profile?.branch ?? null,
+        academicYear: profile?.academicYear ?? null,
+      };
+    });
 
   return (
     <>
@@ -138,22 +163,7 @@ export default async function Home() {
       <section className="section" id="team" aria-labelledby="team-h">
         <div className="container">
           <SectionHead id="team-h" eyebrow="People" title="Leadership & team" href="/members" cta="Member directory" />
-          <h3 className="muted" style={{ fontSize: "0.72rem", letterSpacing: "0.2em" }}>Society leadership</h3>
-          <div className="grid c3" style={{ marginBottom: 36 }}>
-            {topLead.map((p) => <PersonCard key={p.id} p={p} />)}
-          </div>
-          {divLeads.length > 0 && (
-            <>
-              <h3 className="muted" style={{ fontSize: "0.72rem", letterSpacing: "0.2em" }}>Division leads</h3>
-              <div className="grid c3" style={{ marginBottom: 36 }}>{divLeads.map((p) => <PersonCard key={p.id} p={p} />)}</div>
-            </>
-          )}
-          {others.length > 0 && (
-            <>
-              <h3 className="muted" style={{ fontSize: "0.72rem", letterSpacing: "0.2em" }}>Team</h3>
-              <div className="grid c3">{others.map((p) => <PersonCard key={p.id} p={p} />)}</div>
-            </>
-          )}
+          <TeamShowcase members={teamMembers} />
         </div>
       </section>
 
@@ -214,24 +224,6 @@ export default async function Home() {
         </div>
       </section>
     </>
-  );
-}
-
-function PersonCard({ p }: { p: { name: string; title: string; bio: string | null; photoUrl: string | null; githubUrl: string | null; xUrl: string | null; linkedinUrl: string | null; profileSlug: string | null } }) {
-  return (
-    <article className="card person">
-      <Avatar name={p.name === "To be announced" ? "?" : p.name} src={p.photoUrl} size="md" />
-      <div>
-        <h3>{p.profileSlug ? <Link href={`/members/${p.profileSlug}`}>{p.name}</Link> : p.name}</h3>
-        <div className="role">{p.title}</div>
-        {p.bio && <p className="small muted" style={{ margin: "6px 0 0" }}>{p.bio}</p>}
-        <div className="row small" style={{ gap: 10, marginTop: 6 }}>
-          {p.githubUrl && <a href={p.githubUrl} target="_blank" rel="noopener noreferrer">GitHub</a>}
-          {p.xUrl && <a href={p.xUrl} target="_blank" rel="noopener noreferrer">X</a>}
-          {p.linkedinUrl && <a href={p.linkedinUrl} target="_blank" rel="noopener noreferrer">LinkedIn</a>}
-        </div>
-      </div>
-    </article>
   );
 }
 

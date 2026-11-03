@@ -3,10 +3,10 @@ import path from "node:path";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { HttpError } from "@/lib/auth";
-import { DEFAULT_EMAIL_PREFS } from "@/lib/constants";
+import { DEFAULT_EMAIL_PREFS, PROFILE_INTERESTS } from "@/lib/constants";
 import { audit } from "@/lib/audit";
 import { rateLimit } from "@/lib/rate-limit";
-import { parseJson, toList } from "@/lib/utils";
+import { parseJson, parseList, toList } from "@/lib/utils";
 import { randomToken } from "@/lib/crypto";
 import { body, need, needUser, ok, router } from "../core";
 import { serializeProfile, profileInclude } from "../profiles";
@@ -61,13 +61,21 @@ me.patch("/profile", async (c) => {
   const v = need(c, "profile.edit_own");
   const d = await body(c, profileSchema);
   const { skills, interests, divisionId, ...rest } = d;
+  let savedInterests: string[] | undefined;
+  if (interests !== undefined) {
+    const current = await db.profile.findUniqueOrThrow({ where: { userId: v.id }, select: { interests: true } });
+    const previouslySaved = new Set(parseList(current.interests));
+    savedInterests = [...new Set(interests.map((interest) => interest.trim()).filter(Boolean))];
+    const invalid = savedInterests.find((interest) => !PROFILE_INTERESTS.includes(interest as (typeof PROFILE_INTERESTS)[number]) && !previouslySaved.has(interest));
+    if (invalid) throw new HttpError(422, "Choose an interest from the list.", { interests: `“${invalid}” is not an available interest.` });
+  }
   if (divisionId) {
     if (!(await db.division.findUnique({ where: { id: divisionId } }))) throw new HttpError(422, "Unknown division.", { divisionId: "Pick one of the listed divisions." });
     if (!v.isMember && !v.isAdmin) throw new HttpError(403, "Only CORTEX members can choose a division.");
   }
   await db.profile.update({
     where: { userId: v.id },
-    data: { ...rest, ...(skills ? { skills: toList(skills) } : {}), ...(interests ? { interests: toList(interests) } : {}), ...(divisionId !== undefined ? { divisionId } : {}) },
+    data: { ...rest, ...(skills ? { skills: toList(skills) } : {}), ...(savedInterests !== undefined ? { interests: toList(savedInterests) } : {}), ...(divisionId !== undefined ? { divisionId } : {}) },
   });
   return ok(c);
 });

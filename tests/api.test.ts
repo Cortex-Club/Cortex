@@ -182,6 +182,41 @@ d("CORTEX API", () => {
     });
   });
 
+  describe("profile interests", () => {
+    it("lets users save only their own interests and find public profiles without leaking email", async () => {
+      const alice = await registerVerified("Interest Alice");
+      const bob = await registerVerified("Interest Bob");
+      const visitor = new Client();
+
+      expect((await visitor.patch("/api/me/profile", { interests: ["AI"] })).status).toBe(401);
+      expect((await alice.c.patch("/api/me/profile", { interests: ["AI", "Unapproved topic"] })).status).toBe(422);
+      expect((await alice.c.patch("/api/me/profile", { interests: ["AI", "DSA", "AI"] })).status).toBe(200);
+      expect((await bob.c.patch("/api/me/profile", { interests: ["Backend"] })).status).toBe(200);
+
+      const aliceProfile = (await alice.c.get(`/api/members/${alice.slug}`)).data.profile;
+      expect(aliceProfile.interests).toEqual(["AI", "DSA"]);
+      expect(aliceProfile.contact).toBeUndefined();
+      const similar = await visitor.get("/api/members?scope=all&interest=AI");
+      expect(similar.data.items.some((profile: any) => profile.slug === alice.slug)).toBe(true);
+      expect(similar.data.items.some((profile: any) => profile.slug === bob.slug)).toBe(false);
+      expect(JSON.stringify(similar.data)).not.toContain(alice.email);
+      expect(JSON.stringify(similar.data)).not.toContain(bob.email);
+
+      // The API has no target-user parameter; Bob's update is always bound to Bob's session.
+      const unchangedAlice = (await alice.c.get(`/api/members/${alice.slug}`)).data.profile;
+      expect(unchangedAlice.interests).toEqual(["AI", "DSA"]);
+    });
+
+    it("preserves existing saved values until their owner removes them", async () => {
+      const owner = await registerVerified("Interest Legacy");
+      await db.profile.update({ where: { userId: owner.id }, data: { interests: JSON.stringify(["NLP"]) } });
+      expect((await owner.c.patch("/api/me/profile", { interests: ["NLP", "AI"] })).status).toBe(200);
+      expect((await owner.c.get(`/api/members/${owner.slug}`)).data.profile.interests).toEqual(["NLP", "AI"]);
+      expect((await owner.c.patch("/api/me/profile", { interests: ["AI"] })).status).toBe(200);
+      expect((await owner.c.get(`/api/members/${owner.slug}`)).data.profile.interests).toEqual(["AI"]);
+    });
+  });
+
   describe("blog, discussion & moderation", () => {
     it("runs the full authoring and Q&A lifecycle with emails, votes and moderation", async () => {
       const author = await makeMember(admin, "Blog Author");

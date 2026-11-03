@@ -14,6 +14,7 @@ export const PROBLEM_STAGES = ["open", "interested", "in_progress", "submitted",
 export const RESOURCE_KINDS = ["reading", "video", "docs", "paper", "practice", "project"] as const;
 export const BRANCHES = ["CSE", "CSE (AI & ML)", "CSE (Data Science)", "IT", "ECE", "EE", "ME", "Civil", "Other"] as const;
 export const ACADEMIC_YEARS = ["1st year", "2nd year", "3rd year", "4th year", "Alumni", "Other"] as const;
+export const PROFILE_INTERESTS = ["DSA", "AI", "Backend", "System Design", "Building in Public"] as const;
 
 export type Difficulty = (typeof DIFFICULTY)[number];
 

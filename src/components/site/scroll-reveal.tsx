@@ -43,6 +43,7 @@ export function ScrollReveal() {
         Array.from(document.querySelectorAll<HTMLElement>(".home-intro .about-grid > *, .home-intro .about-grid .principle")),
         Array.from(document.querySelectorAll<HTMLElement>("main > section .section-head > div:first-child > *, main > section .section-head > a, main > section .section-head > .row > *")),
         Array.from(document.querySelectorAll<HTMLElement>("main > section .grid > *")),
+        Array.from(document.querySelectorAll<HTMLElement>("main > section .team-gallery-toolbar > *, main > section .team-gallery > *")),
         Array.from(document.querySelectorAll<HTMLElement>("#join .container > div > *")),
       ];
       const seen = new Set<HTMLElement>();

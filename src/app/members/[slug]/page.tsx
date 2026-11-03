@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import { getMember } from "@/server/profiles";
 import { Avatar, fmtDate } from "@/components/ui/misc";
+import { PROFILE_INTERESTS } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +61,10 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
           {(p.skills.length > 0 || p.interests.length > 0) && (
             <section className="grid c2">
               {p.skills.length > 0 && <div><h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Skills</h2><div className="chips">{p.skills.map((s) => <Link key={s} className="chip" href={`/members?skill=${encodeURIComponent(s)}`}>{s}</Link>)}</div></div>}
-              {p.interests.length > 0 && <div><h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Interests</h2><div className="chips">{p.interests.map((s) => <Link key={s} className="chip on" href={`/members?skill=${encodeURIComponent(s)}`}>{s}</Link>)}</div></div>}
+              {p.interests.length > 0 && <div><h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Interests</h2><div className="chips">{p.interests.map((s) => {
+                const known = PROFILE_INTERESTS.includes(s as (typeof PROFILE_INTERESTS)[number]);
+                return <Link key={s} className="chip on" href={known ? `/members?scope=all&interest=${encodeURIComponent(s)}` : `/members?scope=all&skill=${encodeURIComponent(s)}`}>{s}</Link>;
+              })}</div></div>}
             </section>
           )}
           <section>

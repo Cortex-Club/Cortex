@@ -784,6 +784,76 @@ html.parallax-ready [data-parallax] { translate: 0 var(--sp, 0px); will-change: 
   .nav-more:focus-within .nav-more-menu, .nav-more.is-open .nav-more-menu, .nav-more[open] .nav-more-menu { visibility: visible; opacity: 1; pointer-events: auto; }
 }
 
+/* ── CORTEX member profiles and interest editor ───────────────────────────── */
+.interest-settings { margin-top: 25px; padding-top: 22px; border-top: 1px solid var(--line); }
+.interest-settings h3 { margin: 0 0 7px; font-size: 1rem; }
+.interest-picker > p { max-width: 68ch; margin: 0 0 14px; }
+.interest-options { display: flex; gap: 9px; flex-wrap: wrap; min-width: 0; margin: 0; padding: 0; border: 0; }
+.interest-option { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 13px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--fg); font: 600 .83rem var(--font-body); cursor: pointer; transition: border-color .22s ease, color .22s ease, background-color .22s ease, transform .22s var(--ease); }
+.interest-option:hover { transform: translateY(-1px); border-color: var(--accent); }
+.interest-option.is-selected { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.interest-check { display: inline-grid; place-items: center; width: 17px; height: 17px; border: 1px solid currentColor; border-radius: 50%; font-size: .7rem; line-height: 1; }
+.interest-picker-actions { margin-top: 18px; }
+.interest-legacy { display: grid; gap: 8px; margin-top: 18px; }
+.profile-interest-tags { margin-top: 12px; }
+.profile-interest-tags .small { margin-right: 3px; }
+
+/* Horizontal team gallery: native touch scrolling, scroll snap and subtle lift on hover. */
+.team-gallery-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin: -15px 0 7px; }
+.team-gallery-toolbar > p { margin: 0; }
+.team-gallery-controls { display: flex; gap: 8px; flex: none; }
+.team-gallery-arrow { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface); color: var(--fg); cursor: pointer; transition: color .22s ease, border-color .22s ease, background-color .22s ease, transform .22s var(--ease); }
+.team-gallery-arrow:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-2px); }
+.team-gallery-arrow span { font-size: 1.25rem; line-height: 1; }
+.team-gallery { display: flex; gap: 18px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 3px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; padding: 8px 3px 24px; outline-offset: 5px; }
+.team-gallery-card { display: grid; grid-template-rows: minmax(190px, 1.06fr) 1fr; flex: 0 0 clamp(250px, 27vw, 330px); min-height: 438px; padding: 0; overflow: hidden; scroll-snap-align: start; text-align: left; border: 1px solid var(--line); border-radius: calc(var(--radius) + 3px); background: var(--surface); color: var(--fg); cursor: pointer; position: relative; transition: transform .26s var(--ease), border-color .26s ease, box-shadow .26s ease; }
+.team-gallery-card:hover, .team-gallery-card:focus-visible { z-index: 2; transform: translateY(-4px) scale(1.015); border-color: color-mix(in srgb, var(--accent) 58%, var(--line)); box-shadow: 0 18px 38px -26px color-mix(in srgb, var(--accent) 46%, transparent), 0 10px 26px -22px var(--fg); }
+.team-card-portrait { display: grid; place-items: center; overflow: hidden; position: relative; background: radial-gradient(ellipse at 50% 25%, color-mix(in srgb, var(--accent) 12%, var(--surface-2)), var(--surface-2) 70%); border-bottom: 1px solid var(--line); }
+.team-card-portrait::after { content: ""; position: absolute; inset: auto 0 0; height: 38%; background: linear-gradient(transparent, color-mix(in srgb, var(--surface) 42%, transparent)); pointer-events: none; }
+.team-card-portrait .avatar { width: 100%; height: 100%; border: 0; border-radius: 0; background: transparent; font-size: clamp(3rem, 6vw, 4.8rem); }
+.team-card-portrait .avatar img { object-position: center 28%; }
+.team-card-body { align-content: start; display: grid; gap: 7px; padding: 18px 19px 17px; min-width: 0; }
+.team-card-index { color: var(--muted); font: 600 .61rem var(--font-display); letter-spacing: .16em; text-transform: uppercase; }
+.team-card-name { position: relative; z-index: 1; width: fit-content; max-width: 100%; overflow-wrap: anywhere; font: 700 1.08rem/1.2 var(--font-display); letter-spacing: -.025em; transform-origin: left center; transition: color .24s ease, transform .24s var(--ease), text-shadow .24s ease; }
+.team-gallery-card:hover .team-card-name, .team-gallery-card:focus-visible .team-card-name { transform: scale(1.055); color: var(--accent); text-shadow: 0 0 22px color-mix(in srgb, var(--accent) 20%, transparent); }
+.team-card-role { color: var(--accent); font-size: .83rem; font-weight: 650; }
+.team-card-division { color: var(--muted); font-size: .76rem; }
+.team-card-bio { display: -webkit-box; overflow: hidden; color: var(--muted); font-size: .79rem; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.team-gallery-card:hover .team-card-bio, .team-gallery-card:focus-visible .team-card-bio { color: var(--fg); -webkit-line-clamp: 4; }
+.team-card-interests { align-items: flex-start; margin-top: 4px; }
+.team-card-interests .chip { max-width: 100%; height: 22px; overflow: hidden; text-overflow: ellipsis; font-size: .66rem; padding-inline: 8px; }
+.team-card-open { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 4px; padding-top: 9px; border-top: 1px solid var(--line); color: var(--muted); font-size: .78rem; transition: color .2s ease; }
+.team-gallery-card:hover .team-card-open, .team-gallery-card:focus-visible .team-card-open { color: var(--accent); }
+.team-profile-dialog { width: min(590px, calc(100vw - 28px)); max-width: none; max-height: min(86svh, 820px); padding: 0; overflow: auto; border: 1px solid var(--line-strong); border-radius: calc(var(--radius) + 5px); background: var(--bg); color: var(--fg); box-shadow: 0 28px 100px -35px #0009; }
+.team-profile-dialog::backdrop { background: #050505a8; backdrop-filter: blur(5px); }
+.team-profile-dialog[open] { animation: team-dialog-in .22s var(--ease) both; }
+@keyframes team-dialog-in { from { opacity: 0; transform: translateY(10px) scale(.99); } to { opacity: 1; transform: none; } }
+.team-profile-detail { display: grid; gap: 23px; padding: clamp(22px, 5vw, 38px); position: relative; }
+.team-profile-close { position: absolute; z-index: 1; top: 14px; right: 14px; display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface); color: var(--fg); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.team-profile-close:hover { color: var(--accent); border-color: var(--accent); }
+.team-profile-heading { display: flex; align-items: center; gap: 18px; padding-right: 32px; }
+.team-profile-heading .avatar { width: 84px; height: 84px; border-radius: 12px; }
+.team-profile-heading .eyebrow { margin-bottom: 8px; font-size: .62rem; }
+.team-profile-heading h2 { margin: 0 0 7px; font-size: clamp(1.35rem, 4vw, 1.8rem); overflow-wrap: anywhere; }
+.team-profile-heading p { margin: 0; }
+.team-profile-detail section { border-top: 1px solid var(--line); padding-top: 15px; }
+.team-profile-detail section h3 { margin: 0 0 9px; font: 650 .68rem var(--font-display); letter-spacing: .16em; text-transform: uppercase; }
+.team-profile-bio { margin: 0; color: var(--muted); line-height: 1.7; white-space: pre-wrap; }
+.team-profile-links { gap: 17px; }
+
+@media (max-width: 700px) {
+  .team-gallery-toolbar { margin-top: -9px; }
+  .team-gallery { gap: 13px; margin-inline: -3px; padding-inline: 3px; scroll-padding-inline: 3px; }
+  .team-gallery-card { flex-basis: min(80vw, 320px); min-height: 405px; grid-template-rows: minmax(178px, .95fr) 1fr; }
+  .team-card-body { padding: 16px; }
+  .team-profile-heading { align-items: flex-start; flex-direction: column; }
+  .team-profile-heading .avatar { width: 76px; height: 76px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .interest-option, .team-gallery-card, .team-card-name, .team-card-open, .team-gallery-arrow, .team-profile-dialog[open] { transition: none !important; animation: none !important; transform: none !important; }
+  .team-gallery { scroll-behavior: auto; }
+}
+
 /* A small instrument-panel treatment gives each Explore destination a distinct identity. */
 .page-head { position: relative; overflow: hidden; isolation: isolate; padding-block: clamp(48px, 7vw, 82px) 42px; border-bottom: 0; background: radial-gradient(ellipse 85% 100% at 50% 0%, color-mix(in srgb, var(--surface) 34%, transparent), transparent 100%), linear-gradient(120deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 54%), linear-gradient(var(--hud) 1px, transparent 1px) 0 0 / 56px 56px, linear-gradient(90deg, var(--hud) 1px, transparent 1px) 0 0 / 56px 56px; }
 .page-head::before { content: ""; position: absolute; z-index: -1; right: -6vw; top: -38%; width: min(39vw, 500px); aspect-ratio: 1; border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); border-radius: 50%; box-shadow: 0 0 0 34px color-mix(in srgb, var(--accent) 3%, transparent), 0 0 0 78px color-mix(in srgb, var(--accent) 3%, transparent); }

@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { ACADEMIC_YEARS, BRANCHES, DEFAULT_EMAIL_PREFS } from "@/lib/constants";
 import { parseJson, parseList } from "@/lib/utils";
 import { AutoForm } from "@/components/ui/auto-form";
+import { InterestPicker } from "@/components/profile/interest-picker";
 import { PageHead } from "@/components/ui/misc";
 
 export const metadata: Metadata = { title: "Settings", robots: { index: false, follow: false } };
@@ -32,7 +33,7 @@ export default async function SettingsPage() {
               url="/api/me/profile"
               method="PATCH"
               submitLabel="Save profile"
-              initial={{ displayName: p.displayName, avatarUrl: p.avatarUrl ?? "", branch: p.branch ?? "", academicYear: p.academicYear ?? "", bio: p.bio ?? "", skills: parseList(p.skills), interests: parseList(p.interests), githubUrl: p.githubUrl ?? "", xUrl: p.xUrl ?? "", divisionId: p.divisionId ?? "", isPublic: p.isPublic }}
+              initial={{ displayName: p.displayName, avatarUrl: p.avatarUrl ?? "", branch: p.branch ?? "", academicYear: p.academicYear ?? "", bio: p.bio ?? "", skills: parseList(p.skills), githubUrl: p.githubUrl ?? "", xUrl: p.xUrl ?? "", divisionId: p.divisionId ?? "", isPublic: p.isPublic }}
               fields={[
                 { name: "displayName", label: "Display name", required: true },
                 { name: "avatarUrl", label: "Profile photo", type: "image" },
@@ -40,13 +41,16 @@ export default async function SettingsPage() {
                 { name: "academicYear", label: "Academic year", type: "select", options: ACADEMIC_YEARS.map((b) => ({ value: b, label: b })) },
                 ...(canPickDivision ? [{ name: "divisionId", label: "Division", type: "select" as const, options: divisions.map((d) => ({ value: d.id, label: d.name })) }] : []),
                 { name: "skills", label: "Skills", type: "list", placeholder: "Python, PyTorch, SQL" },
-                { name: "interests", label: "Technical interests", type: "list", placeholder: "NLP, RL, MLOps" },
                 { name: "githubUrl", label: "GitHub URL", type: "url", placeholder: "https://github.com/you" },
                 { name: "xUrl", label: "X URL", type: "url", placeholder: "https://x.com/you" },
                 { name: "bio", label: "Short biography", type: "textarea", rows: 4, full: true },
                 { name: "isPublic", label: "Show my profile in the public directory", help: "Community members are listed by default. Turn this off to hide your profile from search and the directory.", type: "checkbox", full: true },
               ]}
             />
+            <div className="interest-settings">
+              <h3>Technical interests</h3>
+              <InterestPicker initialInterests={parseList(p.interests)} />
+            </div>
           </section>
 
           <section className="card" aria-labelledby="s-contact">

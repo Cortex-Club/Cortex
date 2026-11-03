@@ -74,7 +74,7 @@ export function profileCompletion(p: { displayName: string; avatarUrl: string | 
   return { percent: Math.round((done / checks.length) * 100), missing: checks.filter(([, ok]) => !ok).map(([l]) => l) };
 }
 
-export type DirectoryFilters = { q?: string; division?: string; branch?: string; year?: string; skill?: string; scope?: "members" | "all"; page?: number };
+export type DirectoryFilters = { q?: string; division?: string; branch?: string; year?: string; skill?: string; interest?: string; scope?: "members" | "all"; page?: number };
 const PAGE = 24;
 
 export async function listMembers(viewer: Viewer | null, f: DirectoryFilters) {
@@ -88,6 +88,7 @@ export async function listMembers(viewer: Viewer | null, f: DirectoryFilters) {
   if (f.branch) and.push({ branch: f.branch });
   if (f.year) and.push({ academicYear: f.year });
   if (f.skill) and.push({ OR: [{ skills: { contains: f.skill } }, { interests: { contains: f.skill } }] });
+  if (f.interest) and.push({ interests: { contains: JSON.stringify(f.interest) } });
   if (and.length) where.AND = and;
 
   const page = Math.max(1, f.page ?? 1);
