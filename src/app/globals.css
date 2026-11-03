@@ -1166,19 +1166,19 @@ button:not(.team-gallery-card):not(.btn.primary):not(.btn.danger) { backdrop-fil
   .header-nav.nav-is-open .nav-backdrop { opacity: 1; visibility: visible; pointer-events: auto; transition-delay: 0s; }
   .header-nav.nav-is-open .mobile-theme-toggle { display: none; }
   .nav {
-    --glass-bg: color-mix(in srgb, var(--surface) 38%, transparent);
+    --glass-bg: color-mix(in srgb, var(--surface) 52%, transparent);
     position: fixed; inset: var(--header-h) 0 auto; z-index: 70; max-height: calc(100dvh - var(--header-h));
     padding: 14px 20px max(20px, env(safe-area-inset-bottom)); overflow: auto; overscroll-behavior: contain;
     border: 1px solid color-mix(in srgb, white 14%, transparent); border-top: 0; border-radius: 0 0 24px 24px;
-    background: linear-gradient(145deg, color-mix(in srgb, white 5%, transparent), transparent 42%), color-mix(in srgb, var(--bg) 58%, transparent);
+    background: linear-gradient(145deg, color-mix(in srgb, white 5%, transparent), transparent 42%), color-mix(in srgb, var(--bg) 74%, transparent);
     box-shadow: inset 0 1px 0 color-mix(in srgb, white 13%, transparent), 0 24px 60px -36px rgba(0, 0, 0, .58);
-    backdrop-filter: blur(24px) saturate(1.5); -webkit-backdrop-filter: blur(24px) saturate(1.5);
+    backdrop-filter: blur(28px) saturate(1.5); -webkit-backdrop-filter: blur(28px) saturate(1.5);
     -webkit-overflow-scrolling: touch;
     transition: opacity .24s cubic-bezier(.2,.8,.2,1), transform .24s cubic-bezier(.2,.8,.2,1), visibility 0s linear .24s;
   }
   .nav.open {
-    background: linear-gradient(145deg, color-mix(in srgb, white 5%, transparent), transparent 42%), color-mix(in srgb, var(--bg) 58%, transparent);
-    backdrop-filter: blur(24px) saturate(1.5); -webkit-backdrop-filter: blur(24px) saturate(1.5);
+    background: linear-gradient(145deg, color-mix(in srgb, white 5%, transparent), transparent 42%), color-mix(in srgb, var(--bg) 74%, transparent);
+    backdrop-filter: blur(28px) saturate(1.5); -webkit-backdrop-filter: blur(28px) saturate(1.5);
   }
   .nav.open { visibility: visible; transition-delay: 0s; }
   .nav-primary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
@@ -1242,7 +1242,7 @@ button:not(.team-gallery-card):not(.btn.primary):not(.btn.danger) { backdrop-fil
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   @media (max-width: 1080px) {
     .site-header { background: color-mix(in srgb, var(--bg) 66%, transparent); }
-    .nav, .nav.open { background: color-mix(in srgb, var(--bg) 60%, transparent); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .nav, .nav.open { background: color-mix(in srgb, var(--bg) 76%, transparent); backdrop-filter: none; -webkit-backdrop-filter: none; }
     .nav-backdrop { background: rgba(0, 0, 0, .1); }
   }
 }
