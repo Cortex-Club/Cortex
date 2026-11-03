@@ -7,7 +7,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgreql"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
