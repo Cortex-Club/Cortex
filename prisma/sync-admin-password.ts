@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { DEFAULT_ROLES, PERMISSIONS } from "../src/lib/permissions";
 
 const db = new PrismaClient();
 
@@ -21,27 +22,73 @@ async function main() {
     throw new Error("The configured admin password does not meet the app's password rules.");
   }
 
-  const user = await db.user.findUnique({
+  let user = await db.user.findUnique({
     where: { email },
     include: { roles: { include: { role: true } } },
   });
-  if (!user) throw new Error(`No existing account was found for ${email}; no account was created.`);
-  if (!user.roles.some(({ role }) => role.key === "admin")) {
+  if (user && !user.roles.some(({ role }) => role.key === "admin")) {
     throw new Error(`The existing account ${email} does not have the admin role; no changes were made.`);
   }
-  if (await bcrypt.compare(password, user.passwordHash)) {
-    console.log(`The existing admin password for ${email} already matches the production configuration.`);
-    return;
+
+  // Ensure the standard learner/member/admin roles exist and that the admin role
+  // has the permissions defined by the application before assigning it.
+  const roleKeys = ["user", "member", "admin"];
+  const roleDefinitions = DEFAULT_ROLES.filter(({ key }) => roleKeys.includes(key));
+  const permissionKeys = [...new Set(roleDefinitions.flatMap(({ permissions }) => permissions))];
+  for (const key of permissionKeys) {
+    await db.permission.upsert({
+      where: { key },
+      update: { description: PERMISSIONS[key as keyof typeof PERMISSIONS] },
+      create: { key, description: PERMISSIONS[key as keyof typeof PERMISSIONS] },
+    });
   }
 
-  const passwordHash = await bcrypt.hash(password, 12);
-  await db.$transaction([
-    db.user.update({ where: { id: user.id }, data: { passwordHash } }),
-    db.session.deleteMany({ where: { userId: user.id } }),
-    db.emailToken.deleteMany({ where: { userId: user.id, type: "reset", usedAt: null } }),
-  ]);
+  const permissionIds = new Map((await db.permission.findMany({ where: { key: { in: permissionKeys } } })).map((item) => [item.key, item.id]));
+  const roles = new Map<string, { id: string }>();
+  for (const definition of roleDefinitions) {
+    const role = await db.role.upsert({
+      where: { key: definition.key },
+      update: { name: definition.name, description: definition.description, isSystem: true },
+      create: { key: definition.key, name: definition.name, description: definition.description, isSystem: true },
+    });
+    roles.set(definition.key, role);
+    await db.rolePermission.createMany({
+      data: definition.permissions.map((key) => ({ roleId: role.id, permissionId: permissionIds.get(key)! })),
+      skipDuplicates: true,
+    });
+  }
 
-  console.log(`Synchronized the existing admin password for ${email}. Active sessions were revoked.`);
+  const currentPasswordMatches = user ? await bcrypt.compare(password, user.passwordHash) : false;
+  if (!user || !currentPasswordMatches) {
+    const passwordHash = await bcrypt.hash(password, 12);
+    if (user) {
+      await db.$transaction([
+        db.user.update({ where: { id: user.id }, data: { passwordHash } }),
+        db.session.deleteMany({ where: { userId: user.id } }),
+        db.emailToken.deleteMany({ where: { userId: user.id, type: "reset", usedAt: null } }),
+      ]);
+    } else {
+      const baseSlug = "cortex-admin";
+      const slugTaken = await db.profile.findUnique({ where: { slug: baseSlug }, select: { id: true } });
+      const createdUser = await db.user.create({
+        data: {
+          email,
+          passwordHash,
+          emailVerifiedAt: new Date(),
+          membershipStatus: "approved",
+          profile: { create: { slug: slugTaken ? `${baseSlug}-${Date.now()}` : baseSlug, displayName: "CORTEX Admin", bio: "Platform administrator." } },
+        },
+      });
+      await db.userRole.createMany({ data: roleKeys.map((key) => ({ userId: createdUser.id, roleId: roles.get(key)!.id })) });
+      user = await db.user.findUniqueOrThrow({ where: { id: createdUser.id }, include: { roles: { include: { role: true } } } });
+    }
+  }
+
+  if (user && user.roles.length && !user.roles.some(({ role }) => role.key === "admin")) {
+    throw new Error(`The account ${email} is missing the admin role after synchronization.`);
+  }
+
+  console.log(`${user.roles.some(({ role }) => role.key === "admin") ? "Synchronized" : "Created"} the production admin account for ${email}.`);
 }
 
 main()
