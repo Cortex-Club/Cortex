@@ -11,7 +11,7 @@ export function PostCard({ post }: { post: PostCardData }) {
   return (
     <article className="card hover post-card">
       <Link href={`/insights/${post.slug}`} aria-label={post.title}>
-        <Cover src={post.coverUrl} />
+        <Cover src={post.coverUrl} alt={`${post.title} cover image`} />
       </Link>
       <div className="meta" style={{ marginBottom: 10 }}>
         {post.category && <span className="chip on">{post.category.name}</span>}

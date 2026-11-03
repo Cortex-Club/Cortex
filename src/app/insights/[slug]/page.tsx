@@ -50,7 +50,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
           <Avatar name={post.author.name} src={post.author.avatarUrl} size="md" />
           <span><b style={{ color: "var(--fg)" }}>{post.author.name}</b><br /><span className="small muted">Author</span></span>
         </Link>
-        {post.coverUrl && <Cover src={post.coverUrl} alt="" />}
+        {post.coverUrl && <Cover src={post.coverUrl} alt={`${post.title} cover image`} />}
         <Markdown>{post.content}</Markdown>
 
         {post.references.length > 0 && (
