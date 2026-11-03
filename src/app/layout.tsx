@@ -10,6 +10,7 @@ import { SiteHeader } from "@/components/site/header";
 import { SiteFooter } from "@/components/site/footer";
 import { Intro } from "@/components/site/intro";
 import { ScrollReveal } from "@/components/site/scroll-reveal";
+import { ScrollParallax } from "@/components/site/scroll-parallax";
 import { getAnnouncements } from "@/server/site";
 import { SITE } from "@/lib/constants";
 
@@ -47,6 +48,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         <SiteHeader />
         <ScrollReveal />
+        <ScrollParallax />
         <main id="main">{children}</main>
         <SiteFooter />
       </body>
