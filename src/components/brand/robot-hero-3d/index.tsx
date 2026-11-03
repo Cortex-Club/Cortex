@@ -61,31 +61,6 @@ export function RobotHero3D({ className = "", scrollProgress }: { className?: st
     return () => io.disconnect();
   }, []);
 
-  // Mouse tracking within the hero section
-  useEffect(() => {
-    if (reducedMotion || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    const hero = containerRef.current?.closest<HTMLElement>(".hero");
-
-    const onMove = (e: PointerEvent) => {
-      const rect = hero?.getBoundingClientRect() ?? { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
-      mouse.current.x =
-        ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      mouse.current.y =
-        -(((e.clientY - rect.top) / rect.height) * 2 - 1);
-    };
-    const onLeave = () => {
-      mouse.current.x = 0;
-      mouse.current.y = 0;
-    };
-
-    window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("blur", onLeave);
-    return () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("blur", onLeave);
-    };
-  }, [reducedMotion]);
-
   // Scroll-triggered dissolve effect
   useEffect(() => {
     if (reducedMotion || scrollProgress) return;

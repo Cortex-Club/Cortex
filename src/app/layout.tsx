@@ -14,7 +14,6 @@ import { ScrollParallax } from "@/components/site/scroll-parallax";
 import { CopyGuard } from "@/components/site/copy-guard";
 import { getAnnouncements } from "@/server/site";
 import { SITE } from "@/lib/constants";
-import { CursorGlow } from "@/components/site/cursor-glow";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
@@ -39,7 +38,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body>
         <Intro />
-        <CursorGlow />
         <CopyGuard />
         <a className="skip-link" href="#main">Skip to content</a>
         {latest && latest.pinned && (

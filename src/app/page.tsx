@@ -7,7 +7,7 @@ import { listResources } from "@/server/routes/resources";
 import { listRoadmaps } from "@/server/routes/roadmaps";
 import { listProblems } from "@/server/routes/problems";
 import { getDivisions, getLeadership, getSetting } from "@/server/site";
-import { RobotJourney } from "@/components/site/robot-journey";
+import { RobotHeroScene } from "@/components/site/robot-hero-scene";
 import { SectionRail } from "@/components/site/section-rail";
 import { PostCard, ProblemCard, ResourceCard, RoadmapCard } from "@/components/cards";
 import { Arrow, Avatar, Empty } from "@/components/ui/misc";
@@ -50,12 +50,12 @@ export default async function Home() {
   return (
     <>
       <SectionRail />
-      <RobotJourney />
       {/* ───────── Hero ───────── */}
       <section className="hero" id="top" aria-labelledby="hero-title">
         <div className="hero-bg" data-parallax="0.25" />
         <div className="hero-slash" data-parallax="0.3" />
         <div className="hero-slash thin" data-parallax="0.42" />
+        <RobotHeroScene />
         <div className="hero-tags" aria-hidden="true" data-parallax="0.2">{hero.tags.map((t) => <span key={t}>{t}</span>)}</div>
         <div className="container">
           <div className="hero-copy" data-parallax="-0.07">
