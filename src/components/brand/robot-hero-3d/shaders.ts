@@ -2,18 +2,106 @@
  * GLSL shaders for the 2.5D depth-displaced robot mesh.
  *
  * Vertex shader: reads depth texture to displace vertices along Z,
- * applies mouse-driven parallax rotation, and passes UVs + worldPosition.
+ * applies depth displacement, and passes UVs + worldPosition.
  *
  * Fragment shader: samples the color texture, applies the mask for alpha,
  * adds subtle metallic rim lighting, pulsating eye glow and energy effects.
  */
 
+export const atmosphereVertexShader = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+/** A small procedural smoke and ember field composed behind the robot. */
+export const atmosphereFragmentShader = /* glsl */ `
+  precision highp float;
+  uniform sampler2D uMaskMap;
+  uniform float uTime;
+  uniform float uProgress;
+  uniform float uDark;
+  varying vec2 vUv;
+
+  float hash(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+      f.y
+    );
+  }
+
+  float fbm(vec2 p) {
+    float value = 0.0;
+    float amplitude = 0.5;
+    for (int i = 0; i < 3; i++) {
+      value += amplitude * noise(p);
+      p = p * 2.03 + vec2(1.7, 9.2);
+      amplitude *= 0.5;
+    }
+    return value;
+  }
+
+  void main() {
+    vec2 uv = vUv;
+    vec2 p = uv - vec2(0.52, 0.52);
+    float travel = uProgress * 1.7;
+    float time = uTime * 0.12 + travel;
+    float cloud = fbm(uv * vec2(3.0, 4.6) + vec2(time * 0.16, -time * 0.22));
+    float cloud2 = fbm(uv * vec2(5.0, 2.5) + vec2(-time * 0.11, time * 0.18));
+    float silhouette = texture2D(uMaskMap, uv).r;
+    vec2 edgeStep = vec2(0.012, 0.015);
+    float expandedMask = max(
+      max(texture2D(uMaskMap, uv + vec2(edgeStep.x, 0.0)).r, texture2D(uMaskMap, uv - vec2(edgeStep.x, 0.0)).r),
+      max(texture2D(uMaskMap, uv + vec2(0.0, edgeStep.y)).r, texture2D(uMaskMap, uv - vec2(0.0, edgeStep.y)).r)
+    );
+    float contour = clamp(expandedMask - silhouette, 0.0, 1.0);
+
+    // A broad halo and a torn, slow-moving ribbon place the robot inside a scene.
+    float halo = exp(-dot(p * vec2(2.1, 1.45), p * vec2(2.1, 1.45)) * 2.6);
+    float ribbonY = 0.53 + (cloud2 - 0.5) * 0.18 + 0.035 * sin(uv.x * 8.0 + time);
+    float ribbonOffset = (uv.y - ribbonY) * 13.0;
+    float ribbon = exp(-ribbonOffset * ribbonOffset);
+    ribbon *= smoothstep(0.02, 0.3, uv.x) * (1.0 - smoothstep(0.7, 1.0, uv.x));
+
+    // Fine ember points drift with scroll progress rather than following the pointer.
+    vec2 grid = uv * vec2(16.0, 12.0) + vec2(time * -0.24, time * 0.08);
+    vec2 cell = fract(grid) - 0.5;
+    float seed = hash(floor(grid));
+    float embers = (1.0 - smoothstep(0.015, 0.07, length(cell))) * step(0.965, seed);
+    embers *= 0.45 + 0.55 * sin(uTime * 1.8 + seed * 24.0);
+
+    // Soft ground shadow keeps the cutout from floating over the section background.
+    float groundY = (uv.y - 0.105) * 16.0;
+    float groundX = (uv.x - 0.57) * 2.8;
+    float ground = exp(-groundY * groundY - groundX * groundX);
+    float haze = halo * (0.12 + cloud * 0.16) + ribbon * 0.16 + embers * 0.16 + contour * 0.12;
+    float alpha = clamp(haze * mix(0.68, 1.0, uDark) + ground * 0.22, 0.0, 0.4);
+
+    vec3 emberColor = mix(vec3(0.78, 0.11, 0.055), vec3(0.46, 0.025, 0.012), uDark);
+    vec3 smokeColor = mix(vec3(0.22, 0.045, 0.035), vec3(0.09, 0.008, 0.006), uDark);
+    vec3 color = mix(smokeColor, emberColor, clamp(0.22 + cloud * 0.48 + ribbon * 0.3 + contour * 0.62, 0.0, 1.0));
+    color = mix(color, vec3(0.006, 0.006, 0.008), ground * 0.7);
+    color += vec3(1.0, 0.2, 0.08) * embers * 0.45;
+
+    gl_FragColor = vec4(color, alpha);
+  }
+`;
+
 export const robotVertexShader = /* glsl */ `
   uniform sampler2D uDepthMap;
   uniform float uDepthScale;
-  uniform vec2 uMouse;         // normalized mouse position [-1, 1]
-  uniform float uTime;
-  uniform float uFloatPhase;   // gentle floating motion phase
 
   varying vec2 vUv;
   varying vec3 vWorldPos;
@@ -32,14 +120,6 @@ export const robotVertexShader = /* glsl */ `
     vec3 pos = position;
     pos.z += depth * uDepthScale;
 
-    // Gentle floating motion
-    pos.y += sin(uFloatPhase) * 0.008;
-
-    // Mouse-driven subtle perspective shift
-    float parallaxStrength = 0.04;
-    pos.x += uMouse.x * depth * parallaxStrength;
-    pos.y += uMouse.y * depth * parallaxStrength * 0.6;
-
     vWorldPos = (modelMatrix * vec4(pos, 1.0)).xyz;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
   }
@@ -48,7 +128,6 @@ export const robotVertexShader = /* glsl */ `
 export const robotFragmentShader = /* glsl */ `
   uniform sampler2D uColorMap;
   uniform sampler2D uMaskMap;
-  uniform vec2 uMouse;
   uniform float uTime;
   uniform float uDissolve;       // 0 = fully visible, 1 = fully dissolved
   uniform vec3 uRimColor;        // orange/red rim light color
@@ -82,14 +161,10 @@ export const robotFragmentShader = /* glsl */ `
     // Discard fully transparent pixels (outside robot silhouette)
     if (mask < 0.02) discard;
 
-    // Subtle metallic rim lighting based on mouse position
+    // Fixed metallic rim light keeps the cutout grounded in the shared scene.
     vec3 viewDir = normalize(cameraPosition - vWorldPos);
     float rim = 1.0 - max(dot(viewDir, vec3(0.0, 0.0, 1.0)), 0.0);
     rim = pow(rim, 3.0);
-
-    // Mouse-responsive rim direction
-    float mouseInfluence = (uMouse.x * 0.3 + 0.5);
-    rim *= mix(0.4, 1.0, mouseInfluence);
 
     // Eye glow region detection (approximate eye area in UV space)
     // The robot's visor/eye is roughly at UV (0.25-0.55, 0.24-0.34)
@@ -135,7 +210,6 @@ export const particleVertexShader = /* glsl */ `
 
   uniform float uTime;
   uniform float uDissolve;
-  uniform vec2 uMouse;
   uniform float uPixelRatio;
 
   varying float vAlpha;
@@ -162,10 +236,6 @@ export const particleVertexShader = /* glsl */ `
 
     // Interpolate between original and scattered
     vec3 pos = mix(aOriginalPos, scatteredPos, smoothstep(0.0, 1.0, progress));
-
-    // Mouse influence on particles
-    pos.x += uMouse.x * 0.02 * (1.0 + progress);
-    pos.y += uMouse.y * 0.015 * (1.0 + progress);
 
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mvPosition;
@@ -210,7 +280,6 @@ export const ambientParticleVertexShader = /* glsl */ `
   attribute vec3 aVelocity;
 
   uniform float uTime;
-  uniform vec2 uMouse;
   uniform float uPixelRatio;
 
   varying float vAlpha;
@@ -227,12 +296,6 @@ export const ambientParticleVertexShader = /* glsl */ `
     pos.x = mod(pos.x + 1.5, 3.0) - 1.5;
     pos.y = mod(pos.y + 1.5, 3.0) - 1.5;
     pos.z = mod(pos.z + 0.5, 1.0) - 0.5;
-
-    // Mouse repulsion
-    vec2 mouseOffset = pos.xy - uMouse * 0.3;
-    float mouseDist = length(mouseOffset);
-    float repulsion = smoothstep(0.5, 0.0, mouseDist) * 0.15;
-    pos.xy += normalize(mouseOffset + 0.001) * repulsion;
 
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mvPosition;

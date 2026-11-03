@@ -837,7 +837,6 @@ input[type="date"].input::-webkit-calendar-picker-indicator, input[type="datetim
 
 /* Keep the depth-shaded robot in the homepage hero, behind its copy and calls to action. */
 .hero-robot-stage { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
-.hero-robot-stage::before { content: ""; position: absolute; inset: 0 0 0 42%; background: radial-gradient(ellipse at 60% 42%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 65%); }
 .hero-robot-stage .robot-3d { top: 3% !important; right: 1% !important; bottom: 0 !important; width: min(53%, 680px) !important; height: 96% !important; opacity: .9 !important; transform: translate3d(0, var(--hero-robot-shift, 0), 0); transition: transform .15s linear; }
 .section .container, .hero .container, .site-footer > .container { position: relative; z-index: 2; }
 .section { border-top: 1px solid var(--line); }

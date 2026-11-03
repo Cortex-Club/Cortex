@@ -4,22 +4,20 @@ import {
   useRef,
   useState,
   useEffect,
-  useCallback,
   Suspense,
   type CSSProperties,
   type MutableRefObject,
 } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Preload } from "@react-three/drei";
-import { RobotMesh, DissolveParticles, AmbientParticles } from "./scene-objects";
+import { HeroAtmosphere, RobotMesh, DissolveParticles, AmbientParticles } from "./scene-objects";
 
 /**
- * RobotHero3D – Depth-aware 2.5D robot with interactive parallax,
- * ambient particles and scroll-triggered dissolve/reconstruction.
+ * RobotHero3D – depth-aware robot artwork composed with a procedural,
+ * scroll-driven atmosphere. The scene has no pointer-driven motion.
  */
 export function RobotHero3D({ className = "", scrollProgress }: { className?: string; scrollProgress?: MutableRefObject<number> }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mouse = useRef({ x: 0, y: 0 });
   const idleProgress = useRef(0);
   const [dissolve, setDissolve] = useState(0);
   const [isDark, setIsDark] = useState(true);
@@ -129,9 +127,10 @@ export function RobotHero3D({ className = "", scrollProgress }: { className?: st
           frameloop="always"
         >
           <Suspense fallback={null}>
-            <RobotMesh mouse={mouse} scrollProgress={scrollProgress ?? idleProgress} dissolve={dissolve} isDark={isDark} />
-            <AmbientParticles mouse={mouse} />
-            {!scrollProgress && <DissolveParticles mouse={mouse} dissolve={dissolve} />}
+            <HeroAtmosphere scrollProgress={scrollProgress ?? idleProgress} isDark={isDark} />
+            <RobotMesh scrollProgress={scrollProgress ?? idleProgress} dissolve={dissolve} isDark={isDark} />
+            <AmbientParticles />
+            {!scrollProgress && <DissolveParticles dissolve={dissolve} />}
             <Preload all />
           </Suspense>
         </Canvas>
