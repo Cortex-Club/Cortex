@@ -8,3 +8,5 @@ prisma/*.db
 prisma/*.db-journal
 storage/uploads/*
 !storage/uploads/.gitkeep
+.next/
+.next-codex-check/
