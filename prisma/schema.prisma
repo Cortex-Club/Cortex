@@ -7,7 +7,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgreql"
   url      = env("DATABASE_URL")
 }
 
