@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
-/** Adds a global reading-progress line and one-time viewport reveals to page content. */
+/** Adds a global reading-progress line and reversible viewport reveals to page content. */
 export function ScrollReveal() {
   const path = usePathname();
 
@@ -51,9 +51,9 @@ export function ScrollReveal() {
 
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        (entry.target as HTMLElement).dataset.revealed = "true";
-        observer.unobserve(entry.target);
+        const node = entry.target as HTMLElement;
+        if (entry.isIntersecting) node.dataset.revealed = "true";
+        else delete node.dataset.revealed;
       });
     }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
 
