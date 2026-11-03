@@ -19,10 +19,10 @@ export const atmosphereVertexShader = /* glsl */ `
 /** A small procedural smoke and ember field composed behind the robot. */
 export const atmosphereFragmentShader = /* glsl */ `
   precision highp float;
-  uniform sampler2D uMaskMap;
   uniform float uTime;
   uniform float uProgress;
   uniform float uDark;
+  uniform vec2 uFocus;
   varying vec2 vUv;
 
   float hash(vec2 p) {
@@ -42,35 +42,21 @@ export const atmosphereFragmentShader = /* glsl */ `
     );
   }
 
-  float fbm(vec2 p) {
-    float value = 0.0;
-    float amplitude = 0.5;
-    for (int i = 0; i < 3; i++) {
-      value += amplitude * noise(p);
-      p = p * 2.03 + vec2(1.7, 9.2);
-      amplitude *= 0.5;
-    }
-    return value;
-  }
-
   void main() {
     vec2 uv = vUv;
-    vec2 p = uv - vec2(0.52, 0.52);
+    vec2 p = uv - uFocus;
     float travel = uProgress * 1.7;
     float time = uTime * 0.12 + travel;
-    float cloud = fbm(uv * vec2(3.0, 4.6) + vec2(time * 0.16, -time * 0.22));
-    float cloud2 = fbm(uv * vec2(5.0, 2.5) + vec2(-time * 0.11, time * 0.18));
-    float silhouette = texture2D(uMaskMap, uv).r;
-    vec2 edgeStep = vec2(0.012, 0.015);
-    float expandedMask = max(
-      max(texture2D(uMaskMap, uv + vec2(edgeStep.x, 0.0)).r, texture2D(uMaskMap, uv - vec2(edgeStep.x, 0.0)).r),
-      max(texture2D(uMaskMap, uv + vec2(0.0, edgeStep.y)).r, texture2D(uMaskMap, uv - vec2(0.0, edgeStep.y)).r)
+    float cloud = mix(
+      noise(uv * vec2(3.0, 4.6) + vec2(time * 0.16, -time * 0.22)),
+      noise(uv * vec2(7.0, 8.5) - vec2(time * 0.08, time * 0.12)),
+      0.28
     );
-    float contour = clamp(expandedMask - silhouette, 0.0, 1.0);
+    float cloud2 = noise(uv * vec2(5.0, 2.5) + vec2(-time * 0.11, time * 0.18));
 
     // A broad halo and a torn, slow-moving ribbon place the robot inside a scene.
     float halo = exp(-dot(p * vec2(2.1, 1.45), p * vec2(2.1, 1.45)) * 2.6);
-    float ribbonY = 0.53 + (cloud2 - 0.5) * 0.18 + 0.035 * sin(uv.x * 8.0 + time);
+    float ribbonY = uFocus.y + (cloud2 - 0.5) * 0.18 + 0.035 * sin(uv.x * 8.0 + time);
     float ribbonOffset = (uv.y - ribbonY) * 13.0;
     float ribbon = exp(-ribbonOffset * ribbonOffset);
     ribbon *= smoothstep(0.02, 0.3, uv.x) * (1.0 - smoothstep(0.7, 1.0, uv.x));
@@ -83,15 +69,15 @@ export const atmosphereFragmentShader = /* glsl */ `
     embers *= 0.45 + 0.55 * sin(uTime * 1.8 + seed * 24.0);
 
     // Soft ground shadow keeps the cutout from floating over the section background.
-    float groundY = (uv.y - 0.105) * 16.0;
-    float groundX = (uv.x - 0.57) * 2.8;
+    float groundY = (uv.y - (uFocus.y - 0.43)) * 16.0;
+    float groundX = (uv.x - uFocus.x) * 2.8;
     float ground = exp(-groundY * groundY - groundX * groundX);
-    float haze = halo * (0.12 + cloud * 0.16) + ribbon * 0.16 + embers * 0.16 + contour * 0.12;
+    float haze = halo * (0.12 + cloud * 0.16) + ribbon * 0.16 + embers * 0.16;
     float alpha = clamp(haze * mix(0.68, 1.0, uDark) + ground * 0.22, 0.0, 0.4);
 
     vec3 emberColor = mix(vec3(0.78, 0.11, 0.055), vec3(0.46, 0.025, 0.012), uDark);
     vec3 smokeColor = mix(vec3(0.22, 0.045, 0.035), vec3(0.09, 0.008, 0.006), uDark);
-    vec3 color = mix(smokeColor, emberColor, clamp(0.22 + cloud * 0.48 + ribbon * 0.3 + contour * 0.62, 0.0, 1.0));
+    vec3 color = mix(smokeColor, emberColor, clamp(0.22 + cloud * 0.48 + ribbon * 0.3, 0.0, 1.0));
     color = mix(color, vec3(0.006, 0.006, 0.008), ground * 0.7);
     color += vec3(1.0, 0.2, 0.08) * embers * 0.45;
 
@@ -156,10 +142,25 @@ export const robotFragmentShader = /* glsl */ `
 
   void main() {
     vec4 color = texture2D(uColorMap, vUv);
-    float mask = texture2D(uMaskMap, vUv).r;
+    float sourceMask = texture2D(uMaskMap, vUv).r;
+    vec2 frameDistance = min(vUv, vec2(1.0) - vUv);
+    float frameFade = smoothstep(0.0, 0.055, frameDistance.x) * smoothstep(0.0, 0.055, frameDistance.y);
+    float mask = sourceMask * frameFade;
 
-    // Discard fully transparent pixels (outside robot silhouette)
-    if (mask < 0.02) discard;
+    // Expand a soft light just beyond the silhouette and fade the source art at its cropped edges.
+    vec2 edgeStep = vec2(0.009, 0.01);
+    float expandedMask = max(
+      max(texture2D(uMaskMap, vUv + vec2(edgeStep.x, 0.0)).r, texture2D(uMaskMap, vUv - vec2(edgeStep.x, 0.0)).r),
+      max(texture2D(uMaskMap, vUv + vec2(0.0, edgeStep.y)).r, texture2D(uMaskMap, vUv - vec2(0.0, edgeStep.y)).r)
+    );
+    float contour = clamp(expandedMask - sourceMask, 0.0, 1.0) * frameFade;
+
+    if (mask < 0.02) {
+      float edgeAlpha = contour * 0.2;
+      if (edgeAlpha < 0.008) discard;
+      gl_FragColor = vec4(vec3(1.0, 0.045, 0.018), edgeAlpha);
+      return;
+    }
 
     // Fixed metallic rim light keeps the cutout grounded in the shared scene.
     vec3 viewDir = normalize(cameraPosition - vWorldPos);

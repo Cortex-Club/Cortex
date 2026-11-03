@@ -107,18 +107,16 @@ export function RobotHero3D({ className = "", scrollProgress }: { className?: st
       style={{
         position: "absolute",
         zIndex: 0,
-        right: "2%",
-        top: "3%",
-        bottom: 0,
-        width: "min(50%, 640px)",
-        opacity: "var(--robot-opacity, 0.9)",
+        inset: 0,
+        width: "100%",
+        height: "100%",
       }}
     >
       {isVisible && (
         <Canvas
           style={canvasStyle}
           camera={{ position: [0, 0, 1], fov: 50 }}
-          dpr={[1, Math.min(window.devicePixelRatio, window.innerWidth < 700 ? 1.25 : 1.75)]}
+          dpr={[1, Math.min(window.devicePixelRatio, window.innerWidth < 700 ? 1.1 : 1.25)]}
           gl={{
             alpha: true,
             antialias: true,

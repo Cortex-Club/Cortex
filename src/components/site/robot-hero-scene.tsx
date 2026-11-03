@@ -18,11 +18,10 @@ export function RobotHeroScene() {
     const update = () => {
       raf = 0;
       progress.current = Math.max(0, Math.min(1, (window.scrollY - heroTop) / Math.max(1, hero.offsetHeight)));
-      hero.style.setProperty("--hero-robot-shift", `${progress.current * 7}svh`);
     };
     const schedule = () => { if (!raf) raf = requestAnimationFrame(update); };
     const onResize = () => {
-      heroTop = window.scrollY + hero.getBoundingClientRect().top;
+      heroTop = window.scrollY - progress.current * hero.offsetHeight;
       schedule();
     };
     update();
@@ -32,7 +31,6 @@ export function RobotHeroScene() {
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", onResize);
       cancelAnimationFrame(raf);
-      hero.style.removeProperty("--hero-robot-shift");
     };
   }, []);
 
