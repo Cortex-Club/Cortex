@@ -146,7 +146,15 @@ export function HeaderNav({ children, mobileTheme }: { children: ReactNode; mobi
     return () => observer.disconnect();
   }, [path]);
   return (
-    <div className="header-nav">
+    <div className={`header-nav ${open ? "nav-is-open" : ""}`}>
+      <button
+        type="button"
+        className="nav-backdrop"
+        aria-label="Close navigation menu"
+        aria-hidden={!open}
+        tabIndex={open ? 0 : -1}
+        onClick={() => { setOpen(false); closeExplore(); }}
+      />
       <nav className={`nav ${open ? "open" : ""}`} id="primary-nav" aria-label="Primary">
         <div className="nav-utility">
           {children}

@@ -250,11 +250,8 @@ html.is-scrolled .site-header { background: color-mix(in srgb, var(--bg) 96%, tr
 :root:not([data-theme="dark"]) .robot .robot-art-dark { display: none; }
 :root:not([data-theme="dark"]) .robot { --robot-filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.22)); }
 .robot-eye-glow { position: absolute; z-index: 1; left: 25%; top: 25%; width: 18%; height: 10%; border-radius: 50%; background: radial-gradient(ellipse, rgba(255, 18, 57, .44), rgba(214, 0, 47, .16) 42%, transparent 74%); filter: blur(8px); transform: translate(calc(var(--rx, 0) * -11px), calc(var(--ry, 0) * -8px)); transition: transform .3s cubic-bezier(.2,.7,.2,1); animation: robot-eye-pulse 4.4s ease-in-out infinite; }
-.robot-laser { position: absolute; z-index: 1; left: 0; top: 29.5%; width: 36%; height: 3px; transform: translate(calc(var(--rx, 0) * -11px), calc(var(--ry, 0) * -8px)) rotate(-13deg); transform-origin: right center; transition: transform .3s cubic-bezier(.2,.7,.2,1); background: linear-gradient(90deg, transparent, rgba(214, 0, 47, .62) 36%, #ff082f 80%, #fff 100%); box-shadow: 0 0 5px #fff, 0 0 16px rgba(255, 21, 62, .98), 0 0 42px rgba(214, 0, 47, .8); opacity: 0; animation: robot-laser-scan 5.4s ease-in-out infinite; }
-.robot-laser::before { content: ""; position: absolute; inset: -9px -4px; background: linear-gradient(90deg, transparent, rgba(255, 10, 48, .76), transparent); filter: blur(8px); }
 @keyframes robot-idle { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
 @keyframes robot-eye-pulse { 0%, 100% { opacity: .58; } 48% { opacity: .96; } 52% { opacity: .72; } }
-@keyframes robot-laser-scan { 0%, 14%, 100% { opacity: .12; scale: .78 1; } 18% { opacity: 1; scale: 1 1; } 20% { opacity: .48; } 23% { opacity: .98; } 30% { opacity: .86; scale: 1.06 1; } 33% { opacity: 0; scale: 1.1 1; } 47% { opacity: .1; scale: .82 1; } 50% { opacity: 1; scale: 1 1; } 53% { opacity: .62; } 58% { opacity: .94; } 62% { opacity: 0; scale: 1.08 1; } }
 .resource-card { min-height: 500px; gap: 12px; }
 .event-grid { align-items: stretch; }
 .event-card { --event-accent: var(--accent); display: flex; flex-direction: column; align-items: flex-start; gap: 12px; border-top: 2px solid var(--event-accent); }
@@ -315,11 +312,9 @@ html.is-scrolled .site-header { background: color-mix(in srgb, var(--bg) 96%, tr
   .hero-tags, .hero-slash { display: none; }
   .hero-pillars { margin-top: 28px; font-size: 0.62rem; letter-spacing: 0.2em; }
 }
-@media (max-width: 860px) { .robot-eye-glow { left: 29%; top: 25%; width: 18%; } .robot-laser { top: 30%; width: 32%; } }
 @media (prefers-reduced-motion: reduce) {
-  .robot, .robot .robot-art, .robot-eye-glow, .robot-laser { animation: none !important; transition: none !important; transform: none; translate: none; }
+  .robot, .robot .robot-art, .robot-eye-glow { animation: none !important; transition: none !important; transform: none; translate: none; }
   .robot-eye-glow { opacity: .65; }
-  .robot-laser { opacity: 0; }
 }
 
 /* Side rail */
@@ -890,7 +885,6 @@ input[type="date"].input::-webkit-calendar-picker-indicator, input[type="datetim
 @media (prefers-reduced-motion: no-preference) {
   html[data-intro="1"] .home-intro-art { opacity: 0; animation: heroRobotArrival .9s cubic-bezier(.2,.8,.2,1) 1.55s forwards; }
   html[data-intro="1"] .robot-eye-glow { animation: introEyeCharge 1.2s ease-out 1.85s both, robot-eye-pulse 4.4s ease-in-out 3.05s infinite; }
-  html[data-intro="1"] .robot-laser { opacity: 0; animation: introLaserStrike .8s ease-out 2s both, robot-laser-scan 5.4s ease-in-out 2.8s infinite; }
   html[data-intro="1"] .hero-copy { opacity: 0; animation: heroTextArrival .8s cubic-bezier(.2,.8,.2,1) 2.42s forwards; }
   html[data-intro="1"] .hero-copy > .hero-kicker { opacity: 0; animation: homeIntroStagger .62s cubic-bezier(.2,.75,.25,1) 2.52s both; }
   html[data-intro="1"] .hero-copy > .hero-title { opacity: 0; animation: homeIntroStagger .62s cubic-bezier(.2,.75,.25,1) 2.6s both; }
@@ -902,7 +896,6 @@ input[type="date"].input::-webkit-calendar-picker-indicator, input[type="datetim
 @keyframes heroTextArrival { from { opacity: 0; transform: translateY(22px); filter: blur(5px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes homeIntroStagger { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes introEyeCharge { 0% { opacity: 0; filter: blur(14px); } 60% { opacity: 1; filter: blur(10px); } 100% { opacity: .9; filter: blur(8px); } }
-@keyframes introLaserStrike { 0% { opacity: 0; scale: .15 1; } 18% { opacity: 1; scale: 1.14 1; } 42% { opacity: .95; scale: 1 1; } 60% { opacity: .2; scale: 1.04 1; } 72% { opacity: 1; scale: 1 1; } 100% { opacity: .9; scale: 1 1; box-shadow: 0 0 8px #fff, 0 0 28px #ff123f, 0 0 75px rgba(255, 0, 55, .98); } }
 @media (prefers-reduced-motion: reduce) { .nav-more-menu { transition: none; } }
 
 /* Keep the visual field and its robot artwork continuous across the hero/about seam. */
@@ -1151,4 +1144,110 @@ button:not(.team-gallery-card):not(.btn.primary):not(.btn.danger) { backdrop-fil
   .admin-nav a, .admin-shell .stat, .file-picker-button, .team-card-portrait .avatar img, .team-card-bio, .team-card-interests { transition: none !important; }
   .admin-shell .stat:hover, .admin-nav a:hover:not([aria-current="page"]) { transform: none; }
   .team-gallery-card:hover, .team-gallery-card:focus-visible { transform: none !important; filter: none; }
+}
+
+/* Keep the mobile header and expanded drawer translucent over the landing artwork. */
+@media (max-width: 1080px) {
+  .site-header {
+    background: linear-gradient(110deg, color-mix(in srgb, var(--accent) 5%, transparent), transparent 58%), color-mix(in srgb, var(--bg) 34%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, white 14%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, white 8%, transparent);
+    backdrop-filter: blur(18px) saturate(1.6);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  }
+  html.is-scrolled .site-header { background: linear-gradient(110deg, color-mix(in srgb, var(--accent) 5%, transparent), transparent 58%), color-mix(in srgb, var(--bg) 36%, transparent); }
+  .header-nav { position: static; }
+  .nav-backdrop {
+    position: absolute; z-index: 65; top: 100%; left: 0; width: 100vw; height: calc(100dvh - var(--header-h));
+    min-height: 0; padding: 0; border: 0; border-radius: 0; color: transparent;
+    background: rgba(0, 0, 0, .13); box-shadow: none; opacity: 0; visibility: hidden; pointer-events: none;
+    backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+    transition: opacity .24s ease, visibility 0s linear .24s;
+  }
+  .header-nav.nav-is-open .nav-backdrop { opacity: 1; visibility: visible; pointer-events: auto; transition-delay: 0s; }
+  .header-nav.nav-is-open .mobile-theme-toggle { display: none; }
+  .nav {
+    --glass-bg: color-mix(in srgb, var(--surface) 38%, transparent);
+    position: fixed; inset: var(--header-h) 0 auto; z-index: 70; max-height: calc(100dvh - var(--header-h));
+    padding: 14px 20px max(20px, env(safe-area-inset-bottom)); overflow: auto; overscroll-behavior: contain;
+    border: 1px solid color-mix(in srgb, white 14%, transparent); border-top: 0; border-radius: 0 0 24px 24px;
+    background: linear-gradient(145deg, color-mix(in srgb, white 6%, transparent), transparent 42%), color-mix(in srgb, var(--bg) 40%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, white 13%, transparent), 0 24px 60px -36px rgba(0, 0, 0, .58);
+    backdrop-filter: blur(28px) saturate(1.8); -webkit-backdrop-filter: blur(28px) saturate(1.8);
+    -webkit-overflow-scrolling: touch;
+    transition: opacity .24s cubic-bezier(.2,.8,.2,1), transform .24s cubic-bezier(.2,.8,.2,1), visibility 0s linear .24s;
+  }
+  .nav.open { visibility: visible; transition-delay: 0s; }
+  .nav-primary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .nav.open > .nav-utility {
+    order: 0; display: flex; width: 100%; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 10px;
+    margin: 0 0 8px; padding: 0 2px 12px; border: 0; border-bottom: 1px solid color-mix(in srgb, white 13%, transparent);
+  }
+  .nav.open .nav-utility > .theme-btn { display: inline-flex; width: 42px; height: 42px; min-height: 42px; padding: 0; justify-content: center; }
+  .nav.open > .nav-primary { order: 1; }
+  .nav-primary > a, .nav-more-trigger {
+    min-height: 46px; padding: 12px 14px; border: 1px solid transparent; border-radius: 14px;
+    transition: color .2s ease, background-color .2s ease, border-color .2s ease, transform .2s ease;
+  }
+  .nav-primary > a[aria-current], .nav-more.is-open > .nav-more-trigger {
+    border-color: color-mix(in srgb, var(--accent) 22%, var(--glass-border));
+    background: color-mix(in srgb, var(--accent) 13%, var(--glass-bg));
+    box-shadow: inset 3px 0 0 var(--accent), inset 0 1px 0 color-mix(in srgb, white 12%, transparent);
+    color: var(--fg);
+  }
+  .nav-more-trigger { justify-content: flex-start; font-size: .95rem; }
+  .nav.open .nav-more-menu {
+    margin: 6px 0 8px 8px; padding: 8px; border: 1px solid var(--glass-border); border-radius: 17px;
+    background: linear-gradient(145deg, color-mix(in srgb, white 7%, var(--glass-bg)), var(--glass-bg));
+    backdrop-filter: blur(24px) saturate(1.65); -webkit-backdrop-filter: blur(24px) saturate(1.65);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, white 15%, transparent), 0 12px 34px -26px rgba(0, 0, 0, .55);
+  }
+  .nav.open .nav-more-menu a { min-height: 44px; margin: 2px 0; padding: 10px 12px; border: 1px solid transparent; border-radius: 12px; background: color-mix(in srgb, var(--surface) 32%, transparent); }
+  .nav.open .nav-more-menu a:hover, .nav.open .nav-more-menu a:focus-visible { border-color: var(--glass-border); background: color-mix(in srgb, var(--accent) 10%, var(--glass-bg)); color: var(--accent); }
+}
+
+@media (max-width: 1080px) and (hover: hover) and (pointer: fine) {
+  .nav-primary > a:hover, .nav-more-trigger:hover { transform: translateX(2px); background: color-mix(in srgb, var(--surface) 44%, transparent); }
+}
+@media (max-width: 640px) {
+  .nav { padding-inline: 14px; }
+  .nav-backdrop { width: 100vw; }
+}
+
+/* Soft crimson light lives behind the existing robot artwork. */
+.home-intro-art::before {
+  content: ""; position: absolute; z-index: 0; inset: 8% -2% 13% 8%; pointer-events: none;
+  background:
+    radial-gradient(ellipse 35% 29% at var(--hero-aura-x, 68%) var(--hero-aura-y, 42%), rgba(255, 32, 69, .22), rgba(174, 0, 38, .15) 40%, transparent 76%),
+    radial-gradient(ellipse 38% 46% at 68% 44%, rgba(112, 0, 25, .34), transparent 74%),
+    radial-gradient(ellipse 27% 32% at 54% 72%, rgba(172, 0, 37, .19), transparent 76%);
+  filter: blur(38px); opacity: .58; transform: scale(.98);
+  animation: heroAuraBreathe 7s ease-in-out infinite;
+  transition: opacity .45s ease, filter .45s ease, transform .45s cubic-bezier(.2,.8,.2,1);
+}
+.home-intro-art .robot {
+  z-index: 1; transform: translate3d(var(--hero-robot-x, 0px), var(--hero-robot-y, 0px), 0);
+  transition: transform .42s cubic-bezier(.2,.8,.2,1); animation: robot-idle 7s ease-in-out infinite;
+}
+.home-intro-art .robot .robot-art { transition: filter .42s ease; }
+.home-intro-art.is-pointer-active::before { opacity: .82; filter: blur(46px); transform: scale(1.035); }
+.home-intro-art.is-pointer-active .robot .robot-art { filter: brightness(1.035) drop-shadow(0 0 17px rgba(255, 22, 59, .18)); }
+@keyframes heroAuraBreathe { 0%, 100% { opacity: .5; transform: scale(.98); } 50% { opacity: .68; transform: scale(1.025); } }
+@media (hover: hover) and (pointer: fine) { .home-intro-art { pointer-events: auto; } }
+@media (hover: none), (pointer: coarse) { .home-intro-art { pointer-events: none; } }
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media (max-width: 1080px) {
+    .site-header { background: color-mix(in srgb, var(--bg) 47%, transparent); }
+    .nav { background: color-mix(in srgb, var(--bg) 48%, transparent); }
+    .nav-backdrop { background: rgba(0, 0, 0, .1); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-backdrop, .nav, .nav-primary > a, .nav-more-trigger,
+  .home-intro-art::before, .home-intro-art .robot, .home-intro-art .robot .robot-art { animation: none !important; transition: none !important; }
+  .home-intro-art .robot { transform: none !important; translate: none !important; }
+  .home-intro-art::before { opacity: .55; transform: none; }
+  .home-intro-art.is-pointer-active .robot .robot-art { filter: none; }
 }

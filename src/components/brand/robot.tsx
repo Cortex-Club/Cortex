@@ -23,7 +23,6 @@ export function Robot({ className = "" }: { className?: string }) {
         loading="eager"
       />
       <span className="robot-eye-glow" />
-      <span className="robot-laser" />
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { listRoadmaps } from "@/server/routes/roadmaps";
 import { listProblems } from "@/server/routes/problems";
 import { getDivisions, getLeadership, getSetting } from "@/server/site";
 import { Robot } from "@/components/brand/robot";
+import { HeroArt } from "@/components/site/hero-art";
 import { PostCard, ProblemCard, ResourceCard, RoadmapCard } from "@/components/cards";
 import { Arrow, Empty } from "@/components/ui/misc";
 import { EventPopup } from "@/components/events/event-popup";
@@ -75,7 +76,7 @@ export default async function Home() {
   return (
     <>
       <div className="home-intro">
-        <div className="home-intro-art" data-parallax="0.08" aria-hidden="true"><Robot /></div>
+        <HeroArt><Robot /></HeroArt>
         {/* ───────── Hero ───────── */}
         <section className="hero" id="top" aria-labelledby="hero-title">
           <div className="hero-bg" data-parallax="0.25" />
