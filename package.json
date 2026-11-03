@@ -5,7 +5,7 @@
   "description": "CORTEX — AI & Machine Learning Society website and community platform",
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/prisma-provider.mjs && prisma generate && next build",
+    "build": "node scripts/prisma-provider.mjs && prisma generate && npm run admin:sync && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -13,6 +13,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:seed:roles": "tsx prisma/seed-roles.ts",
     "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts",
+    "admin:sync": "tsx prisma/sync-admin-password.ts",
+    "admin:sync:production": "node --env-file=.env.production --import tsx prisma/sync-admin-password.ts --force",
     "setup": "node scripts/prisma-provider.mjs && prisma generate && prisma db push && tsx prisma/seed.ts"
   },
   "dependencies": {
