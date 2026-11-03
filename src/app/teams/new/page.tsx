@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { AutoForm } from "@/components/ui/auto-form";
 import { PageHead } from "@/components/ui/misc";
 
-export const metadata: Metadata = { title: "Create a team" };
+export const metadata: Metadata = { title: "Create a team", description: "Start a CORTEX project team around a challenge or idea.", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function NewTeamPage({ searchParams }: { searchParams: Promise<{ problem?: string }> }) {

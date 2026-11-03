@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = { title: "Sign in", description: "Sign in to your CORTEX account.", robots: { index: false, follow: false } };
 
 function safeNext(n?: string, slug?: string | null) {
   return n && n.startsWith("/") && !n.startsWith("//") ? n : slug ? `/members/${slug === "{profileSlug}" ? slug : encodeURIComponent(slug)}` : "/dashboard";

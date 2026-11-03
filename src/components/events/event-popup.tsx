@@ -20,7 +20,7 @@ export function EventPopup({ items }: { items: EventPreview[] }) {
         <div className="event-dialog-list">
           {items.length ? items.map((event) => (
             <article className="event-dialog-card" key={event.slug}>
-              {event.coverImage && <Image src={event.coverImage} alt="" width={600} height={338} />}
+              {event.coverImage && <Image src={event.coverImage} alt={`${event.title} poster`} width={600} height={338} />}
               <div><span className="chip on">{event.category}</span><h3>{event.title}</h3><p className="small muted">{eventTime(event.startsAt, event.timezone)}</p><p className="small">{event.summary}</p><Link className="link" href={`/events/${event.slug}`} onClick={() => dialog.current?.close()}>{event.buttonLabel} →</Link></div>
             </article>
           )) : <div className="empty">No events have been announced yet. Check back soon.</div>}

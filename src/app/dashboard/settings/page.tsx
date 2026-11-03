@@ -7,7 +7,7 @@ import { parseJson, parseList } from "@/lib/utils";
 import { AutoForm } from "@/components/ui/auto-form";
 import { PageHead } from "@/components/ui/misc";
 
-export const metadata: Metadata = { title: "Settings" };
+export const metadata: Metadata = { title: "Settings", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {

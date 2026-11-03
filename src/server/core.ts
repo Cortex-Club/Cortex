@@ -26,6 +26,9 @@ export function flattenZod(err: ZodError): Record<string, string> {
 
 export async function body<S extends ZodTypeAny>(c: Ctx, schema: S): Promise<z.infer<S>> {
   const raw = await c.req.json().catch(() => ({}));
+  if (raw && typeof raw === "object" && "_cortex_hp" in raw && typeof raw._cortex_hp === "string" && raw._cortex_hp.trim()) {
+    throw new HttpError(400, "Invalid request.");
+  }
   const r = schema.safeParse(raw);
   if (!r.success) throw new HttpError(422, "Please check the highlighted fields.", flattenZod(r.error));
   return r.data;

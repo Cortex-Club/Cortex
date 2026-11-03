@@ -7,7 +7,7 @@ import { PostEditor } from "@/components/post-editor";
 import { PageHead } from "@/components/ui/misc";
 import { getSetting } from "@/server/site";
 
-export const metadata: Metadata = { title: "Write an article" };
+export const metadata: Metadata = { title: "Write an article", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function WritePage() {

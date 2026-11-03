@@ -6,7 +6,7 @@ import { getDivisions } from "@/server/site";
 import { listMembers } from "@/server/profiles";
 import { Avatar, Empty, FilterForm, PageHead, Pagination } from "@/components/ui/misc";
 
-export const metadata: Metadata = { title: "Member directory" };
+export const metadata: Metadata = { title: "Member directory", description: "Meet CORTEX community members working across AI, machine learning and related fields." };
 export const dynamic = "force-dynamic";
 
 type SP = { q?: string; division?: string; branch?: string; year?: string; skill?: string; scope?: string; page?: string };

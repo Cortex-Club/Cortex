@@ -1,12 +1,14 @@
 import Link from "next/link";
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { initials } from "@/lib/utils";
 import { MazeC } from "../brand/logo";
 
 export function Avatar({ name, src, size }: { name: string; src?: string | null; size?: "md" | "lg" }) {
+  const localMedia = !!src && src.startsWith("/media/");
   return (
     <span className={`avatar ${size ?? ""}`} aria-hidden="true">
-      {src ? <img src={src} alt="" /> : initials(name)}
+      {src ? localMedia ? <Image src={src} alt="" width={80} height={80} sizes={size === "lg" ? "64px" : "44px"} /> : <img src={src} alt="" loading="lazy" /> : initials(name)}
     </span>
   );
 }
@@ -30,7 +32,8 @@ export function PageHead({ eyebrow, title, children, actions, kind = "default" }
 }
 
 export function Cover({ src, alt = "" }: { src?: string | null; alt?: string }) {
-  return <div className="cover">{src ? <img src={src} alt={alt} loading="lazy" /> : <MazeC className="mono-c" />}</div>;
+  const localMedia = !!src && src.startsWith("/media/");
+  return <div className="cover">{src ? localMedia ? <Image src={src} alt={alt} fill sizes="(max-width: 700px) 100vw, 33vw" /> : <img src={src} alt={alt} loading="lazy" /> : <MazeC className="mono-c" />}</div>;
 }
 
 export function DifficultyChip({ level }: { level: string }) {

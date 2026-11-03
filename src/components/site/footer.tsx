@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getSetting } from "@/server/site";
 import { Wordmark } from "../brand/logo";
+import { CookieSettingsButton } from "./cookie-consent";
 
 export async function SiteFooter() {
   const c = await getSetting("contact");
@@ -45,6 +46,7 @@ export async function SiteFooter() {
         </div>
         <div className="footer-base">
           <span>© {new Date().getFullYear()} CORTEX — AI-Focused Society. All rights reserved.</span>
+          <span className="footer-legal"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><CookieSettingsButton /></span>
           <span>Dronacharya College of Engineering · Gurugram University</span>
         </div>
       </div>

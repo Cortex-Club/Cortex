@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getViewer } from "@/lib/auth";
 import { VerifyPanel } from "./verify-panel";
 
-export const metadata: Metadata = { title: "Verify your email" };
+export const metadata: Metadata = { title: "Verify your email", description: "Verify the email address associated with your CORTEX account.", robots: { index: false, follow: false } };
 
 export default async function VerifyPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const { token } = await searchParams;

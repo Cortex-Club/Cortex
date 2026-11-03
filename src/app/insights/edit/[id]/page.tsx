@@ -6,7 +6,7 @@ import { parseJson } from "@/lib/utils";
 import { PostEditor } from "@/components/post-editor";
 import { PageHead } from "@/components/ui/misc";
 
-export const metadata: Metadata = { title: "Edit article" };
+export const metadata: Metadata = { title: "Edit article", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function EditPage({ params }: { params: Promise<{ id: string }> }) {

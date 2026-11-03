@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const m = await getMember(null, slug);
-  return { title: m?.profile.name ?? "Profile" };
+  return { title: m?.profile.name ?? "Profile", description: m?.profile.bio?.slice(0, 160) };
 }
 
 export default async function MemberPage({ params }: { params: Promise<{ slug: string }> }) {

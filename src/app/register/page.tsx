@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import { AutoForm } from "@/components/ui/auto-form";
 
-export const metadata: Metadata = { title: "Create account" };
+export const metadata: Metadata = { title: "Create account", description: "Create a CORTEX learner account to read, discuss and follow learning roadmaps.", robots: { index: false, follow: false } };
 
 export default async function RegisterPage() {
   if (await getViewer()) redirect("/dashboard");

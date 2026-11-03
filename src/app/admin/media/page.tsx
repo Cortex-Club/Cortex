@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -20,7 +21,7 @@ export default async function Media() {
       <div className="grid c4">
         {rows.map((m) => (
           <figure key={m.id} className="card" style={{ margin: 0, padding: 12 }}>
-            <img src={`/media/${m.filename}`} alt={m.alt ?? m.originalName} style={{ width: "100%", aspectRatio: "1", objectFit: "cover" }} loading="lazy" />
+            <Image src={`/media/${m.filename}`} alt={m.alt ?? m.originalName} width={640} height={640} sizes="(max-width: 700px) 100vw, 28vw" style={{ width: "100%", height: "auto", aspectRatio: "1", objectFit: "cover" }} />
             <figcaption className="small" style={{ marginTop: 8 }}>
               <div className="mono" style={{ wordBreak: "break-all" }}>/media/{m.filename}</div>
               <div className="muted">{(m.size / 1024).toFixed(0)} KB · {fmtDate(m.createdAt)}</div>

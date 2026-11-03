@@ -63,8 +63,7 @@ export default async function Home() {
             </h1>
             <p className="hero-lead">{hero.intro}</p>
             <div className="hero-cta">
-              <Link href="/#about" className="btn primary">Explore CORTEX <Arrow /></Link>
-              <Link href="/join" className="btn">Join the Society</Link>
+              <Link href="/#about" className="btn primary">Explore the society <Arrow /></Link>
             </div>
             <div className="hero-pillars" aria-hidden="true"><span>Think</span>/<b>Explore</b>/<span>Build</span></div>
           </div>

@@ -5,7 +5,7 @@ import { TEAM_STATUS } from "@/lib/constants";
 import { listTeams } from "@/server/routes/teams";
 import { Empty, FilterForm, PageHead, Pagination } from "@/components/ui/misc";
 
-export const metadata: Metadata = { title: "Teams" };
+export const metadata: Metadata = { title: "Teams", description: "Find CORTEX project teams, see what they are building and discover open roles." };
 export const dynamic = "force-dynamic";
 
 type SP = { q?: string; status?: string; skill?: string; page?: string };

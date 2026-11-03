@@ -8,7 +8,7 @@ import { profileCompletion } from "@/server/profiles";
 import { Act } from "@/components/ui/act";
 import { PageHead, fmtDate } from "@/components/ui/misc";
 
-export const metadata: Metadata = { title: "Dashboard" };
+export const metadata: Metadata = { title: "Dashboard", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 const MEMBERSHIP_LABEL: Record<string, string> = { none: "Not applied", pending: "Pending review", approved: "Approved", rejected: "Not approved" };

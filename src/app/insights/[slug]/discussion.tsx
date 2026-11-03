@@ -32,10 +32,11 @@ function Composer({ postId, parentId, placeholder, label, onDone, autoFocus }: {
     <form
       onSubmit={async (e) => {
         e.preventDefault();
+        const trap = new FormData(e.currentTarget).get("_cortex_hp");
         setBusy(true);
         setErr("");
         try {
-          await api(`/api/posts/${postId}/comments`, { body: { body: text, parentId: parentId ?? null } });
+          await api(`/api/posts/${postId}/comments`, { body: { body: text, parentId: parentId ?? null, _cortex_hp: typeof trap === "string" ? trap : "" } });
           setText("");
           onDone?.();
           router.refresh();
@@ -47,6 +48,7 @@ function Composer({ postId, parentId, placeholder, label, onDone, autoFocus }: {
       }}
       className="stack"
     >
+      <input type="text" name="_cortex_hp" className="honeypot" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       <textarea className="input" rows={parentId ? 3 : 4} value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} aria-label={label} autoFocus={autoFocus} maxLength={4000} />
       {err && <div className="err small" role="alert" style={{ color: "var(--accent)" }}>{err}</div>}
       <div className="row">

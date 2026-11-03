@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
 import { db } from "@/lib/db";
 import { PageHead } from "@/components/ui/misc";
 
-export const metadata: Metadata = { title: "Events" };
+export const metadata: Metadata = { title: "Events", description: "Talks, workshops and society sessions hosted by the CORTEX AI-focused student community." };
 export const dynamic = "force-dynamic";
 
 export default async function EventsPage() {
@@ -15,7 +15,7 @@ export default async function EventsPage() {
     <PageHead kind="events" eyebrow="CORTEX calendar" title="Events" actions={<Link href="/register" className="btn">Create an account</Link>}>Talks, workshops and society sessions. Browse events publicly and register here on the CORTEX website.</PageHead>
     <div className="container" style={{ paddingBottom: 80 }}>
       {events.length ? <div className="grid c3 event-grid">{events.map((event) => <article className="card event-card" key={event.id} style={{ "--event-accent": event.accentColor } as CSSProperties}>
-        {event.coverImage && <Link href={`/events/${event.slug}`} className="event-cover"><Image src={event.coverImage} alt="" width={760} height={428} /></Link>}
+        {event.coverImage && <Link href={`/events/${event.slug}`} className="event-cover"><Image src={event.coverImage} alt={`${event.title} poster`} width={760} height={428} /></Link>}
         <div className="meta"><span className="chip on">{event.category}</span>{event.featured && <span className="chip">Featured</span>}</div>
         <h2><Link href={`/events/${event.slug}`}>{event.title}</Link></h2>
         <time className="muted small" dateTime={event.startsAt.toISOString()}>{new Intl.DateTimeFormat("en-IN", { timeZone: event.timezone, dateStyle: "full", timeStyle: "short" }).format(event.startsAt)} · {event.timezone}</time>

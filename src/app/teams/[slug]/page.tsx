@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const t = await getTeam(null, slug);
-  return { title: t?.name ?? "Team" };
+  return { title: t?.name ?? "Team", description: t?.description?.slice(0, 160) };
 }
 
 export default async function TeamPage({ params }: { params: Promise<{ slug: string }> }) {

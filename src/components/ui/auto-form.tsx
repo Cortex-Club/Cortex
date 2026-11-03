@@ -125,13 +125,16 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
     }
   }
 
-  async function onSubmit(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const trap = new FormData(e.currentTarget).get("_cortex_hp");
     setBusy(true);
     setErrors({});
     setMessage(null);
     try {
-      const res = await api<Record<string, string>>(url, { method, body: toPayload(fields, values, extra) });
+      const payload = toPayload(fields, values, extra);
+      payload._cortex_hp = typeof trap === "string" ? trap : "";
+      const res = await api<Record<string, string>>(url, { method, body: payload });
       setMessage({ kind: "ok", text: successMessage });
       if (reset) setValues(initialValues(fields, {}));
       const dest = redirect?.replace(/\{(\w+)\}/g, (_, k) => res[k] ?? "");
@@ -149,7 +152,8 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate>
+    <form onSubmit={onSubmit}>
+      <input type="text" name="_cortex_hp" className="honeypot" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       {message && (
         <div className={`alert ${message.kind === "ok" ? "ok" : ""}`} role={message.kind === "err" ? "alert" : "status"}>
           {message.text}
@@ -160,7 +164,7 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
           const id = `f-${f.name.replace(/\./g, "-")}`;
           const err = errors[f.name];
           const val = getDeep(values, f.name);
-          const common = { id, name: f.name, "aria-invalid": err ? true : undefined, "aria-describedby": err ? `${id}-err` : undefined } as const;
+          const common = { id, name: f.name, required: !!f.required && f.type !== "image", "aria-invalid": err ? true : undefined, "aria-describedby": err ? `${id}-err` : undefined } as const;
           return (
             <div key={f.name} className={`field ${f.full || f.type === "textarea" ? "full" : ""}`}>
               {f.type === "checkbox" ? (

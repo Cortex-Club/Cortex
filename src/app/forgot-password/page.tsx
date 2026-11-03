@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AutoForm } from "@/components/ui/auto-form";
 
-export const metadata: Metadata = { title: "Forgot password" };
+export const metadata: Metadata = { title: "Forgot password", description: "Request a secure password reset link for your CORTEX account.", robots: { index: false, follow: false } };
 
 export default function ForgotPage() {
   return (

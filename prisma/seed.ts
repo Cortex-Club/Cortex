@@ -51,7 +51,11 @@ async function seedStructure() {
 
 async function seedAdmin() {
   const email = (process.env.SEED_ADMIN_EMAIL ?? "admin@cortex.local").toLowerCase();
-  const password = process.env.SEED_ADMIN_PASSWORD ?? "ChangeMe!12345";
+  const password = process.env.SEED_ADMIN_PASSWORD ?? "";
+  if (!password) throw new Error("Set SEED_ADMIN_PASSWORD before running the database seed.");
+  if (password.length < 10 || password.length > 128 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    throw new Error("SEED_ADMIN_PASSWORD must be 10–128 characters and contain a letter and a number.");
+  }
   let user = await db.user.findUnique({ where: { email } });
   if (!user) {
     user = await db.user.create({
@@ -180,6 +184,7 @@ async function seedContent(adminId: string) {
 }
 
 async function main() {
+  if (!process.env.SEED_ADMIN_PASSWORD) throw new Error("Set SEED_ADMIN_PASSWORD before running the database seed.");
   await seedRbac();
   await seedStructure();
   const admin = await seedAdmin();

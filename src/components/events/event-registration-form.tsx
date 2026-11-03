@@ -16,10 +16,11 @@ export function EventRegistrationForm({ slug, questions, buttonLabel = "Complete
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const trap = new FormData(event.currentTarget).get("_cortex_hp");
     setBusy(true);
     setError("");
     try {
-      const res = await api<{ code: string; status: string; emailDeliveryConfigured: boolean }>(`/api/events/${encodeURIComponent(slug)}/register`, { body: { name, email, answers, consent } });
+      const res = await api<{ code: string; status: string; emailDeliveryConfigured: boolean }>(`/api/events/${encodeURIComponent(slug)}/register`, { body: { name, email, answers, consent, _cortex_hp: typeof trap === "string" ? trap : "" } });
       setResult(res);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Registration could not be submitted. Try again.");
@@ -40,6 +41,7 @@ export function EventRegistrationForm({ slug, questions, buttonLabel = "Complete
 
   return (
     <form className="event-form stack" onSubmit={submit}>
+      <input type="text" name="_cortex_hp" className="honeypot" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       {error && <p className="alert" role="alert">{error}</p>}
       <div className="field"><label htmlFor="event-name">Full name</label><input id="event-name" className="input" autoComplete="name" required minLength={2} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} /></div>
       <div className="field"><label htmlFor="event-email">Email address</label><input id="event-email" className="input" type="email" autoComplete="email" required maxLength={200} readOnly={verifiedAccount} value={email} onChange={(e) => setEmail(e.target.value)} />{verifiedAccount && <span className="help">Uses your verified CORTEX email address.</span>}</div>
