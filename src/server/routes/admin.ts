@@ -202,12 +202,51 @@ admin.delete("/chapters/:id/members/:userId", async (c) => {
   return ok(c);
 });
 
+const divisionInput = z.object({
+  name: z.string().trim().min(2).max(60),
+  slug: z.string().trim().max(60).optional(),
+  tagline: z.string().trim().max(120).nullable().optional(),
+  description: z.string().trim().max(1500).nullable().optional(),
+  sortOrder: z.number().int().default(0),
+});
+
+admin.post("/divisions", async (c) => {
+  const v = need(c, "site.manage");
+  const d = await body(c, divisionInput);
+  const slug = await uniqueSlug(d.slug || d.name, async (s) => !!(await db.division.findUnique({ where: { slug: s } })));
+  const div = await db.division.create({ data: { ...d, slug } });
+  await audit(v.id, "division.create", { type: "division", id: div.id }, { name: div.name, slug: div.slug });
+  return ok(c, { id: div.id, slug: div.slug });
+});
+
 admin.patch("/divisions/:id", async (c) => {
   const v = need(c, "site.manage");
-  const d = await body(c, z.object({ name: z.string().trim().min(2).max(60), tagline: z.string().trim().max(120).nullable().optional(), description: z.string().trim().max(1500).nullable().optional() }));
-  const div = await db.division.update({ where: { id: c.req.param("id") }, data: d }).catch(() => null);
-  if (!div) throw new HttpError(404, "Division not found.");
-  await audit(v.id, "division.update", { type: "division", id: div.id }, { name: div.name });
+  const d = await body(c, divisionInput);
+  const current = await db.division.findUnique({ where: { id: c.req.param("id") } });
+  if (!current) throw new HttpError(404, "Division not found.");
+  const slug = await uniqueSlug(d.slug || d.name, async (s) => s !== current.slug && !!(await db.division.findUnique({ where: { slug: s } })));
+  const div = await db.division.update({ where: { id: current.id }, data: { ...d, slug } });
+  await audit(v.id, "division.update", { type: "division", id: div.id }, { name: div.name, slug: div.slug });
+  return ok(c);
+});
+
+admin.delete("/divisions/:id", async (c) => {
+  const v = need(c, "site.manage");
+  const id = c.req.param("id");
+  const current = await db.division.findUnique({ where: { id } });
+  if (!current) throw new HttpError(404, "Division not found.");
+  const [profiles, roles, roadmaps, positions, applications] = await Promise.all([
+    db.profile.count({ where: { divisionId: id } }),
+    db.userRole.count({ where: { divisionId: id } }),
+    db.roadmap.count({ where: { divisionId: id } }),
+    db.leadershipEntry.count({ where: { divisionId: id } }),
+    db.membershipApplication.count({ where: { preferredDivisionId: id } }),
+  ]);
+  if (profiles + roles + roadmaps + positions + applications > 0) {
+    throw new HttpError(409, "This division still has linked profiles, roles, roadmaps, positions or applications. Reassign those first.");
+  }
+  await db.division.delete({ where: { id } });
+  await audit(v.id, "division.delete", { type: "division", id }, { name: current.name });
   return ok(c);
 });
 
@@ -390,10 +429,11 @@ admin.delete("/tags/:id", async (c) => {
 
 // ───────────── Website management ─────────────
 const settingSchemas = {
-  about: z.object({ mission: z.string().max(1500), vision: z.string().max(1500), philosophy: z.string().max(1500), purpose: z.string().max(1500), activities: z.array(z.string().max(200)).max(12) }),
-  hero: z.object({ intro: z.string().max(400), tags: z.array(z.string().max(24)).max(8) }),
+  about: z.object({ heading: z.string().trim().min(2).max(100), mission: z.string().max(1500), vision: z.string().max(1500), philosophy: z.string().max(1500), purpose: z.string().max(1500), activities: z.array(z.string().max(200)).max(12) }),
+  hero: z.object({ kicker: z.string().trim().min(2).max(80), title: z.string().trim().min(2).max(80), highlight: z.string().trim().min(2).max(80), intro: z.string().max(400), ctaLabel: z.string().trim().min(2).max(60), tags: z.array(z.string().max(24)).max(8) }),
   contact: z.object({ email: z.string().max(200), location: z.string().max(200), github: z.string().max(200), x: z.string().max(200) }),
-  join: z.object({ applicationsOpen: z.boolean().default(false), benefits: z.array(z.string().max(200)).max(10), requirements: z.array(z.string().max(300)).max(12), process: z.array(z.string().max(200)).max(10) }),
+  divisionSection: z.object({ title: z.string().trim().min(2).max(100), blurb: z.string().trim().max(400) }),
+  join: z.object({ heading: z.string().trim().min(2).max(100), intro: z.string().trim().max(1000), applicationsOpen: z.boolean().default(false), benefits: z.array(z.string().max(200)).max(10), requirements: z.array(z.string().max(300)).max(12), process: z.array(z.string().max(200)).max(10) }),
 } as const;
 
 admin.put("/site/:key", async (c) => {
@@ -456,9 +496,24 @@ const leadershipSchema = z.object({
   sortOrder: z.number().int().default(0),
   visible: z.boolean().default(true),
 });
+const positionSchema = z.object({
+  group: z.enum(["leadership", "division_lead", "member"]),
+  title: z.string().trim().min(2).max(80),
+  divisionId: z.string().nullable().optional(),
+  sortOrder: z.number().int().default(0),
+  visible: z.boolean().default(true),
+});
 admin.get("/leadership", async (c) => {
   need(c, "site.manage");
   return c.json({ items: await db.leadershipEntry.findMany({ orderBy: [{ group: "asc" }, { sortOrder: "asc" }] }) });
+});
+admin.post("/positions", async (c) => {
+  const v = need(c, "site.manage");
+  const d = await body(c, positionSchema);
+  if (d.divisionId && !(await db.division.findUnique({ where: { id: d.divisionId } }))) throw new HttpError(422, "Choose an existing division.");
+  const position = await db.leadershipEntry.create({ data: { ...d, name: "Vacant", divisionId: d.divisionId || null } });
+  await audit(v.id, "leadership.change", { type: "leadership", id: position.id }, { op: "position.create", title: position.title, group: position.group });
+  return ok(c, { id: position.id });
 });
 admin.post("/leadership", async (c) => {
   const v = need(c, "site.manage");

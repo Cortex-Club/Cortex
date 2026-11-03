@@ -1,11 +1,12 @@
 import { db } from "@/lib/db";
-import { DEFAULT_ABOUT, DEFAULT_CONTACT, DEFAULT_HERO, DEFAULT_JOIN } from "@/lib/constants";
+import { DEFAULT_ABOUT, DEFAULT_CONTACT, DEFAULT_DIVISION_SECTION, DEFAULT_HERO, DEFAULT_JOIN } from "@/lib/constants";
 import { parseJson } from "@/lib/utils";
 
 export const SETTING_DEFAULTS = {
   about: DEFAULT_ABOUT,
   hero: DEFAULT_HERO,
   contact: DEFAULT_CONTACT,
+  divisionSection: DEFAULT_DIVISION_SECTION,
   join: DEFAULT_JOIN,
 } as const;
 export type SettingKey = keyof typeof SETTING_DEFAULTS;

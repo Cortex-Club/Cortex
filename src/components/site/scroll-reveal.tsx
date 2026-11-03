@@ -25,6 +25,8 @@ export function ScrollReveal() {
     updateProgress();
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const homeStaggered: HTMLElement[] = [];
+    const homeAddedReveal: HTMLElement[] = [];
     if (reducedMotion || !("IntersectionObserver" in window)) {
       return () => {
         window.removeEventListener("scroll", updateProgress);
@@ -35,6 +37,27 @@ export function ScrollReveal() {
       };
     }
 
+    if (document.querySelector(".home-intro")) {
+      const groups = [
+        Array.from(document.querySelectorAll<HTMLElement>(".home-intro .hero-copy > *")),
+        Array.from(document.querySelectorAll<HTMLElement>(".home-intro .about-grid > *, .home-intro .about-grid .principle")),
+        Array.from(document.querySelectorAll<HTMLElement>("main > section .section-head > div:first-child > *, main > section .section-head > a, main > section .section-head > .row > *")),
+        Array.from(document.querySelectorAll<HTMLElement>("main > section .grid > *")),
+        Array.from(document.querySelectorAll<HTMLElement>("#join .container > div > *")),
+      ];
+      const seen = new Set<HTMLElement>();
+      groups.forEach((group) => group.forEach((node, index) => {
+        if (seen.has(node)) return;
+        seen.add(node);
+        if (!node.hasAttribute("data-reveal")) {
+          node.dataset.reveal = "home-stagger";
+          homeAddedReveal.push(node);
+        }
+        node.style.setProperty("--reveal-delay", `${Math.min(index, 4) * 65}ms`);
+        homeStaggered.push(node);
+      }));
+    }
+
     const automatic = Array.from(document.querySelectorAll<HTMLElement>(
       "main > section:not(.hero), main > article, main > form, main > .container",
     )).filter((node) => !node.hasAttribute("data-reveal"));
@@ -42,6 +65,8 @@ export function ScrollReveal() {
 
     const nodes = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
     if (!nodes.length) return () => {
+      homeAddedReveal.forEach((node) => delete node.dataset.reveal);
+      homeStaggered.forEach((node) => node.style.removeProperty("--reveal-delay"));
       window.removeEventListener("scroll", updateProgress);
       window.removeEventListener("resize", updateProgress);
       cancelAnimationFrame(raf);
@@ -64,6 +89,8 @@ export function ScrollReveal() {
       root.classList.remove("scroll-reveals-ready");
       nodes.forEach((node) => delete node.dataset.revealed);
       automatic.forEach((node) => delete node.dataset.reveal);
+      homeAddedReveal.forEach((node) => delete node.dataset.reveal);
+      homeStaggered.forEach((node) => node.style.removeProperty("--reveal-delay"));
       window.removeEventListener("scroll", updateProgress);
       window.removeEventListener("resize", updateProgress);
       cancelAnimationFrame(raf);

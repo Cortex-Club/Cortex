@@ -18,7 +18,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageHead kind="teams" eyebrow="Collaboration" title="Teams" actions={canCreate ? <Link href="/teams/new" className="btn primary">Create a team</Link> : undefined}>
-        Project teams across all three divisions. Anyone can browse; approved members can create teams, request to join and collaborate.
+        Project teams bring members together across divisions. Anyone can browse; approved members can create teams, request to join and collaborate.
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
         <FilterForm action="/teams">

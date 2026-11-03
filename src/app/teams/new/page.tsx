@@ -23,7 +23,7 @@ export default async function NewTeamPage({ searchParams }: { searchParams: Prom
   const problems = await db.problem.findMany({ where: { approval: "approved", stage: { not: "completed" } }, orderBy: { title: "asc" }, select: { id: true, title: true } });
   return (
     <>
-      <PageHead eyebrow="Collaboration" title="Create a team">Teams are open to members from all three divisions.</PageHead>
+      <PageHead eyebrow="Collaboration" title="Create a team">Teams bring members together across divisions.</PageHead>
       <div className="container" style={{ paddingBottom: 80, maxWidth: 820 }}>
         <div className="card">
           <AutoForm

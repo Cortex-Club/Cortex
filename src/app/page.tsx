@@ -29,10 +29,11 @@ function SectionHead({ id, eyebrow, title, blurb, href, cta }: { id?: string; ey
 
 export default async function Home() {
   const viewer = await getViewer();
-  const [hero, about, join, divisions, leadership, posts, featuredRes, roadmaps, problems, memberCount] = await Promise.all([
+  const [hero, about, join, divisionSection, divisions, leadership, posts, featuredRes, roadmaps, problems, memberCount] = await Promise.all([
     getSetting("hero"),
     getSetting("about"),
     getSetting("join"),
+    getSetting("divisionSection"),
     getDivisions(),
     getLeadership(),
     listPosts({ take: 3 }),
@@ -58,13 +59,13 @@ export default async function Home() {
           <div className="hero-tags" aria-hidden="true" data-parallax="0.2">{hero.tags.map((t) => <span key={t}>{t}</span>)}</div>
           <div className="container">
             <div className="hero-copy" data-parallax="-0.07">
-              <span className="eyebrow hero-kicker">AI-Focused Society</span>
+              <span className="eyebrow hero-kicker">{hero.kicker}</span>
               <h1 id="hero-title" className="hero-title">
-                Beyond the<span className="red">Obvious.</span>
+                {hero.title}<span className="red">{hero.highlight}</span>
               </h1>
               <p className="hero-lead">{hero.intro}</p>
               <div className="hero-cta">
-                <Link href="/#about" className="btn primary">Explore the society <Arrow /></Link>
+                <Link href="/#about" className="btn primary">{hero.ctaLabel} <Arrow /></Link>
               </div>
               <div className="hero-pillars" aria-hidden="true"><span>Think</span>/<b>Explore</b>/<span>Build</span></div>
             </div>
@@ -76,7 +77,7 @@ export default async function Home() {
           <div className="container about-grid" data-reveal>
             <div>
               <span className="eyebrow">The society</span>
-              <h2 id="about-h">About CORTEX</h2>
+              <h2 id="about-h">{about.heading}</h2>
               <p className="muted" style={{ fontSize: "1.05rem" }}>{about.purpose}</p>
               <ul className="stack" style={{ padding: 0, listStyle: "none", marginTop: 28 }}>
                 {about.activities.map((a) => (
@@ -100,11 +101,11 @@ export default async function Home() {
       {/* ───────── Divisions ───────── */}
       <section className="section alt" id="divisions" aria-labelledby="div-h">
         <div className="container">
-          <SectionHead id="div-h" eyebrow="Structure" title="Our divisions" blurb="Members collaborate across all three. Teams are never limited to one division." />
+          <SectionHead id="div-h" eyebrow="Structure" title={divisionSection.title} blurb={divisionSection.blurb} />
           <div className="grid c3">
             {divisions.map((d, i) => (
               <article key={d.id} className="card hover division-card" data-reveal>
-                <div className="division-icon" aria-hidden="true"><DivisionGlyph index={i} /></div>
+              <div className="division-icon" aria-hidden="true"><DivisionGlyph index={i % 3} /></div>
                 <div className="division-copy">
                   <div className="idx">0{i + 1}</div>
                   <h3>{d.name}</h3>
@@ -193,8 +194,8 @@ export default async function Home() {
         <div className="container grid c2" style={{ gap: 56, alignItems: "start" }}>
           <div>
             <span className="eyebrow">Join CORTEX</span>
-            <h2 id="join-h">Become a member</h2>
-            <p className="muted">Anyone can create an account and read, discuss and learn. Community members are selected through auditions and can publish, propose challenges and build teams.</p>
+            <h2 id="join-h">{join.heading}</h2>
+            <p className="muted">{join.intro}</p>
             <div className="row" style={{ marginTop: 24 }}>
               {join.applicationsOpen ? <Link href="/join" className="btn primary">{viewer?.membership === "approved" ? "You are a member" : "Apply for membership"} <Arrow /></Link> : <span className="small muted admissions-note">Applications open after a session ends as third-year members move into fourth year, or when a Community position becomes vacant. Selection includes auditions.</span>}
               {!viewer && <Link href="/register" className="btn">Create account</Link>}

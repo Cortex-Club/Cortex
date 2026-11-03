@@ -30,6 +30,7 @@ export type EmailPrefs = typeof DEFAULT_EMAIL_PREFS;
 
 // Content shown until the society supplies official copy. All of it is editable from the admin dashboard.
 export const DEFAULT_ABOUT = {
+  heading: "About CORTEX",
   mission: "Placeholder — the society's official mission statement will be published here.",
   vision: "Placeholder — the society's official vision will be published here.",
   philosophy: "Placeholder — the society's guiding philosophy will be published here.",
@@ -43,8 +44,17 @@ export const DEFAULT_ABOUT = {
 };
 
 export const DEFAULT_HERO = {
+  kicker: "AI-Focused Society",
+  title: "Beyond the",
+  highlight: "Obvious.",
   intro: "A student community exploring artificial intelligence, machine learning and the ideas shaping tomorrow.",
+  ctaLabel: "Explore the society",
   tags: ["AI", "ML", "Data", "Systems", "Research"],
+};
+
+export const DEFAULT_DIVISION_SECTION = {
+  title: "Our divisions",
+  blurb: "Members collaborate across divisions. Teams are never limited to one division.",
 };
 
 export const DEFAULT_CONTACT = {
@@ -55,6 +65,8 @@ export const DEFAULT_CONTACT = {
 };
 
 export const DEFAULT_JOIN = {
+  heading: "Become a member",
+  intro: "Anyone can create an account and read, discuss and learn. Community members are selected through auditions and can publish, propose challenges and build teams.",
   applicationsOpen: false,
   benefits: [
     "Publish technical articles on CORTEX Insights",

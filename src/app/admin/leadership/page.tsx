@@ -25,10 +25,18 @@ export default async function Leadership() {
     { name: "sortOrder", label: "Sort order", type: "number" },
     { name: "visible", label: "Show on the website", type: "checkbox" },
   ];
+  const positionFields: FieldDef[] = [
+    { name: "group", label: "Position group", type: "select", required: true, options: [{ value: "leadership", label: "Society leadership" }, { value: "division_lead", label: "Division lead" }, { value: "member", label: "Team position" }] },
+    { name: "title", label: "Position title", required: true },
+    { name: "divisionId", label: "Division (for division leads)", type: "select", options: divisions.map((d) => ({ value: d.id, label: d.name })) },
+    { name: "sortOrder", label: "Display order", type: "number" },
+    { name: "visible", label: "Show on the website", type: "checkbox" },
+  ];
   return (
     <div className="stack">
       <h1 style={{ fontSize: "1.6rem" }}>Team page</h1>
-      <p className="muted small">Shown in the “Leadership &amp; team” section of the homepage. Add a person to fill a position; vacating keeps the position visible and revokes any linked officer or division-lead access.</p>
+      <p className="muted small">Manage the positions and people shown on the homepage. Create a vacant position before recruitment, add a person when it is filled, or vacate an existing position to keep the slot visible. Vacating revokes linked officer or division-lead access.</p>
+      <details className="panel"><summary>Create a vacant position</summary><div className="inner"><AutoForm columns url="/api/admin/positions" submitLabel="Create position" reset initial={{ group: "leadership", visible: true, sortOrder: rows.length }} fields={positionFields} successMessage="Vacant position created." /></div></details>
       <details className="panel"><summary>Add a person</summary><div className="inner"><AutoForm columns url="/api/admin/leadership" submitLabel="Add" reset initial={{ group: "leadership", visible: true, sortOrder: 0 }} fields={fields} successMessage="Added." /></div></details>
       {rows.map((r) => (
         <details key={r.id} className="panel">

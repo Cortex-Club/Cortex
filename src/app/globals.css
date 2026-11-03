@@ -688,10 +688,8 @@ details.panel > .inner { padding: 6px 16px 16px; border-top: 1px solid var(--lin
 @keyframes skeleton-sheen { to { background-position: -220% 0; } }
 @media (max-width: 700px) { .skeleton-grid, .skeleton-dashboard .skeleton-grid { grid-template-columns: 1fr; } .skeleton-card:nth-child(n+3) { display: none; } }
 
-[data-reveal] { transition: opacity .55s var(--ease), transform .55s var(--ease); }
+[data-reveal] { transition: opacity .64s var(--ease) var(--reveal-delay, 0ms), transform .64s var(--ease) var(--reveal-delay, 0ms); }
 html.scroll-reveals-ready [data-reveal]:not([data-revealed="true"]) { opacity: 0; transform: translateY(16px); }
-.division-card:nth-child(2) { transition-delay: .08s; }
-.division-card:nth-child(3) { transition-delay: .16s; }
 
 @media (max-width: 1180px) {
   .nav { gap: 5px; }
@@ -823,9 +821,15 @@ input[type="date"].input::-webkit-calendar-picker-indicator, input[type="datetim
   html[data-intro="1"] .robot-eye-glow { animation: introEyeCharge 1.2s ease-out 1.85s both, robot-eye-pulse 4.4s ease-in-out 3.05s infinite; }
   html[data-intro="1"] .robot-laser { opacity: 0; animation: introLaserStrike .8s ease-out 2s both, robot-laser-scan 5.4s ease-in-out 2.8s infinite; }
   html[data-intro="1"] .hero-copy { opacity: 0; animation: heroTextArrival .8s cubic-bezier(.2,.8,.2,1) 2.42s forwards; }
+  html[data-intro="1"] .hero-copy > .hero-kicker { opacity: 0; animation: homeIntroStagger .62s cubic-bezier(.2,.75,.25,1) 2.52s both; }
+  html[data-intro="1"] .hero-copy > .hero-title { opacity: 0; animation: homeIntroStagger .62s cubic-bezier(.2,.75,.25,1) 2.6s both; }
+  html[data-intro="1"] .hero-copy > .hero-lead { opacity: 0; animation: homeIntroStagger .62s cubic-bezier(.2,.75,.25,1) 2.68s both; }
+  html[data-intro="1"] .hero-copy > .hero-cta { opacity: 0; animation: homeIntroStagger .62s cubic-bezier(.2,.75,.25,1) 2.76s both; }
+  html[data-intro="1"] .hero-copy > .hero-pillars { opacity: 0; animation: homeIntroStagger .62s cubic-bezier(.2,.75,.25,1) 2.84s both; }
 }
 @keyframes heroRobotArrival { from { opacity: 0; transform: translateY(24px) scale(.97); filter: brightness(.6); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes heroTextArrival { from { opacity: 0; transform: translateY(22px); filter: blur(5px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes homeIntroStagger { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes introEyeCharge { 0% { opacity: 0; filter: blur(14px); } 60% { opacity: 1; filter: blur(10px); } 100% { opacity: .9; filter: blur(8px); } }
 @keyframes introLaserStrike { 0% { opacity: 0; scale: .15 1; } 18% { opacity: 1; scale: 1.14 1; } 42% { opacity: .95; scale: 1 1; } 60% { opacity: .2; scale: 1.04 1; } 72% { opacity: 1; scale: 1 1; } 100% { opacity: .9; scale: 1 1; box-shadow: 0 0 8px #fff, 0 0 28px #ff123f, 0 0 75px rgba(255, 0, 55, .98); } }
 @media (prefers-reduced-motion: reduce) { .nav-more-menu { transition: none; } }
@@ -903,4 +907,22 @@ input[type="date"].input::-webkit-calendar-picker-indicator, input[type="datetim
 @media (prefers-reduced-motion: reduce) {
   .card.hover:hover, .btn:hover, button.icon-btn:hover { transform: none; }
   .card.hover, .btn, button.icon-btn { transition: none !important; }
+}
+
+/* Headings rise gently above nearby content on pointer devices without changing layout flow. */
+main h1, main h2, main h3 {
+  position: relative;
+  z-index: 1;
+  transform-origin: left center;
+  transition: transform .24s var(--ease), text-shadow .24s var(--ease), color .24s var(--ease);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  main h1:hover, main h2:hover, main h3:hover {
+    z-index: 8;
+    transform: scale(1.05);
+    text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  main h1, main h2, main h3 { transition: none; }
 }
