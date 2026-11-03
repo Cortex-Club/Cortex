@@ -11,67 +11,17 @@ import {
   particleFragmentShader,
   ambientParticleVertexShader,
   ambientParticleFragmentShader,
-  atmosphereVertexShader,
-  atmosphereFragmentShader,
 } from "./shaders";
-
-/* ─── Scroll-driven scene light behind the robot ─── */
-
-export function HeroAtmosphere({ scrollProgress, isDark }: { scrollProgress: React.MutableRefObject<number>; isDark: boolean }) {
-  const meshRef = useRef<THREE.Mesh>(null);
-  const matRef = useRef<THREE.ShaderMaterial>(null);
-  const maskMap = useTexture("/assets/robot/robot-mask.png");
-  const uniforms = useMemo(() => ({
-    uMaskMap: { value: maskMap },
-    uTime: { value: 0 },
-    uProgress: { value: 0 },
-    uDark: { value: isDark ? 1 : 0 },
-  }), [maskMap]);
-
-  useMemo(() => {
-    maskMap.minFilter = THREE.LinearFilter;
-    maskMap.magFilter = THREE.LinearFilter;
-    maskMap.generateMipmaps = false;
-  }, [maskMap]);
-
-  useEffect(() => {
-    if (matRef.current) matRef.current.uniforms.uDark.value = isDark ? 1 : 0;
-  }, [isDark]);
-
-  useFrame((state) => {
-    const progress = scrollProgress.current;
-    if (matRef.current) {
-      matRef.current.uniforms.uTime.value = state.clock.getElapsedTime();
-      matRef.current.uniforms.uProgress.value = progress;
-    }
-    if (meshRef.current) meshRef.current.rotation.z = (progress - 0.5) * 0.035;
-  });
-
-  return (
-    <mesh ref={meshRef} position={[0, 0, -0.08]} renderOrder={-1}>
-      <planeGeometry args={[1.08, 1.08]} />
-      <shaderMaterial
-        ref={matRef}
-        vertexShader={atmosphereVertexShader}
-        fragmentShader={atmosphereFragmentShader}
-        uniforms={uniforms}
-        transparent
-        depthWrite={false}
-        side={THREE.DoubleSide}
-      />
-    </mesh>
-  );
-}
 
 /* ─── Depth-displaced Robot Mesh ─── */
 
 interface RobotMeshProps {
-  scrollProgress: React.MutableRefObject<number>;
+  mouse: React.MutableRefObject<{ x: number; y: number }>;
   dissolve: number;
   isDark: boolean;
 }
 
-export function RobotMesh({ scrollProgress, dissolve, isDark }: RobotMeshProps) {
+export function RobotMesh({ mouse, dissolve, isDark }: RobotMeshProps) {
   const meshRef = useRef<THREE.Mesh>(null);
   const matRef = useRef<THREE.ShaderMaterial>(null);
 
@@ -100,7 +50,9 @@ export function RobotMesh({ scrollProgress, dissolve, isDark }: RobotMeshProps) 
       uMaskMap: { value: maskMap },
       uDepthMap: { value: depthMap },
       uDepthScale: { value: 0.12 },
+      uMouse: { value: new THREE.Vector2(0, 0) },
       uTime: { value: 0 },
+      uFloatPhase: { value: 0 },
       uDissolve: { value: 0 },
       uRimColor: { value: new THREE.Vector3(1.0, 0.2, 0.05) },
       uRimIntensity: { value: 0.35 },
@@ -115,14 +67,23 @@ export function RobotMesh({ scrollProgress, dissolve, isDark }: RobotMeshProps) 
     }
   }, [colorMap]);
 
+  // Smooth mouse following
+  const smoothMouse = useRef({ x: 0, y: 0 });
+
   useFrame((state) => {
-    if (!matRef.current || !meshRef.current) return;
+    if (!matRef.current) return;
     const t = state.clock.getElapsedTime();
 
-    // Scroll alone turns the depth-displaced image and reverses naturally on upward scroll.
-    const targetTurn = (scrollProgress.current - 0.5) * 1.12;
-    meshRef.current.rotation.y += (targetTurn - meshRef.current.rotation.y) * 0.045;
+    // Smooth mouse interpolation
+    smoothMouse.current.x += (mouse.current.x - smoothMouse.current.x) * 0.05;
+    smoothMouse.current.y += (mouse.current.y - smoothMouse.current.y) * 0.05;
+
+    matRef.current.uniforms.uMouse.value.set(
+      smoothMouse.current.x,
+      smoothMouse.current.y
+    );
     matRef.current.uniforms.uTime.value = t;
+    matRef.current.uniforms.uFloatPhase.value = t * 0.6;
     matRef.current.uniforms.uDissolve.value = dissolve;
   });
 
@@ -150,12 +111,14 @@ export function RobotMesh({ scrollProgress, dissolve, isDark }: RobotMeshProps) 
 /* ─── Dissolve Particles ─── */
 
 interface DissolveParticlesProps {
+  mouse: React.MutableRefObject<{ x: number; y: number }>;
   dissolve: number;
 }
 
-export function DissolveParticles({ dissolve }: DissolveParticlesProps) {
+export function DissolveParticles({ mouse, dissolve }: DissolveParticlesProps) {
   const pointsRef = useRef<THREE.Points>(null);
   const matRef = useRef<THREE.ShaderMaterial>(null);
+  const smoothMouse = useRef({ x: 0, y: 0 });
 
   const PARTICLE_COUNT = 15000;
 
@@ -191,6 +154,7 @@ export function DissolveParticles({ dissolve }: DissolveParticlesProps) {
     () => ({
       uTime: { value: 0 },
       uDissolve: { value: 0 },
+      uMouse: { value: new THREE.Vector2(0, 0) },
       uPixelRatio: { value: 1 },
     }),
     []
@@ -208,8 +172,15 @@ export function DissolveParticles({ dissolve }: DissolveParticlesProps) {
     if (!matRef.current) return;
     const t = state.clock.getElapsedTime();
 
+    smoothMouse.current.x += (mouse.current.x - smoothMouse.current.x) * 0.05;
+    smoothMouse.current.y += (mouse.current.y - smoothMouse.current.y) * 0.05;
+
     matRef.current.uniforms.uTime.value = t;
     matRef.current.uniforms.uDissolve.value = dissolve;
+    matRef.current.uniforms.uMouse.value.set(
+      smoothMouse.current.x,
+      smoothMouse.current.y
+    );
   });
 
   if (dissolve < 0.001) return null;
@@ -246,10 +217,15 @@ export function DissolveParticles({ dissolve }: DissolveParticlesProps) {
 
 /* ─── Ambient Particles ─── */
 
-export function AmbientParticles() {
-  const matRef = useRef<THREE.ShaderMaterial>(null);
+interface AmbientParticlesProps {
+  mouse: React.MutableRefObject<{ x: number; y: number }>;
+}
 
-  const AMBIENT_COUNT = 96;
+export function AmbientParticles({ mouse }: AmbientParticlesProps) {
+  const matRef = useRef<THREE.ShaderMaterial>(null);
+  const smoothMouse = useRef({ x: 0, y: 0 });
+
+  const AMBIENT_COUNT = 200;
 
   const { positions, randoms, sizes, velocities } = useMemo(() => {
     const positions = new Float32Array(AMBIENT_COUNT * 3);
@@ -276,6 +252,7 @@ export function AmbientParticles() {
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
+      uMouse: { value: new THREE.Vector2(0, 0) },
       uPixelRatio: { value: 1 },
     }),
     []
@@ -291,7 +268,16 @@ export function AmbientParticles() {
 
   useFrame((state) => {
     if (!matRef.current) return;
-    matRef.current.uniforms.uTime.value = state.clock.getElapsedTime();
+    const t = state.clock.getElapsedTime();
+
+    smoothMouse.current.x += (mouse.current.x - smoothMouse.current.x) * 0.04;
+    smoothMouse.current.y += (mouse.current.y - smoothMouse.current.y) * 0.04;
+
+    matRef.current.uniforms.uTime.value = t;
+    matRef.current.uniforms.uMouse.value.set(
+      smoothMouse.current.x,
+      smoothMouse.current.y
+    );
   });
 
   return (

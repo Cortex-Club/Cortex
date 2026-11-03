@@ -772,7 +772,9 @@ html.scroll-reveals-ready [data-reveal]:not([data-revealed="true"]) { opacity: 0
 /* ── Scroll parallax ──────────────────────────────────────────────────────────
    ScrollParallax writes a vertical offset to --sp on any [data-parallax] element. It is applied
    with the standalone `translate` property, which composes with the transforms and animations
-   already in use (reveals, mouse parallax, skewed slashes). */
+   already in use (reveals, mouse parallax, skewed slashes). Layers that animate `translate`
+   themselves (.robot) are wrapped in .hero-layer instead. */
+.hero-layer { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 html.parallax-ready [data-parallax] { translate: 0 var(--sp, 0px); will-change: translate; }
 .section#about::before { inset: -80px 0 auto auto; height: calc(100% + 160px); translate: 0 var(--sp, 0px); }
 @media (prefers-reduced-motion: reduce) {
@@ -824,7 +826,7 @@ input[type="date"].input::-webkit-calendar-picker-indicator, input[type="datetim
 
 /* Intro reveal: robot arrives first, eyes charge, then the headline and copy follow. */
 @media (prefers-reduced-motion: no-preference) {
-  html[data-intro="1"] .hero-robot-stage { opacity: 0; animation: heroRobotArrival .9s cubic-bezier(.2,.8,.2,1) 1.55s forwards; }
+  html[data-intro="1"] .hero-layer { opacity: 0; animation: heroRobotArrival .9s cubic-bezier(.2,.8,.2,1) 1.55s forwards; }
   html[data-intro="1"] .robot-eye-glow { animation: introEyeCharge 1.2s ease-out 1.85s both, robot-eye-pulse 4.4s ease-in-out 3.05s infinite; }
   html[data-intro="1"] .robot-laser { opacity: 0; animation: introLaserStrike .8s ease-out 2s both, robot-laser-scan 5.4s ease-in-out 2.8s infinite; }
   html[data-intro="1"] .hero-copy { opacity: 0; animation: heroTextArrival .8s cubic-bezier(.2,.8,.2,1) 2.42s forwards; }
@@ -835,9 +837,6 @@ input[type="date"].input::-webkit-calendar-picker-indicator, input[type="datetim
 @keyframes introLaserStrike { 0% { opacity: 0; scale: .15 1; } 18% { opacity: 1; scale: 1.14 1; } 42% { opacity: .95; scale: 1 1; } 60% { opacity: .2; scale: 1.04 1; } 72% { opacity: 1; scale: 1 1; } 100% { opacity: .9; scale: 1 1; box-shadow: 0 0 8px #fff, 0 0 28px #ff123f, 0 0 75px rgba(255, 0, 55, .98); } }
 @media (prefers-reduced-motion: reduce) { .nav-more-menu { transition: none; } }
 
-/* Keep the depth-shaded robot in the homepage hero, behind its copy and calls to action. */
-.hero-robot-stage { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
-.hero-robot-stage .robot-3d { top: 3% !important; right: 1% !important; bottom: 0 !important; width: min(53%, 680px) !important; height: 96% !important; opacity: .9 !important; transform: translate3d(0, var(--hero-robot-shift, 0), 0); transition: transform .15s linear; }
 .section .container, .hero .container, .site-footer > .container { position: relative; z-index: 2; }
 .section { border-top: 1px solid var(--line); }
 .section.alt { border-block: 1px solid var(--line-strong); }
@@ -869,7 +868,6 @@ input[type="date"].input::-webkit-calendar-picker-indicator, input[type="datetim
   .about-grid .stat { flex: 1; min-width: 0; }
   .section#about, .section#divisions { padding-block: 50px; }
   .event-grid .event-card, .grid.c3 > .card { min-width: 0; }
-  .hero-robot-stage .robot-3d { width: 88vw !important; height: 54svh !important; right: -20% !important; top: 0 !important; opacity: .66 !important; }
   .admissions-note { min-height: 42px; padding: 7px 10px; font-size: .8rem; }
 }
 @media (max-width: 380px) {

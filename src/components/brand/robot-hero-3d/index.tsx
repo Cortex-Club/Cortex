@@ -4,21 +4,21 @@ import {
   useRef,
   useState,
   useEffect,
+  useCallback,
   Suspense,
   type CSSProperties,
-  type MutableRefObject,
 } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Preload } from "@react-three/drei";
-import { HeroAtmosphere, RobotMesh, DissolveParticles, AmbientParticles } from "./scene-objects";
+import { RobotMesh, DissolveParticles, AmbientParticles } from "./scene-objects";
 
 /**
- * RobotHero3D – depth-aware robot artwork composed with a procedural,
- * scroll-driven atmosphere. The scene has no pointer-driven motion.
+ * RobotHero3D – Depth-aware 2.5D robot with interactive parallax,
+ * ambient particles and scroll-triggered dissolve/reconstruction.
  */
-export function RobotHero3D({ className = "", scrollProgress }: { className?: string; scrollProgress?: MutableRefObject<number> }) {
+export function RobotHero3D({ className = "" }: { className?: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const idleProgress = useRef(0);
+  const mouse = useRef({ x: 0, y: 0 });
   const [dissolve, setDissolve] = useState(0);
   const [isDark, setIsDark] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -59,9 +59,35 @@ export function RobotHero3D({ className = "", scrollProgress }: { className?: st
     return () => io.disconnect();
   }, []);
 
+  // Mouse tracking within the hero section
+  useEffect(() => {
+    if (reducedMotion) return;
+    const hero = containerRef.current?.closest<HTMLElement>(".hero");
+    if (!hero) return;
+
+    const onMove = (e: PointerEvent) => {
+      const rect = hero.getBoundingClientRect();
+      mouse.current.x =
+        ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.current.y =
+        -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+    };
+    const onLeave = () => {
+      mouse.current.x = 0;
+      mouse.current.y = 0;
+    };
+
+    hero.addEventListener("pointermove", onMove, { passive: true });
+    hero.addEventListener("pointerleave", onLeave, { passive: true });
+    return () => {
+      hero.removeEventListener("pointermove", onMove);
+      hero.removeEventListener("pointerleave", onLeave);
+    };
+  }, [reducedMotion]);
+
   // Scroll-triggered dissolve effect
   useEffect(() => {
-    if (reducedMotion || scrollProgress) return;
+    if (reducedMotion) return;
 
     const onScroll = () => {
       const hero = containerRef.current?.closest<HTMLElement>(".hero");
@@ -84,7 +110,7 @@ export function RobotHero3D({ className = "", scrollProgress }: { className?: st
 
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, [reducedMotion, scrollProgress]);
+  }, [reducedMotion]);
 
   // Reduced motion: just show the static fallback
   if (reducedMotion) {
@@ -118,7 +144,7 @@ export function RobotHero3D({ className = "", scrollProgress }: { className?: st
         <Canvas
           style={canvasStyle}
           camera={{ position: [0, 0, 1], fov: 50 }}
-          dpr={[1, Math.min(window.devicePixelRatio, window.innerWidth < 700 ? 1.25 : 1.75)]}
+          dpr={[1, Math.min(window.devicePixelRatio, 2)]}
           gl={{
             alpha: true,
             antialias: true,
@@ -127,10 +153,9 @@ export function RobotHero3D({ className = "", scrollProgress }: { className?: st
           frameloop="always"
         >
           <Suspense fallback={null}>
-            <HeroAtmosphere scrollProgress={scrollProgress ?? idleProgress} isDark={isDark} />
-            <RobotMesh scrollProgress={scrollProgress ?? idleProgress} dissolve={dissolve} isDark={isDark} />
-            <AmbientParticles />
-            {!scrollProgress && <DissolveParticles dissolve={dissolve} />}
+            <RobotMesh mouse={mouse} dissolve={dissolve} isDark={isDark} />
+            <AmbientParticles mouse={mouse} />
+            <DissolveParticles mouse={mouse} dissolve={dissolve} />
             <Preload all />
           </Suspense>
         </Canvas>
