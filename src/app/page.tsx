@@ -48,52 +48,54 @@ export default async function Home() {
 
   return (
     <>
-      {/* ───────── Hero ───────── */}
-      <section className="hero" id="top" aria-labelledby="hero-title">
-        <div className="hero-bg" data-parallax="0.25" />
-        <div className="hero-slash" data-parallax="0.3" />
-        <div className="hero-slash thin" data-parallax="0.42" />
-        <div className="hero-layer" data-parallax="0.52"><Robot /></div>
-        <div className="hero-tags" aria-hidden="true" data-parallax="0.2">{hero.tags.map((t) => <span key={t}>{t}</span>)}</div>
-        <div className="container">
-          <div className="hero-copy" data-parallax="-0.07">
-            <span className="eyebrow hero-kicker">AI-Focused Society</span>
-            <h1 id="hero-title" className="hero-title">
-              Beyond the<span className="red">Obvious.</span>
-            </h1>
-            <p className="hero-lead">{hero.intro}</p>
-            <div className="hero-cta">
-              <Link href="/#about" className="btn primary">Explore the society <Arrow /></Link>
+      <div className="home-intro">
+        <div className="home-intro-art" data-parallax="0.08" aria-hidden="true"><Robot /></div>
+        {/* ───────── Hero ───────── */}
+        <section className="hero" id="top" aria-labelledby="hero-title">
+          <div className="hero-bg" data-parallax="0.25" />
+          <div className="hero-slash" data-parallax="0.3" />
+          <div className="hero-slash thin" data-parallax="0.42" />
+          <div className="hero-tags" aria-hidden="true" data-parallax="0.2">{hero.tags.map((t) => <span key={t}>{t}</span>)}</div>
+          <div className="container">
+            <div className="hero-copy" data-parallax="-0.07">
+              <span className="eyebrow hero-kicker">AI-Focused Society</span>
+              <h1 id="hero-title" className="hero-title">
+                Beyond the<span className="red">Obvious.</span>
+              </h1>
+              <p className="hero-lead">{hero.intro}</p>
+              <div className="hero-cta">
+                <Link href="/#about" className="btn primary">Explore the society <Arrow /></Link>
+              </div>
+              <div className="hero-pillars" aria-hidden="true"><span>Think</span>/<b>Explore</b>/<span>Build</span></div>
             </div>
-            <div className="hero-pillars" aria-hidden="true"><span>Think</span>/<b>Explore</b>/<span>Build</span></div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ───────── About ───────── */}
-      <section className="section" id="about" aria-labelledby="about-h" data-parallax-var="0.14">
-        <div className="container about-grid" data-reveal>
-          <div>
-            <span className="eyebrow">The society</span>
-            <h2 id="about-h">About CORTEX</h2>
-            <p className="muted" style={{ fontSize: "1.05rem" }}>{about.purpose}</p>
-            <ul className="stack" style={{ padding: 0, listStyle: "none", marginTop: 28 }}>
-              {about.activities.map((a) => (
-                <li key={a} className="row" style={{ gap: 12 }}><span style={{ width: 18, height: 2, background: "var(--accent)", flex: "none" }} />{a}</li>
+        {/* ───────── About ───────── */}
+        <section className="section" id="about" aria-labelledby="about-h" data-parallax-var="0.14">
+          <div className="container about-grid" data-reveal>
+            <div>
+              <span className="eyebrow">The society</span>
+              <h2 id="about-h">About CORTEX</h2>
+              <p className="muted" style={{ fontSize: "1.05rem" }}>{about.purpose}</p>
+              <ul className="stack" style={{ padding: 0, listStyle: "none", marginTop: 28 }}>
+                {about.activities.map((a) => (
+                  <li key={a} className="row" style={{ gap: 12 }}><span style={{ width: 18, height: 2, background: "var(--accent)", flex: "none" }} />{a}</li>
+                ))}
+              </ul>
+              <div className="row" style={{ marginTop: 28 }}>
+                <div className="stat"><b>{memberCount}</b><span>Community members</span></div>
+                <div className="stat"><b>{divisions.length}</b><span>Divisions</span></div>
+              </div>
+            </div>
+            <div>
+              {[["Mission", about.mission], ["Vision", about.vision], ["Philosophy", about.philosophy]].map(([k, v]) => (
+                <div className="principle" key={k}><h3>{k}</h3><p>{v}</p></div>
               ))}
-            </ul>
-            <div className="row" style={{ marginTop: 28 }}>
-              <div className="stat"><b>{memberCount}</b><span>Community members</span></div>
-              <div className="stat"><b>{divisions.length}</b><span>Divisions</span></div>
             </div>
           </div>
-          <div>
-            {[["Mission", about.mission], ["Vision", about.vision], ["Philosophy", about.philosophy]].map(([k, v]) => (
-              <div className="principle" key={k}><h3>{k}</h3><p>{v}</p></div>
-            ))}
-          </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
       {/* ───────── Divisions ───────── */}
       <section className="section alt" id="divisions" aria-labelledby="div-h">

@@ -767,9 +767,7 @@ html.scroll-reveals-ready [data-reveal]:not([data-revealed="true"]) { opacity: 0
 /* ── Scroll parallax ──────────────────────────────────────────────────────────
    ScrollParallax writes a vertical offset to --sp on any [data-parallax] element. It is applied
    with the standalone `translate` property, which composes with the transforms and animations
-   already in use (reveals, mouse parallax, skewed slashes). Layers that animate `translate`
-   themselves (.robot) are wrapped in .hero-layer instead. */
-.hero-layer { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+   already in use (reveals and skewed slashes). The landing robot is one shared page-level layer. */
 html.parallax-ready [data-parallax] { translate: 0 var(--sp, 0px); will-change: translate; }
 .section#about::before { inset: -80px 0 auto auto; height: calc(100% + 160px); translate: 0 var(--sp, 0px); }
 @media (prefers-reduced-motion: reduce) {
@@ -821,7 +819,7 @@ input[type="date"].input::-webkit-calendar-picker-indicator, input[type="datetim
 
 /* Intro reveal: robot arrives first, eyes charge, then the headline and copy follow. */
 @media (prefers-reduced-motion: no-preference) {
-  html[data-intro="1"] .hero-layer { opacity: 0; animation: heroRobotArrival .9s cubic-bezier(.2,.8,.2,1) 1.55s forwards; }
+  html[data-intro="1"] .home-intro-art { opacity: 0; animation: heroRobotArrival .9s cubic-bezier(.2,.8,.2,1) 1.55s forwards; }
   html[data-intro="1"] .robot-eye-glow { animation: introEyeCharge 1.2s ease-out 1.85s both, robot-eye-pulse 4.4s ease-in-out 3.05s infinite; }
   html[data-intro="1"] .robot-laser { opacity: 0; animation: introLaserStrike .8s ease-out 2s both, robot-laser-scan 5.4s ease-in-out 2.8s infinite; }
   html[data-intro="1"] .hero-copy { opacity: 0; animation: heroTextArrival .8s cubic-bezier(.2,.8,.2,1) 2.42s forwards; }
@@ -831,6 +829,39 @@ input[type="date"].input::-webkit-calendar-picker-indicator, input[type="datetim
 @keyframes introEyeCharge { 0% { opacity: 0; filter: blur(14px); } 60% { opacity: 1; filter: blur(10px); } 100% { opacity: .9; filter: blur(8px); } }
 @keyframes introLaserStrike { 0% { opacity: 0; scale: .15 1; } 18% { opacity: 1; scale: 1.14 1; } 42% { opacity: .95; scale: 1 1; } 60% { opacity: .2; scale: 1.04 1; } 72% { opacity: 1; scale: 1 1; } 100% { opacity: .9; scale: 1 1; box-shadow: 0 0 8px #fff, 0 0 28px #ff123f, 0 0 75px rgba(255, 0, 55, .98); } }
 @media (prefers-reduced-motion: reduce) { .nav-more-menu { transition: none; } }
+
+/* Keep the visual field and its robot artwork continuous across the hero/about seam. */
+.home-intro { position: relative; isolation: isolate; overflow: hidden; background: var(--bg); }
+.home-intro > .hero,
+.home-intro > #about { position: relative; z-index: 1; background: transparent !important; }
+.home-intro > .hero { overflow: visible; }
+.home-intro > #about { overflow: visible; }
+.home-intro-art {
+  position: absolute; z-index: 0; top: 0; right: 0;
+  width: min(72vw, 1300px); height: min(calc(100svh + 360px), 1240px);
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 27%, #000 88%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 7%, #000 65%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 27%, #000 88%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 7%, #000 65%, transparent 100%);
+  mask-composite: intersect;
+}
+.home-intro-art .robot {
+  inset: 0; top: 0; right: auto; bottom: auto; position: absolute;
+  width: 100%; height: 100%; opacity: var(--robot-opacity); filter: none; animation: none;
+  -webkit-mask-image: none; mask-image: none;
+}
+.home-intro-art .robot .robot-art { object-fit: cover; object-position: center; transform: none; transition: none; }
+.nav-utility { gap: 18px; }
+@media (max-width: 1180px) { .nav-utility { gap: 14px; } }
+@media (max-width: 860px) {
+  .home-intro-art { right: -44vw; width: min(148vw, 760px); height: min(calc(100svh + 220px), 980px); }
+  .home-intro-art .robot { opacity: calc(var(--robot-opacity) * .9); }
+  .home-intro-art {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 24%, #000 100%), linear-gradient(180deg, #000 0%, #000 72%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 24%, #000 100%), linear-gradient(180deg, #000 0%, #000 72%, transparent 100%);
+  }
+}
+@media (max-width: 520px) { .nav-utility { gap: 12px; } }
 
 .section .container, .hero .container, .site-footer > .container { position: relative; z-index: 2; }
 .section { border-top: 0; }
