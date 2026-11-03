@@ -64,15 +64,12 @@ export function HeaderNav({ children, mobileTheme }: { children: ReactNode; mobi
     const body = document.body;
     const root = document.documentElement;
     const previous = {
-      overflow: body.style.overflow,
       overscrollBehavior: body.style.overscrollBehavior,
       rootOverflow: root.style.overflow,
     };
     root.style.overflow = "hidden";
-    body.style.overflow = "hidden";
     body.style.overscrollBehavior = "none";
     return () => {
-      body.style.overflow = previous.overflow;
       body.style.overscrollBehavior = previous.overscrollBehavior;
       root.style.overflow = previous.rootOverflow;
     };
