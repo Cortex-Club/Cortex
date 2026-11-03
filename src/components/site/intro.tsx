@@ -13,7 +13,6 @@ export function Intro() {
   useEffect(() => {
     const root = document.documentElement;
     if (root.dataset.intro !== "1") return;
-    try { sessionStorage.setItem("cortex-intro", "1"); } catch {}
     const end = () => {
       root.removeAttribute("data-intro");
       window.removeEventListener("keydown", onKey);

@@ -11,6 +11,7 @@ import { SiteFooter } from "@/components/site/footer";
 import { Intro } from "@/components/site/intro";
 import { ScrollReveal } from "@/components/site/scroll-reveal";
 import { ScrollParallax } from "@/components/site/scroll-parallax";
+import { CopyGuard } from "@/components/site/copy-guard";
 import { getAnnouncements } from "@/server/site";
 import { SITE } from "@/lib/constants";
 
@@ -22,24 +23,22 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f5f5f5" }, { media: "(prefers-color-scheme: dark)", color: "#090909" }] };
 
-// Runs before first paint: resolves the theme and decides whether the entry animation plays.
-// Intro policy (NEXT_PUBLIC_INTRO): "session" (default, once per browser session), "always", or "off".
-const bootstrap = (policy: string) => `(function(){try{var d=document.documentElement,t=null;try{t=localStorage.getItem('cortex-theme')}catch(e){}
+// Runs before first paint: resolves the theme and plays the logo intro on every full page load.
+const bootstrap = () => `(function(){try{var d=document.documentElement,t=null;try{t=localStorage.getItem('cortex-theme')}catch(e){}
 if(t!=='light'&&t!=='dark'){t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}d.setAttribute('data-theme',t);
-var p='${policy}',rm=matchMedia('(prefers-reduced-motion: reduce)').matches,seen=false;try{seen=!!sessionStorage.getItem('cortex-intro')}catch(e){}
-var skip=/^\\/(admin|verify-email|reset-password)/.test(location.pathname);
-if(p!=='off'&&!rm&&!skip&&(p==='always'||!seen)){d.setAttribute('data-intro','1')}}catch(e){}})();`;
+var rm=matchMedia('(prefers-reduced-motion: reduce)').matches,skip=/^\\/(admin|verify-email|reset-password)/.test(location.pathname);
+if(!rm&&!skip){d.setAttribute('data-intro','1')}}catch(e){}})();`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [latest] = await getAnnouncements(1).catch(() => []);
-  const policy = ["always", "off"].includes(process.env.NEXT_PUBLIC_INTRO ?? "") ? process.env.NEXT_PUBLIC_INTRO! : "session";
   return (
     <html lang="en" data-theme="dark" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: bootstrap(policy) }} />
+        <script dangerouslySetInnerHTML={{ __html: bootstrap() }} />
       </head>
       <body>
         <Intro />
+        <CopyGuard />
         <a className="skip-link" href="#main">Skip to content</a>
         {latest && latest.pinned && (
           <div className="announce" role="note">

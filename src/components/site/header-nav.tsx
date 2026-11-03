@@ -26,7 +26,36 @@ export function HeaderNav({ children }: { children: ReactNode }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("top");
-  useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    setOpen(false);
+    document.querySelectorAll<HTMLDetailsElement>(".site-header details[open]").forEach((menu) => { menu.open = false; });
+  }, [path]);
+  useEffect(() => {
+    const closeMenus = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const clickedMenu = target.closest(".site-header details");
+      if (!target.closest(".site-header")) setOpen(false);
+      if (clickedMenu && target.closest("summary")) {
+        document.querySelectorAll<HTMLDetailsElement>(".site-header details[open]").forEach((menu) => { if (menu !== clickedMenu) menu.open = false; });
+        return;
+      }
+      if (target.closest(".site-header a, .site-header button") || !clickedMenu) {
+        document.querySelectorAll<HTMLDetailsElement>(".site-header details[open]").forEach((menu) => { menu.open = false; });
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      document.querySelectorAll<HTMLDetailsElement>(".site-header details[open]").forEach((menu) => { menu.open = false; });
+    };
+    document.addEventListener("click", closeMenus);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("click", closeMenus);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, []);
   useEffect(() => {
     if (path !== "/") {
       setActiveSection("");
@@ -42,15 +71,6 @@ export function HeaderNav({ children }: { children: ReactNode }) {
     nodes.forEach((node) => observer.observe(node));
     return () => observer.disconnect();
   }, [path]);
-  useEffect(() => {
-    if (!open) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [open]);
-
   return (
     <>
       <nav className={`nav ${open ? "open" : ""}`} id="primary-nav" aria-label="Primary">

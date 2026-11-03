@@ -6,16 +6,17 @@ import { Avatar } from "../ui/misc";
 import { ThemeToggle } from "./theme-toggle";
 import { HeaderNav } from "./header-nav";
 import { LogoutButton } from "./logout-button";
+import { HomeBrandLink } from "./home-brand-link";
 
 export async function SiteHeader() {
   const v = await getViewer();
   return (
     <header className="site-header">
       <div className="container">
-        <Link href="/" className="brand" aria-label="CORTEX — AI-Focused Society, home">
+        <HomeBrandLink>
           <Wordmark accent label={false} />
           <span className="sub">AI-Focused Society</span>
-        </Link>
+        </HomeBrandLink>
         <HeaderNav>
           <ThemeToggle />
           {v ? (

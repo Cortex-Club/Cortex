@@ -49,16 +49,16 @@ export default async function Home() {
 
   return (
     <>
+      <SectionRail />
       {/* ───────── Hero ───────── */}
       <section className="hero" id="top" aria-labelledby="hero-title">
-        <div className="hero-bg" data-parallax="0.25" data-parallax-origin="top" />
-        <div className="hero-slash" data-parallax="0.3" data-parallax-origin="top" />
-        <div className="hero-slash thin" data-parallax="0.42" data-parallax-origin="top" />
-        <div className="hero-layer" data-parallax="0.14" data-parallax-origin="top"><Robot /></div>
-        <div className="hero-tags" aria-hidden="true" data-parallax="0.2" data-parallax-origin="top">{hero.tags.map((t) => <span key={t}>{t}</span>)}</div>
-        <SectionRail />
+        <div className="hero-bg" data-parallax="0.25" />
+        <div className="hero-slash" data-parallax="0.3" />
+        <div className="hero-slash thin" data-parallax="0.42" />
+        <div className="hero-layer" data-parallax="0.14"><Robot /></div>
+        <div className="hero-tags" aria-hidden="true" data-parallax="0.2">{hero.tags.map((t) => <span key={t}>{t}</span>)}</div>
         <div className="container">
-          <div className="hero-copy" data-parallax="-0.07" data-parallax-origin="top">
+          <div className="hero-copy" data-parallax="-0.07">
             <span className="eyebrow hero-kicker">AI-Focused Society</span>
             <h1 id="hero-title" className="hero-title">
               Beyond the<span className="red">Obvious.</span>

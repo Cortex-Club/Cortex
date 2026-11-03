@@ -4,19 +4,18 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
 /** Largest offset (px) any layer may travel, so no layer can drift out of its section. */
-const MAX_SHIFT = 240;
+const MAX_SHIFT = 420;
 
-type Layer = { el: HTMLElement; anchor: Element; speed: number; fromTop: boolean; visible: boolean };
+type Layer = { el: HTMLElement; anchor: Element; speed: number; visible: boolean };
 
 /**
  * Scroll-driven parallax. Opt in from markup:
  *
  *   data-parallax="0.25"        translate this element vertically by (offset * speed)
  *   data-parallax-var="0.14"    only write --sp on this element (for pseudo-elements to use)
- *   data-parallax-origin="top"  measure from page scroll (hero layers) instead of from the
- *                               distance between the section and the viewport centre
- *
  * Positive speeds lag behind the page (background feel), negative speeds move ahead of it.
+ * Every layer follows its section's viewport position, so scrolling upward reverses
+ * downward motion with the same strength.
  * The offset is written to `--sp` and applied with the standalone CSS `translate` property
  * (see globals.css), so it composes with existing `transform`s and animations.
  * Does nothing when the visitor prefers reduced motion.
@@ -37,7 +36,6 @@ export function ScrollParallax() {
       layers.push({
         el,
         speed,
-        fromTop: el.dataset.parallaxOrigin === "top",
         anchor: el.hasAttribute("data-parallax-var") ? el : (el.closest("section") ?? el.parentElement ?? el),
         visible: false,
       });
@@ -50,17 +48,11 @@ export function ScrollParallax() {
     const update = () => {
       raf = 0;
       const vh = window.innerHeight;
-      const y = window.scrollY;
-      const damp = window.innerWidth < 700 ? 0.5 : 1;
+      const damp = window.innerWidth < 700 ? 0.72 : 1;
       for (const layer of layers) {
         if (!layer.visible) continue;
-        let shift: number;
-        if (layer.fromTop) {
-          shift = Math.max(0, y) * layer.speed;
-        } else {
-          const r = layer.anchor.getBoundingClientRect();
-          shift = (vh / 2 - (r.top + r.height / 2)) * layer.speed;
-        }
+        const r = layer.anchor.getBoundingClientRect();
+        let shift = (vh / 2 - (r.top + r.height / 2)) * layer.speed;
         shift = Math.max(-MAX_SHIFT, Math.min(MAX_SHIFT, shift * damp));
         layer.el.style.setProperty("--sp", `${shift.toFixed(1)}px`);
       }
