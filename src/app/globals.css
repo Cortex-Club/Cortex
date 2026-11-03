@@ -996,3 +996,46 @@ main h1, main h2, main h3 {
 @media (prefers-reduced-motion: reduce) {
   main h1, main h2, main h3 { transition: none; }
 }
+
+/* Soft, iOS-inspired glass surfaces and round controls. */
+:root { --radius: 16px; --glass-bg: color-mix(in srgb, var(--surface) 58%, transparent); --glass-border: color-mix(in srgb, var(--fg) 11%, transparent); }
+:root[data-theme="dark"] { --glass-bg: color-mix(in srgb, var(--surface) 72%, transparent); --glass-border: color-mix(in srgb, white 12%, transparent); }
+.site-header { background: color-mix(in srgb, var(--bg) 64%, transparent); backdrop-filter: blur(24px) saturate(1.5); -webkit-backdrop-filter: blur(24px) saturate(1.5); border-bottom: 1px solid var(--glass-border); }
+html.is-scrolled .site-header { background: color-mix(in srgb, var(--bg) 76%, transparent); box-shadow: 0 10px 34px -28px var(--fg); }
+.nav { gap: 5px; padding: 4px; border: 1px solid var(--glass-border); border-radius: 999px; background: var(--glass-bg); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); }
+.nav a { border-radius: 999px; padding-inline: 13px; transition: color .2s ease, background-color .2s ease; }
+.nav a::after { display: none; }
+.nav a:hover, .nav a[aria-current] { background: color-mix(in srgb, var(--fg) 7%, transparent); color: var(--fg); }
+.header-actions { gap: 12px; }
+.icon-btn, .team-gallery-arrow, .team-profile-close { border-radius: 50%; border-color: var(--glass-border); background: var(--glass-bg); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); }
+.theme-btn { min-height: 40px; border-radius: 999px; padding-inline: 15px; }
+.user-menu .pop, .nav-more-menu { border-radius: 18px; background: var(--glass-bg); border-color: var(--glass-border); backdrop-filter: blur(24px) saturate(1.5); -webkit-backdrop-filter: blur(24px) saturate(1.5); box-shadow: 0 18px 52px -36px var(--fg); }
+.btn { border-radius: 999px; border-color: var(--glass-border); background: var(--glass-bg); backdrop-filter: blur(14px) saturate(1.35); -webkit-backdrop-filter: blur(14px) saturate(1.35); box-shadow: 0 6px 20px -17px var(--fg); }
+.btn.primary { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 88%, white 12%), var(--accent)); border-color: color-mix(in srgb, var(--accent) 72%, transparent); box-shadow: 0 8px 24px -15px color-mix(in srgb, var(--accent) 58%, transparent); }
+.btn.primary:hover { background: linear-gradient(135deg, var(--accent-2), var(--accent)); border-color: var(--accent); }
+.btn.danger { background: color-mix(in srgb, var(--accent) 8%, var(--glass-bg)); }
+.input, select.input, textarea.input { border-radius: 13px; background: var(--glass-bg); backdrop-filter: blur(14px) saturate(1.25); -webkit-backdrop-filter: blur(14px) saturate(1.25); }
+.section.alt .input { background: var(--glass-bg); }
+.input:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 13%, transparent); }
+.filters { gap: 12px; padding: clamp(14px, 2.3vw, 22px); border: 1px solid var(--glass-border); border-radius: 24px; background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 68%, transparent), color-mix(in srgb, var(--surface) 48%, transparent)); backdrop-filter: blur(24px) saturate(1.45); -webkit-backdrop-filter: blur(24px) saturate(1.45); box-shadow: 0 16px 48px -38px var(--fg); }
+.card, .section.alt .card, .panel, .table-wrap, .alert { border-radius: 20px; border-color: var(--glass-border); background: color-mix(in srgb, var(--surface) 62%, transparent); backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); }
+.team-gallery-card { border-radius: 22px; background: color-mix(in srgb, var(--surface) 76%, transparent); backdrop-filter: blur(12px) saturate(1.2); -webkit-backdrop-filter: blur(12px) saturate(1.2); }
+.team-profile-dialog { border-radius: 24px; background: color-mix(in srgb, var(--bg) 76%, transparent); backdrop-filter: blur(28px) saturate(1.55); -webkit-backdrop-filter: blur(28px) saturate(1.55); }
+.interest-option { border-radius: 999px; background: var(--glass-bg); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.pagination a, .pagination span { border-radius: 999px; background: var(--glass-bg); }
+.pagination .cur { border-radius: 999px; }
+.empty { border-radius: 20px; background: color-mix(in srgb, var(--surface) 42%, transparent); }
+.nav-more > summary { border-radius: 999px; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .site-header, .nav, .user-menu .pop, .nav-more-menu, .btn, .input, select.input, textarea.input, .filters, .card, .section.alt .card, .panel, .table-wrap, .alert, .team-gallery-card, .team-profile-dialog, .interest-option { background-color: var(--surface); }
+}
+@media (max-width: 1080px) {
+  .nav { border: 0; border-radius: 0 0 22px 22px; background: color-mix(in srgb, var(--bg) 76%, transparent); backdrop-filter: blur(24px) saturate(1.5); -webkit-backdrop-filter: blur(24px) saturate(1.5); }
+  .nav-primary > a { border-radius: 14px; }
+}
+@media (max-width: 640px) {
+  .filters { display: grid; grid-template-columns: 1fr; gap: 13px; padding: 14px; border-radius: 20px; }
+  .filters .field, .filters .field.grow { min-width: 0; }
+  .filters > .btn { width: 100%; }
+  .btn { min-height: 46px; }
+}

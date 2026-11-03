@@ -52,12 +52,12 @@ export default async function Home() {
   }) : [];
   const publicProfiles = new Map(profileRows.map((profile) => [profile.slug, serializeProfile(profile, null)]));
   const teamMembers: TeamShowcaseMember[] = leadership
-    .filter((person) => person.name.trim() && person.name.toLowerCase() !== "to be announced")
+    .filter((person) => (person.profileSlug ? publicProfiles.has(person.profileSlug) : person.name.trim() && person.name.toLowerCase() !== "to be announced"))
     .map((person) => {
       const profile = person.profileSlug ? publicProfiles.get(person.profileSlug) : undefined;
       return {
         id: person.id,
-        name: person.name,
+        name: profile?.name ?? person.name,
         title: person.title,
         bio: profile?.bio ?? person.bio,
         photoUrl: profile?.avatarUrl ?? person.photoUrl,

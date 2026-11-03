@@ -484,7 +484,7 @@ async function blastAnnouncement(id: string, title: string, bodyText: string) {
 
 const leadershipSchema = z.object({
   group: z.enum(["leadership", "division_lead", "member"]),
-  name: z.string().trim().min(2).max(80),
+  name: z.string().trim().max(80).optional(),
   title: z.string().trim().min(2).max(80),
   bio: z.string().trim().max(400).nullable().optional(),
   photoUrl: z.string().trim().max(300).nullable().optional(),
@@ -496,6 +496,19 @@ const leadershipSchema = z.object({
   sortOrder: z.number().int().default(0),
   visible: z.boolean().default(true),
 });
+async function prepareLeadershipEntry(d: z.infer<typeof leadershipSchema>) {
+  let name = d.name?.trim() ?? "";
+  if (d.profileSlug) {
+    const profile = await db.profile.findFirst({
+      where: { slug: d.profileSlug, isPublic: true, user: { accountStatus: "active", emailVerifiedAt: { not: null } } },
+      select: { displayName: true },
+    });
+    if (!profile) throw new HttpError(422, "Choose an active public profile.", { profileSlug: "Only active, public profiles can be assigned to a homepage position." });
+    name = profile.displayName;
+  }
+  if (name.length < 2) throw new HttpError(422, "Choose a profile or enter a display name.", { name: "Link a public account or enter a name." });
+  return { ...d, name, profileSlug: d.profileSlug || null };
+}
 const positionSchema = z.object({
   group: z.enum(["leadership", "division_lead", "member"]),
   title: z.string().trim().min(2).max(80),
@@ -518,14 +531,14 @@ admin.post("/positions", async (c) => {
 admin.post("/leadership", async (c) => {
   const v = need(c, "site.manage");
   const d = await body(c, leadershipSchema);
-  const e = await db.leadershipEntry.create({ data: d });
+  const e = await db.leadershipEntry.create({ data: await prepareLeadershipEntry(d) });
   await audit(v.id, "leadership.change", { type: "leadership", id: e.id }, { op: "create", name: e.name });
   return ok(c, { id: e.id });
 });
 admin.put("/leadership/:id", async (c) => {
   const v = need(c, "site.manage");
   const d = await body(c, leadershipSchema);
-  const e = await db.leadershipEntry.update({ where: { id: c.req.param("id") }, data: d }).catch(() => null);
+  const e = await db.leadershipEntry.update({ where: { id: c.req.param("id") }, data: await prepareLeadershipEntry(d) }).catch(() => null);
   if (!e) throw new HttpError(404, "Entry not found.");
   await audit(v.id, "leadership.change", { type: "leadership", id: e.id }, { op: "update", name: e.name });
   return ok(c);

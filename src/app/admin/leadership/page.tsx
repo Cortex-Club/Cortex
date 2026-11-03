@@ -10,18 +10,23 @@ export const metadata: Metadata = { title: "Team page" };
 export default async function Leadership() {
   const v = await getViewer();
   if (!v?.perms.has("site.manage")) notFound();
-  const [rows, divisions] = await Promise.all([db.leadershipEntry.findMany({ orderBy: [{ group: "asc" }, { sortOrder: "asc" }] }), db.division.findMany({ orderBy: { sortOrder: "asc" } })]);
+  const [rows, divisions, profiles] = await Promise.all([
+    db.leadershipEntry.findMany({ orderBy: [{ group: "asc" }, { sortOrder: "asc" }] }),
+    db.division.findMany({ orderBy: { sortOrder: "asc" } }),
+    db.profile.findMany({ where: { isPublic: true, user: { accountStatus: "active", emailVerifiedAt: { not: null } } }, select: { slug: true, displayName: true, branch: true, academicYear: true }, orderBy: { displayName: "asc" } }),
+  ]);
+  const profileOptions = profiles.map((p) => ({ value: p.slug, label: `${p.displayName}${p.branch || p.academicYear ? ` · ${[p.branch, p.academicYear].filter(Boolean).join(" · ")}` : ""}` }));
   const fields: FieldDef[] = [
     { name: "group", label: "Group", type: "select", required: true, options: [{ value: "leadership", label: "Society leadership" }, { value: "division_lead", label: "Division lead" }, { value: "member", label: "Team member" }] },
-    { name: "name", label: "Name", required: true },
     { name: "title", label: "Role / title", required: true },
+    { name: "profileSlug", label: "Assign a public account", type: "select", options: profileOptions, help: "The person's name, profile photo, GitHub, X and interests will come from their public profile." },
+    { name: "name", label: "Display name if no account is linked", help: "Leave blank when assigning a profile above." },
     { name: "divisionId", label: "Division", type: "select", options: divisions.map((d) => ({ value: d.id, label: d.name })) },
-    { name: "photoUrl", label: "Photo", type: "image" },
-    { name: "bio", label: "Responsibilities / bio", type: "textarea", rows: 2 },
-    { name: "profileSlug", label: "Link to member profile (slug)" },
-    { name: "githubUrl", label: "GitHub URL", type: "url" },
-    { name: "xUrl", label: "X URL", type: "url" },
-    { name: "linkedinUrl", label: "LinkedIn URL", type: "url" },
+    { name: "photoUrl", label: "Photo if no account is linked", type: "image" },
+    { name: "bio", label: "Bio if no account is linked", type: "textarea", rows: 2 },
+    { name: "githubUrl", label: "GitHub if no account is linked", type: "url" },
+    { name: "xUrl", label: "X if no account is linked", type: "url" },
+    { name: "linkedinUrl", label: "LinkedIn if no account is linked", type: "url" },
     { name: "sortOrder", label: "Sort order", type: "number" },
     { name: "visible", label: "Show on the website", type: "checkbox" },
   ];
@@ -35,7 +40,7 @@ export default async function Leadership() {
   return (
     <div className="stack">
       <h1 style={{ fontSize: "1.6rem" }}>Team page</h1>
-      <p className="muted small">Manage the positions and people shown on the homepage. Create a vacant position before recruitment, add a person when it is filled, or vacate an existing position to keep the slot visible. Vacating revokes linked officer or division-lead access.</p>
+      <p className="muted small">Manage the positions and people shown on the homepage. Assign a person's active public account to a position to show their name, photo, GitHub, X and interests from their profile. Create a vacant position before recruitment, or vacate a filled position to keep the slot visible. Vacating revokes linked officer or division-lead access.</p>
       <details className="panel"><summary>Create a vacant position</summary><div className="inner"><AutoForm columns url="/api/admin/positions" submitLabel="Create position" reset initial={{ group: "leadership", visible: true, sortOrder: rows.length }} fields={positionFields} successMessage="Vacant position created." /></div></details>
       <details className="panel"><summary>Add a person</summary><div className="inner"><AutoForm columns url="/api/admin/leadership" submitLabel="Add" reset initial={{ group: "leadership", visible: true, sortOrder: 0 }} fields={fields} successMessage="Added." /></div></details>
       {rows.map((r) => (

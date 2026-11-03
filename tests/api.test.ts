@@ -217,6 +217,28 @@ d("CORTEX API", () => {
     });
   });
 
+  describe("team position assignments", () => {
+    it("lets admins assign a public account to a position and uses the account's profile name", async () => {
+      const member = await registerVerified("Team Profile");
+      const linked = await member.c.patch("/api/me/profile", { interests: ["AI", "Backend"], githubUrl: "https://github.com/team-profile", xUrl: "https://x.com/team-profile" });
+      expect(linked.status).toBe(200);
+      expect((await member.c.post("/api/admin/leadership", { group: "member", title: "Research Lead", profileSlug: member.slug, visible: true, sortOrder: 2 })).status).toBe(403);
+
+      const created = await admin.post("/api/admin/leadership", { group: "member", title: "Research Lead", profileSlug: member.slug, visible: true, sortOrder: 2 });
+      expect(created.status).toBe(200);
+      let row = await db.leadershipEntry.findUniqueOrThrow({ where: { id: created.data.id } });
+      expect(row).toMatchObject({ name: "Team Profile", title: "Research Lead", profileSlug: member.slug, visible: true });
+      expect((await admin.put(`/api/admin/leadership/${row.id}`, { group: "leadership", name: "Ignored Name", title: "Faculty Coordinator", profileSlug: member.slug, visible: true, sortOrder: 0 })).status).toBe(200);
+      row = await db.leadershipEntry.findUniqueOrThrow({ where: { id: row.id } });
+      expect(row).toMatchObject({ name: "Team Profile", title: "Faculty Coordinator", profileSlug: member.slug });
+
+      const privateProfile = await registerVerified("Private Team Profile");
+      await privateProfile.c.patch("/api/me/profile", { isPublic: false });
+      expect((await admin.post("/api/admin/leadership", { group: "member", title: "Unavailable", profileSlug: privateProfile.slug, visible: true, sortOrder: 3 })).status).toBe(422);
+      await admin.del(`/api/admin/leadership/${row.id}`);
+    });
+  });
+
   describe("blog, discussion & moderation", () => {
     it("runs the full authoring and Q&A lifecycle with emails, votes and moderation", async () => {
       const author = await makeMember(admin, "Blog Author");
