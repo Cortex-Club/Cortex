@@ -818,9 +818,10 @@ html.parallax-ready [data-parallax] { translate: 0 var(--sp, 0px); will-change: 
 .team-gallery-card:hover .team-card-name, .team-gallery-card:focus-visible .team-card-name { transform: scale(1.055); color: var(--accent); text-shadow: 0 0 22px color-mix(in srgb, var(--accent) 20%, transparent); }
 .team-card-role { color: var(--accent); font-size: .83rem; font-weight: 650; }
 .team-card-division { color: var(--muted); font-size: .76rem; }
-.team-card-bio { display: block; max-height: 2.4em; overflow: hidden; color: var(--muted); font-size: .79rem; line-height: 1.5; opacity: .82; transition: max-height .3s cubic-bezier(.2,.8,.2,1), color .25s ease, opacity .25s ease; }
-.team-gallery-card:hover .team-card-bio, .team-gallery-card:focus-visible .team-card-bio { max-height: 6em; color: var(--fg); opacity: 1; }
-.team-card-interests { align-items: flex-start; margin-top: 4px; }
+.team-card-bio { display: -webkit-box; overflow: hidden; color: var(--muted); font-size: .79rem; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 3; opacity: .78; transform: translateY(4px); transition: color .25s ease, opacity .3s ease, transform .3s cubic-bezier(.2,.8,.2,1); }
+.team-gallery-card:hover .team-card-bio, .team-gallery-card:focus-visible .team-card-bio { color: var(--fg); opacity: 1; transform: none; }
+.team-card-interests { align-items: flex-start; margin-top: 4px; opacity: .72; transform: translateY(4px); transition: opacity .3s ease, transform .3s cubic-bezier(.2,.8,.2,1); }
+.team-gallery-card:hover .team-card-interests, .team-gallery-card:focus-visible .team-card-interests { opacity: 1; transform: none; }
 .team-card-interests .chip { max-width: 100%; height: 22px; overflow: hidden; text-overflow: ellipsis; font-size: .66rem; padding-inline: 8px; }
 .team-card-open { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 4px; padding-top: 9px; border-top: 1px solid var(--line); color: var(--muted); font-size: .78rem; transition: color .2s ease; }
 .team-gallery-card:hover .team-card-open, .team-gallery-card:focus-visible .team-card-open { color: var(--accent); }
@@ -1121,6 +1122,7 @@ button:not(.team-gallery-card):not(.btn.primary):not(.btn.danger) { backdrop-fil
 .admin-shell .table-wrap { overflow: hidden; border-color: var(--glass-border); border-radius: 18px; background: var(--glass-bg); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); }
 
 @media (max-width: 1080px) {
+  html.mobile-nav-locked .site-header { position: fixed; top: 0; left: 0; right: 0; }
   .header-actions { align-items: center; gap: 8px; }
   .mobile-theme-toggle { display: inline-flex; align-items: center; }
   .mobile-theme-toggle .theme-btn { display: inline-flex; width: 40px; min-height: 40px; padding: 0; justify-content: center; }
@@ -1143,10 +1145,10 @@ button:not(.team-gallery-card):not(.btn.primary):not(.btn.danger) { backdrop-fil
   .team-gallery-card:hover { z-index: 1; transform: none; filter: none; }
   .team-gallery-card:active { transform: scale(.985); }
   .team-gallery-card:hover .team-card-portrait .avatar img { filter: brightness(.92) contrast(1.02) saturate(.92); transform: none; }
-  .team-gallery-card:hover .team-card-bio { max-height: 2.4em; color: var(--muted); opacity: .82; }
+  .team-card-bio, .team-card-interests { color: var(--muted); opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .admin-nav a, .admin-shell .stat, .file-picker-button, .team-card-portrait .avatar img, .team-card-bio { transition: none !important; }
+  .admin-nav a, .admin-shell .stat, .file-picker-button, .team-card-portrait .avatar img, .team-card-bio, .team-card-interests { transition: none !important; }
   .admin-shell .stat:hover, .admin-nav a:hover:not([aria-current="page"]) { transform: none; }
   .team-gallery-card:hover, .team-gallery-card:focus-visible { transform: none !important; filter: none; }
 }
