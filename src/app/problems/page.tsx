@@ -18,7 +18,7 @@ export default async function ProblemsPage({ searchParams }: { searchParams: Pro
   const canSuggest = !!viewer?.perms.has("problem.suggest");
   return (
     <>
-      <PageHead eyebrow="Problem Lab" title="Problem Lab" actions={canSuggest ? <Link href="/problems/suggest" className="btn primary">Suggest a challenge</Link> : undefined}>
+      <PageHead kind="problems" eyebrow="Problem Lab" title="Problem Lab" actions={canSuggest ? <Link href="/problems/suggest" className="btn primary">Suggest a challenge</Link> : undefined}>
         Real problems worth solving, proposed by members and approved by the society. Read them freely; members can express interest, form teams and submit work.
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>

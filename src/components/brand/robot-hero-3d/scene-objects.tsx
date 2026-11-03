@@ -188,27 +188,18 @@ export function DissolveParticles({ mouse, dissolve }: DissolveParticlesProps) {
   return (
     <points ref={pointsRef}>
       <bufferGeometry>
-       <bufferAttribute
-  attach="attributes-position"
-  args={[positions, 3]}
-/>
+        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
         <bufferAttribute
           attach="attributes-aOriginalPos"
-          count={PARTICLE_COUNT}
-          array={originals}
-          itemSize={3}
+          args={[originals, 3]}
         />
         <bufferAttribute
           attach="attributes-aRandom"
-          count={PARTICLE_COUNT}
-          array={randoms}
-          itemSize={1}
+          args={[randoms, 1]}
         />
         <bufferAttribute
           attach="attributes-aSize"
-          count={PARTICLE_COUNT}
-          array={sizes}
-          itemSize={1}
+          args={[sizes, 1]}
         />
       </bufferGeometry>
       <shaderMaterial
@@ -294,27 +285,19 @@ export function AmbientParticles({ mouse }: AmbientParticlesProps) {
       <bufferGeometry>
         <bufferAttribute
           attach="attributes-position"
-          count={AMBIENT_COUNT}
-          array={positions}
-          itemSize={3}
+          args={[positions, 3]}
         />
         <bufferAttribute
           attach="attributes-aRandom"
-          count={AMBIENT_COUNT}
-          array={randoms}
-          itemSize={1}
+          args={[randoms, 1]}
         />
         <bufferAttribute
           attach="attributes-aSize"
-          count={AMBIENT_COUNT}
-          array={sizes}
-          itemSize={1}
+          args={[sizes, 1]}
         />
         <bufferAttribute
           attach="attributes-aVelocity"
-          count={AMBIENT_COUNT}
-          array={velocities}
-          itemSize={3}
+          args={[velocities, 3]}
         />
       </bufferGeometry>
       <shaderMaterial

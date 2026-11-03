@@ -780,3 +780,59 @@ html.parallax-ready [data-parallax] { translate: 0 var(--sp, 0px); will-change: 
 @media (prefers-reduced-motion: reduce) {
   html.parallax-ready [data-parallax], .section#about::before { translate: none; will-change: auto; }
 }
+
+/* Explore menu: intentional hover/focus disclosure without the stray browser-like caret. */
+.nav-more > summary::after { content: none; }
+.nav-more > summary { transition: color .18s ease, background .18s ease; border-radius: 3px; }
+.nav-more > summary:hover, .nav-more.is-open > summary, .nav-more[open] > summary { color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.nav-more-menu { display: grid !important; visibility: hidden; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .18s ease, transform .18s ease, visibility .18s; }
+.nav-more:hover .nav-more-menu, .nav-more:focus-within .nav-more-menu, .nav-more.is-open .nav-more-menu, .nav-more[open] .nav-more-menu { visibility: visible; opacity: 1; pointer-events: auto; transform: none; }
+@media (max-width: 1080px) {
+  .nav-more-menu { transform: none; }
+  .nav-more:hover .nav-more-menu { visibility: hidden; opacity: 0; pointer-events: none; }
+  .nav-more:focus-within .nav-more-menu, .nav-more.is-open .nav-more-menu, .nav-more[open] .nav-more-menu { visibility: visible; opacity: 1; pointer-events: auto; }
+}
+
+/* A small instrument-panel treatment gives each Explore destination a distinct identity. */
+.page-head { position: relative; overflow: hidden; isolation: isolate; padding-block: clamp(48px, 7vw, 82px) 42px; background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 54%), linear-gradient(var(--hud) 1px, transparent 1px) 0 0 / 56px 56px, linear-gradient(90deg, var(--hud) 1px, transparent 1px) 0 0 / 56px 56px; }
+.page-head::before { content: ""; position: absolute; z-index: -1; right: -6vw; top: -38%; width: min(39vw, 500px); aspect-ratio: 1; border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); border-radius: 50%; box-shadow: 0 0 0 34px color-mix(in srgb, var(--accent) 3%, transparent), 0 0 0 78px color-mix(in srgb, var(--accent) 3%, transparent); }
+.page-head .container { gap: 26px; }
+.page-head-copy { max-width: 760px; }
+.page-head-copy h1 { max-width: 16ch; font-size: clamp(2.5rem, 5.7vw, 5.4rem); line-height: .98; letter-spacing: -.045em; }
+.page-head-copy .eyebrow { display: inline-flex; align-items: center; gap: 10px; }
+.page-head-copy .eyebrow::before { content: ""; display: block; width: 26px; height: 2px; background: var(--accent); }
+.page-head-copy p { max-width: 60ch; font-size: clamp(.96rem, 1.35vw, 1.08rem); line-height: 1.65; }
+.page-head-aside { display: grid; justify-items: end; gap: 28px; flex: 0 0 auto; }
+.page-head-mark { display: flex; align-items: center; gap: 12px; color: var(--muted); font: 600 .56rem/1.7 var(--font-display); letter-spacing: .18em; }
+.page-head-mark svg { width: 42px; height: 42px; color: var(--accent); opacity: .82; }
+.page-head-events .page-head-copy h1, .page-head-research .page-head-copy h1 { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .035em; }
+.page-head-teams .page-head-copy h1, .page-head-learning .page-head-copy h1 { font-family: var(--font-body); font-weight: 750; letter-spacing: -.055em; }
+.page-head-problems .page-head-copy h1 { font-style: italic; letter-spacing: -.06em; }
+.page-head-insights .page-head-copy h1 { font-family: var(--font-mark); font-size: clamp(3rem, 7vw, 6.4rem); letter-spacing: -.07em; }
+@media (max-width: 700px) {
+  .page-head .container { align-items: flex-start !important; flex-direction: column; }
+  .page-head-aside { width: 100%; display: flex; align-items: center; justify-content: space-between; }
+  .page-head-mark { margin-left: auto; }
+  .page-head-copy h1 { font-size: clamp(2.4rem, 12vw, 4rem); }
+}
+
+/* Native controls remain accessible while taking on the site's dark glass treatment. */
+select.input { appearance: none; padding-right: 42px; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23e94b61' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 15px center; }
+select.input:hover, input[type="date"].input:hover, input[type="datetime-local"].input:hover { border-color: var(--accent); }
+select.input option { background: var(--surface); color: var(--fg); }
+input[type="date"].input, input[type="datetime-local"].input { color-scheme: dark; accent-color: var(--accent); }
+:root:not([data-theme="dark"]) input[type="date"].input, :root:not([data-theme="dark"]) input[type="datetime-local"].input { color-scheme: light; }
+input[type="date"].input::-webkit-calendar-picker-indicator, input[type="datetime-local"].input::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .8; }
+
+/* Intro reveal: robot arrives first, eyes charge, then the headline and copy follow. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-intro="1"] .hero-layer { opacity: 0; animation: heroRobotArrival .9s cubic-bezier(.2,.8,.2,1) 1.55s forwards; }
+  html[data-intro="1"] .robot-eye-glow { animation: introEyeCharge 1.2s ease-out 1.85s both, robot-eye-pulse 4.4s ease-in-out 3.05s infinite; }
+  html[data-intro="1"] .robot-laser { opacity: 0; animation: introLaserStrike .8s ease-out 2s both, robot-laser-scan 5.4s ease-in-out 2.8s infinite; }
+  html[data-intro="1"] .hero-copy { opacity: 0; animation: heroTextArrival .8s cubic-bezier(.2,.8,.2,1) 2.42s forwards; }
+}
+@keyframes heroRobotArrival { from { opacity: 0; transform: translateY(24px) scale(.97); filter: brightness(.6); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes heroTextArrival { from { opacity: 0; transform: translateY(22px); filter: blur(5px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes introEyeCharge { 0% { opacity: 0; filter: blur(14px); } 60% { opacity: 1; filter: blur(10px); } 100% { opacity: .9; filter: blur(8px); } }
+@keyframes introLaserStrike { 0% { opacity: 0; scale: .15 1; } 18% { opacity: 1; scale: 1.14 1; } 42% { opacity: .95; scale: 1 1; } 60% { opacity: .2; scale: 1.04 1; } 72% { opacity: 1; scale: 1 1; } 100% { opacity: .9; scale: 1 1; box-shadow: 0 0 8px #fff, 0 0 28px #ff123f, 0 0 75px rgba(255, 0, 55, .98); } }
+@media (prefers-reduced-motion: reduce) { .nav-more-menu { transition: none; } }

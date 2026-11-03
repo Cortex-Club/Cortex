@@ -11,16 +11,19 @@ export function Avatar({ name, src, size }: { name: string; src?: string | null;
   );
 }
 
-export function PageHead({ eyebrow, title, children, actions }: { eyebrow?: string; title: string; children?: ReactNode; actions?: ReactNode }) {
+export function PageHead({ eyebrow, title, children, actions, kind = "default" }: { eyebrow?: string; title: string; children?: ReactNode; actions?: ReactNode; kind?: "default" | "events" | "teams" | "problems" | "learning" | "research" | "insights" }) {
   return (
-    <div className="page-head">
+    <div className={`page-head page-head-${kind}`}>
       <div className="container row between" style={{ alignItems: "end" }}>
-        <div>
+        <div className="page-head-copy">
           {eyebrow && <span className="eyebrow">{eyebrow}</span>}
           <h1 style={{ marginBottom: children ? 14 : 0 }}>{title}</h1>
           {children && <p>{children}</p>}
         </div>
-        {actions}
+        <div className="page-head-aside">
+          {actions}
+          <div className="page-head-mark" aria-hidden="true"><MazeC /><span>FIELD NOTES<br />CORTEX / {kind.toUpperCase()}</span></div>
+        </div>
       </div>
     </div>
   );

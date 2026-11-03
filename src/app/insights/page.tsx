@@ -25,6 +25,7 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHead
+        kind="insights"
         eyebrow="CORTEX Insights"
         title="Insights"
         actions={canWrite ? <Link href="/insights/write" className="btn primary">Write an article</Link> : undefined}

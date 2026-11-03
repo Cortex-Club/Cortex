@@ -53,14 +53,14 @@ auth.post("/register", async (c) => {
 auth.post("/login", async (c) => {
   const d = await body(c, z.object({ email, password: z.string().min(1).max(128) }));
   rateLimit(`login:${clientIp(c)}:${d.email}`, 8, 15 * 60_000, "Too many sign-in attempts. Try again in a few minutes.");
-  const user = await db.user.findUnique({ where: { email: d.email } });
+  const user = await db.user.findUnique({ where: { email: d.email }, include: { profile: { select: { slug: true } } } });
   // Constant-ish work either way so response timing does not reveal whether the account exists.
   const valid = await verifyPassword(d.password, user?.passwordHash ?? (await dummyHash()));
   if (!user || !valid) throw new HttpError(401, "Incorrect email or password.");
   if (user.accountStatus !== "active") throw new HttpError(403, "This account has been restricted. Contact the society if you think this is a mistake.");
   await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
   await startSession(c, user.id);
-  return ok(c, { verified: !!user.emailVerifiedAt });
+  return ok(c, { verified: !!user.emailVerifiedAt, profileSlug: user.profile?.slug ?? null });
 });
 
 auth.post("/logout", async (c) => {

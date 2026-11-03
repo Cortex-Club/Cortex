@@ -15,7 +15,7 @@ export default async function LearnPage() {
   const canManage = !!viewer && (viewer.perms.has("roadmap.manage") || (viewer.perms.has("roadmap.manage_division") && viewer.isLead));
   return (
     <>
-      <PageHead eyebrow="Learning Hub" title="Learning roadmaps" actions={canManage ? <Link href="/learn/manage" className="btn">Manage roadmaps</Link> : undefined}>
+      <PageHead kind="learning" eyebrow="Learning Hub" title="Learning roadmaps" actions={canManage ? <Link href="/learn/manage" className="btn">Manage roadmaps</Link> : undefined}>
         Ordered stages with the best reading, video, documentation and practice for each topic. Anyone can follow along; sign in to save roadmaps and track your own progress.
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>

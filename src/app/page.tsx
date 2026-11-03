@@ -55,7 +55,7 @@ export default async function Home() {
         <div className="hero-bg" data-parallax="0.25" />
         <div className="hero-slash" data-parallax="0.3" />
         <div className="hero-slash thin" data-parallax="0.42" />
-        <div className="hero-layer" data-parallax="0.14"><Robot /></div>
+        <div className="hero-layer" data-parallax="0.52"><Robot /></div>
         <div className="hero-tags" aria-hidden="true" data-parallax="0.2">{hero.tags.map((t) => <span key={t}>{t}</span>)}</div>
         <div className="container">
           <div className="hero-copy" data-parallax="-0.07">

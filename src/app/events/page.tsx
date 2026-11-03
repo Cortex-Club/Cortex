@@ -12,7 +12,7 @@ export default async function EventsPage() {
   const now = new Date();
   const events = await db.event.findMany({ where: { published: true, archived: false, startsAt: { gte: now } }, orderBy: [{ featured: "desc" }, { startsAt: "asc" }], include: { _count: { select: { registrations: { where: { status: "confirmed" } } } } } });
   return <>
-    <PageHead eyebrow="CORTEX calendar" title="Events" actions={<Link href="/register" className="btn">Create an account</Link>}>Talks, workshops and society sessions. Browse events publicly and register here on the CORTEX website.</PageHead>
+    <PageHead kind="events" eyebrow="CORTEX calendar" title="Events" actions={<Link href="/register" className="btn">Create an account</Link>}>Talks, workshops and society sessions. Browse events publicly and register here on the CORTEX website.</PageHead>
     <div className="container" style={{ paddingBottom: 80 }}>
       {events.length ? <div className="grid c3 event-grid">{events.map((event) => <article className="card event-card" key={event.id} style={{ "--event-accent": event.accentColor } as CSSProperties}>
         {event.coverImage && <Link href={`/events/${event.slug}`} className="event-cover"><Image src={event.coverImage} alt="" width={760} height={428} /></Link>}

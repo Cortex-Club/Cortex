@@ -25,9 +25,11 @@ const EXPLORE = [
 export function HeaderNav({ children }: { children: ReactNode }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const [exploreOpen, setExploreOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("top");
   useEffect(() => {
     setOpen(false);
+    setExploreOpen(false);
     document.querySelectorAll<HTMLDetailsElement>(".site-header details[open]").forEach((menu) => { menu.open = false; });
   }, [path]);
   useEffect(() => {
@@ -36,6 +38,7 @@ export function HeaderNav({ children }: { children: ReactNode }) {
       if (!(target instanceof Element)) return;
       const clickedMenu = target.closest(".site-header details");
       if (!target.closest(".site-header")) setOpen(false);
+      if (!target.closest(".nav-more")) setExploreOpen(false);
       if (clickedMenu && target.closest("summary")) {
         document.querySelectorAll<HTMLDetailsElement>(".site-header details[open]").forEach((menu) => { if (menu !== clickedMenu) menu.open = false; });
         return;
@@ -47,6 +50,7 @@ export function HeaderNav({ children }: { children: ReactNode }) {
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       setOpen(false);
+      setExploreOpen(false);
       document.querySelectorAll<HTMLDetailsElement>(".site-header details[open]").forEach((menu) => { menu.open = false; });
     };
     document.addEventListener("click", closeMenus);
@@ -87,7 +91,7 @@ export function HeaderNav({ children }: { children: ReactNode }) {
               </Link>
             );
           })}
-          <details className="nav-more">
+          <details className={`nav-more ${exploreOpen ? "is-open" : ""}`} onMouseEnter={() => setExploreOpen(true)} onMouseLeave={(event) => { event.currentTarget.open = false; setExploreOpen(false); }} onFocus={() => setExploreOpen(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) { event.currentTarget.open = false; setExploreOpen(false); } }}>
             <summary>Explore</summary>
             <div className="nav-more-menu">
               {EXPLORE.map((n) => <Link key={n.href} href={n.href} aria-current={path === n.href || path.startsWith(`${n.href}/`) ? "page" : undefined} onClick={() => setOpen(false)}>{n.label}</Link>)}
