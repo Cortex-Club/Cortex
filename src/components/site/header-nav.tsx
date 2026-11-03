@@ -76,7 +76,7 @@ export function HeaderNav({ children }: { children: ReactNode }) {
     return () => observer.disconnect();
   }, [path]);
   return (
-    <>
+    <div className="header-nav">
       <nav className={`nav ${open ? "open" : ""}`} id="primary-nav" aria-label="Primary">
         <div className="nav-primary">
           {NAV.map((n) => {
@@ -109,6 +109,6 @@ export function HeaderNav({ children }: { children: ReactNode }) {
           </svg>
         </button>
       </div>
-    </>
+    </div>
   );
 }
