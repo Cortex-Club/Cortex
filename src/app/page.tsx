@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 function SectionHead({ id, eyebrow, title, blurb, href, cta }: { id?: string; eyebrow: string; title: string; blurb?: string; href?: string; cta?: string }) {
   return (
-    <div className="section-head">
+    <div className="section-head" data-parallax="0.04">
       <div>
         <span className="eyebrow">{eyebrow}</span>
         <h2 id={id} style={{ margin: 0 }}>{title}</h2>
@@ -51,14 +51,14 @@ export default async function Home() {
     <>
       {/* ───────── Hero ───────── */}
       <section className="hero" id="top" aria-labelledby="hero-title">
-        <div className="hero-bg" />
-        <div className="hero-slash" />
-        <div className="hero-slash thin" />
-        <Robot />
-        <div className="hero-tags" aria-hidden="true">{hero.tags.map((t) => <span key={t}>{t}</span>)}</div>
+        <div className="hero-bg" data-parallax="0.25" data-parallax-origin="top" />
+        <div className="hero-slash" data-parallax="0.3" data-parallax-origin="top" />
+        <div className="hero-slash thin" data-parallax="0.42" data-parallax-origin="top" />
+        <div className="hero-layer" data-parallax="0.14" data-parallax-origin="top"><Robot /></div>
+        <div className="hero-tags" aria-hidden="true" data-parallax="0.2" data-parallax-origin="top">{hero.tags.map((t) => <span key={t}>{t}</span>)}</div>
         <SectionRail />
         <div className="container">
-          <div className="hero-copy">
+          <div className="hero-copy" data-parallax="-0.07" data-parallax-origin="top">
             <span className="eyebrow hero-kicker">AI-Focused Society</span>
             <h1 id="hero-title" className="hero-title">
               Beyond the<span className="red">Obvious.</span>
@@ -75,7 +75,7 @@ export default async function Home() {
       </section>
 
       {/* ───────── About ───────── */}
-      <section className="section" id="about" aria-labelledby="about-h">
+      <section className="section" id="about" aria-labelledby="about-h" data-parallax-var="0.14">
         <div className="container about-grid" data-reveal>
           <div>
             <span className="eyebrow">The society</span>
@@ -123,7 +123,7 @@ export default async function Home() {
       {/* ───────── Events ───────── */}
       <section className="section" id="events" aria-labelledby="events-h">
         <div className="container">
-          <div className="section-head">
+          <div className="section-head" data-parallax="0.04">
             <div><span className="eyebrow">CORTEX calendar</span><h2 id="events-h">Upcoming events</h2><p>Talks, workshops and society sessions. Register directly on the CORTEX website.</p></div>
             <div className="row"><EventPopup items={upcomingEvents.map((event) => ({ ...event, startsAt: event.startsAt.toISOString() }))} /><Link href="/events" className="link">All events <Arrow /></Link></div>
           </div>

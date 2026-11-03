@@ -754,3 +754,15 @@ html.scroll-reveals-ready [data-reveal]:not([data-revealed="true"]) { opacity: 0
   .hero-bg, .hero-slash { transition: none !important; transform: none !important; }
   .skeleton-line { animation: none !important; }
 }
+
+/* ── Scroll parallax ──────────────────────────────────────────────────────────
+   ScrollParallax writes a vertical offset to --sp on any [data-parallax] element. It is applied
+   with the standalone `translate` property, which composes with the transforms and animations
+   already in use (reveals, mouse parallax, skewed slashes). Layers that animate `translate`
+   themselves (.robot) are wrapped in .hero-layer instead. */
+.hero-layer { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+html.parallax-ready [data-parallax] { translate: 0 var(--sp, 0px); will-change: translate; }
+.section#about::before { inset: -80px 0 auto auto; height: calc(100% + 160px); translate: 0 var(--sp, 0px); }
+@media (prefers-reduced-motion: reduce) {
+  html.parallax-ready [data-parallax], .section#about::before { translate: none; will-change: auto; }
+}
