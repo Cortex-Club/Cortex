@@ -5,10 +5,15 @@ import { useEffect, useState } from "react";
 export function ThemeToggle() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   useEffect(() => {
-    const current = (document.documentElement.dataset.theme as "light" | "dark") ?? "light";
-    setTheme(current);
-    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    if (meta) meta.content = current === "dark" ? "#090909" : "#f5f5f5";
+    const syncTheme = () => {
+      const current = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+      setTheme(current);
+      const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+      if (meta) meta.content = current === "dark" ? "#090909" : "#f5f5f5";
+    };
+    syncTheme();
+    window.addEventListener("cortex-theme-change", syncTheme);
+    return () => window.removeEventListener("cortex-theme-change", syncTheme);
   }, []);
 
   function toggle() {
@@ -19,7 +24,7 @@ export function ThemeToggle() {
       const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
       if (meta) meta.content = next === "dark" ? "#090909" : "#f5f5f5";
       try { localStorage.setItem("cortex-theme", next); } catch {}
-      setTheme(next);
+      window.dispatchEvent(new Event("cortex-theme-change"));
     };
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const startViewTransition = (document as Document & {

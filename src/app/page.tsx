@@ -162,7 +162,7 @@ export default async function Home() {
       {/* ───────── Team ───────── */}
       <section className="section" id="team" aria-labelledby="team-h">
         <div className="container">
-          <SectionHead id="team-h" eyebrow="People" title="Leadership & team" href="/members" cta="Member directory" />
+          <SectionHead id="team-h" eyebrow="People" title="Leadership & team" blurb="Meet the people helping shape CORTEX and explore the interests they choose to share." href="/members" cta="Member directory" />
           <TeamShowcase members={teamMembers} />
         </div>
       </section>

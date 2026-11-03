@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api-client";
 import { Markdown } from "./ui/markdown";
 import { Act } from "./ui/act";
+import { FilePicker } from "./ui/file-picker";
 
 type Initial = { id?: string; title: string; content: string; excerpt: string; coverUrl: string | null; categoryId: string | null; tags: string[]; references: { title: string; url: string }[]; status: string; slug?: string };
 
@@ -143,9 +144,9 @@ export function PostEditor({ initial, categories }: { initial: Initial; categori
             <textarea id="excerpt" className="input" rows={3} value={f.excerpt} onChange={(e) => set("excerpt", e.target.value)} maxLength={300} placeholder="Shown on cards. Defaults to the opening text." />
           </div>
           <div className="field">
-            <label htmlFor="cover">Cover image</label>
+            <span className="label">Cover image</span>
             {f.coverUrl && <img src={f.coverUrl} alt="" style={{ width: "100%", aspectRatio: "16/9", objectFit: "cover", border: "1px solid var(--line)" }} />}
-            <input id="cover" className="input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => e.target.files?.[0] && uploadCover(e.target.files[0])} />
+            <FilePicker id="cover" label="Choose cover image" onFile={uploadCover} />
             {f.coverUrl && <button type="button" className="btn sm" onClick={() => set("coverUrl", null)}>Remove cover</button>}
             {errors.coverUrl && <span className="err">{errors.coverUrl}</span>}
           </div>

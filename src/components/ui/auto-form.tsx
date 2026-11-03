@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api-client";
+import { FilePicker } from "@/components/ui/file-picker";
 
 export type FieldDef = {
   name: string; // dotted names build nested objects: "answers.heard_about"
@@ -177,10 +178,12 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
                 </label>
               ) : (
                 <>
-                  <label htmlFor={id}>
-                    {f.label}
-                    {f.required && <span aria-hidden="true" style={{ color: "var(--accent)" }}> *</span>}
-                  </label>
+                  {f.type === "image" ? <span className="label">{f.label}{f.required && <span aria-hidden="true" style={{ color: "var(--accent)" }}> *</span>}</span> : (
+                    <label htmlFor={id}>
+                      {f.label}
+                      {f.required && <span aria-hidden="true" style={{ color: "var(--accent)" }}> *</span>}
+                    </label>
+                  )}
                   {f.type === "textarea" ? (
                     <textarea className="input" {...common} rows={f.rows ?? 4} placeholder={f.placeholder} value={String(val ?? "")} onChange={(e) => set(f.name, e.target.value)} />
                   ) : f.type === "select" ? (
@@ -194,7 +197,7 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={val} alt="" width={56} height={56} style={{ objectFit: "cover", border: "1px solid var(--line)" }} />
                       )}
-                      <input className="input" {...common} type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => e.target.files?.[0] && upload(f.name, e.target.files[0])} />
+                      <FilePicker id={id} label="Choose image" onFile={(file) => upload(f.name, file)} />
                       {typeof val === "string" && val && <button type="button" className="btn sm" onClick={() => set(f.name, "")}>Remove</button>}
                     </div>
                   ) : (

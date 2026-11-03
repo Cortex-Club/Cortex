@@ -18,7 +18,7 @@ export async function SiteHeader() {
           <Wordmark accent label={false} />
           <span className="sub">AI-Focused Society</span>
         </HomeBrandLink>
-        <HeaderNav>
+        <HeaderNav mobileTheme={<ThemeToggle />}>
           <ThemeToggle />
           {v ? (
             <details className="user-menu">

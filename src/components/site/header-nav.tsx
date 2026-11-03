@@ -22,7 +22,7 @@ const EXPLORE = [
   { href: "/problems", label: "Problem Lab" },
 ];
 
-export function HeaderNav({ children }: { children: ReactNode }) {
+export function HeaderNav({ children, mobileTheme }: { children: ReactNode; mobileTheme?: ReactNode }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [exploreOpen, setExploreOpen] = useState(false);
@@ -59,6 +59,34 @@ export function HeaderNav({ children }: { children: ReactNode }) {
   useEffect(() => () => {
     if (exploreCloseTimer.current !== null) window.clearTimeout(exploreCloseTimer.current);
   }, []);
+  useEffect(() => {
+    if (!open) return;
+    const body = document.body;
+    const scrollY = window.scrollY;
+    const previous = {
+      position: body.style.position,
+      top: body.style.top,
+      left: body.style.left,
+      right: body.style.right,
+      width: body.style.width,
+      overflow: body.style.overflow,
+    };
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.left = "0";
+    body.style.right = "0";
+    body.style.width = "100%";
+    body.style.overflow = "hidden";
+    return () => {
+      body.style.position = previous.position;
+      body.style.top = previous.top;
+      body.style.left = previous.left;
+      body.style.right = previous.right;
+      body.style.width = previous.width;
+      body.style.overflow = previous.overflow;
+      window.scrollTo(0, scrollY);
+    };
+  }, [open]);
   useEffect(() => {
     const closeMenus = (event: MouseEvent) => {
       const target = event.target;
@@ -154,6 +182,7 @@ export function HeaderNav({ children }: { children: ReactNode }) {
         </div>
       </nav>
       <div className="header-actions">
+        {mobileTheme && <div className="mobile-theme-toggle">{mobileTheme}</div>}
         <button type="button" className="icon-btn menu-btn" aria-expanded={open} aria-controls="primary-nav" aria-label={open ? "Close menu" : "Open menu"} onClick={() => { if (open) { setOpen(false); closeExplore(); } else setOpen(true); }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             {open ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
