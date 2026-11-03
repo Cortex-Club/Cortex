@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export const NAV = [
   { href: "/", label: "Home" },
@@ -26,19 +26,50 @@ export function HeaderNav({ children }: { children: ReactNode }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [exploreOpen, setExploreOpen] = useState(false);
+  const exploreCloseTimer = useRef<number | null>(null);
   const [activeSection, setActiveSection] = useState("top");
+  const cancelExploreClose = () => {
+    if (exploreCloseTimer.current !== null) {
+      window.clearTimeout(exploreCloseTimer.current);
+      exploreCloseTimer.current = null;
+    }
+  };
+  const openExplore = () => {
+    cancelExploreClose();
+    setExploreOpen(true);
+  };
+  const scheduleExploreClose = () => {
+    cancelExploreClose();
+    exploreCloseTimer.current = window.setTimeout(() => {
+      setExploreOpen(false);
+      exploreCloseTimer.current = null;
+    }, 180);
+  };
+  const closeExplore = () => {
+    cancelExploreClose();
+    setExploreOpen(false);
+  };
   useEffect(() => {
     setOpen(false);
     setExploreOpen(false);
+    if (exploreCloseTimer.current !== null) window.clearTimeout(exploreCloseTimer.current);
+    exploreCloseTimer.current = null;
     document.querySelectorAll<HTMLDetailsElement>(".site-header details[open]").forEach((menu) => { menu.open = false; });
   }, [path]);
+  useEffect(() => () => {
+    if (exploreCloseTimer.current !== null) window.clearTimeout(exploreCloseTimer.current);
+  }, []);
   useEffect(() => {
     const closeMenus = (event: MouseEvent) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
       const clickedMenu = target.closest(".site-header details");
       if (!target.closest(".site-header")) setOpen(false);
-      if (!target.closest(".nav-more")) setExploreOpen(false);
+      if (!target.closest(".nav-more")) {
+        if (exploreCloseTimer.current !== null) window.clearTimeout(exploreCloseTimer.current);
+        exploreCloseTimer.current = null;
+        setExploreOpen(false);
+      }
       if (clickedMenu && target.closest("summary")) {
         document.querySelectorAll<HTMLDetailsElement>(".site-header details[open]").forEach((menu) => { if (menu !== clickedMenu) menu.open = false; });
         return;
@@ -50,6 +81,8 @@ export function HeaderNav({ children }: { children: ReactNode }) {
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       setOpen(false);
+      if (exploreCloseTimer.current !== null) window.clearTimeout(exploreCloseTimer.current);
+      exploreCloseTimer.current = null;
       setExploreOpen(false);
       document.querySelectorAll<HTMLDetailsElement>(".site-header details[open]").forEach((menu) => { menu.open = false; });
     };
@@ -86,24 +119,42 @@ export function HeaderNav({ children }: { children: ReactNode }) {
               ? sectionId ? activeSection === sectionId : false
               : base ? (base === "/" ? path === "/" : path === base || path.startsWith(base + "/")) : false;
             return (
-              <Link key={n.href} href={n.href} aria-current={current ? (path === "/" ? "location" : "page") : undefined} onClick={() => setOpen(false)}>
+              <Link key={n.href} href={n.href} aria-current={current ? (path === "/" ? "location" : "page") : undefined} onClick={() => { setOpen(false); closeExplore(); }}>
                 {n.label}
               </Link>
             );
           })}
-          <details className={`nav-more ${exploreOpen ? "is-open" : ""}`} onMouseEnter={() => setExploreOpen(true)} onMouseLeave={(event) => { event.currentTarget.open = false; setExploreOpen(false); }} onFocus={() => setExploreOpen(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) { event.currentTarget.open = false; setExploreOpen(false); } }}>
-            <summary>Explore</summary>
-            <div className="nav-more-menu">
-              {EXPLORE.map((n) => <Link key={n.href} href={n.href} aria-current={path === n.href || path.startsWith(`${n.href}/`) ? "page" : undefined} onClick={() => setOpen(false)}>{n.label}</Link>)}
+          <div
+            className={`nav-more ${exploreOpen ? "is-open" : ""}`}
+            onPointerEnter={(event) => { if (event.pointerType !== "touch") openExplore(); }}
+            onPointerLeave={(event) => {
+              if (event.pointerType === "touch") return;
+              scheduleExploreClose();
+            }}
+            onFocusCapture={() => { if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) openExplore(); }}
+            onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) scheduleExploreClose(); }}
+          >
+            <button
+              type="button"
+              className="nav-more-trigger"
+              aria-expanded={exploreOpen}
+              aria-controls="nav-explore-menu"
+              onClick={() => {
+                if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) openExplore();
+                else exploreOpen ? closeExplore() : openExplore();
+              }}
+            >Explore</button>
+            <div className="nav-more-menu" id="nav-explore-menu" aria-label="Explore links">
+              {EXPLORE.map((n) => <Link key={n.href} href={n.href} aria-current={path === n.href || path.startsWith(`${n.href}/`) ? "page" : undefined} onClick={() => { setOpen(false); closeExplore(); }}>{n.label}</Link>)}
             </div>
-          </details>
+          </div>
         </div>
         <div className="nav-utility">
           {children}
         </div>
       </nav>
       <div className="header-actions">
-        <button type="button" className="icon-btn menu-btn" aria-expanded={open} aria-controls="primary-nav" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((o) => !o)}>
+        <button type="button" className="icon-btn menu-btn" aria-expanded={open} aria-controls="primary-nav" aria-label={open ? "Close menu" : "Open menu"} onClick={() => { if (open) { setOpen(false); closeExplore(); } else setOpen(true); }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             {open ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
           </svg>
