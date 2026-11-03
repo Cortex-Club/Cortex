@@ -188,12 +188,10 @@ export function DissolveParticles({ mouse, dissolve }: DissolveParticlesProps) {
   return (
     <points ref={pointsRef}>
       <bufferGeometry>
-        <bufferAttribute
-          attach="attributes-position"
-          count={PARTICLE_COUNT}
-          array={positions}
-          itemSize={3}
-        />
+       <bufferAttribute
+  attach="attributes-position"
+  args={[positions, 3]}
+/>
         <bufferAttribute
           attach="attributes-aOriginalPos"
           count={PARTICLE_COUNT}
