@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PROFILE_INTERESTS } from "@/lib/constants";
+import { titleRank } from "@/lib/leadership";
 import { Avatar, Empty } from "@/components/ui/misc";
 
 export type TeamShowcaseMember = {
@@ -21,16 +22,6 @@ export type TeamShowcaseMember = {
   branch: string | null;
   academicYear: string | null;
 };
-
-function titleRank(title: string) {
-  const role = title.toLocaleLowerCase();
-  if (role.includes("junior vice president")) return 3;
-  if (role.includes("junior president")) return 2;
-  if (role.includes("vice president")) return 1;
-  if (role.includes("president")) return 0;
-  if (role.includes("faculty coordinator")) return 4;
-  return 5;
-}
 
 function InterestLink({ interest }: { interest: string }) {
   const known = PROFILE_INTERESTS.includes(interest as (typeof PROFILE_INTERESTS)[number]);

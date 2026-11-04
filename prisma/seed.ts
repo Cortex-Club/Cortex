@@ -1,6 +1,7 @@
 import { db } from "../src/lib/db";
 import bcrypt from "bcryptjs";
 import { DEFAULT_ROLES, PERMISSIONS } from "../src/lib/permissions";
+import { LEADERSHIP_POSTS } from "../src/lib/leadership";
 
 const list = (a: string[]) => JSON.stringify(a);
 
@@ -33,14 +34,8 @@ async function seedStructure() {
     await db.category.upsert({ where: { slug }, update: {}, create: { slug, name, sortOrder: i } });
   }
   if ((await db.leadershipEntry.count()) === 0) {
-    const divisions = await db.division.findMany({ orderBy: { sortOrder: "asc" } });
     await db.leadershipEntry.createMany({
-      data: [
-        { group: "leadership", name: "To be announced", title: "President", sortOrder: 0 },
-        { group: "leadership", name: "To be announced", title: "Vice President", sortOrder: 1 },
-        { group: "leadership", name: "To be announced", title: "Faculty Coordinator", sortOrder: 2 },
-        ...divisions.map((d, i) => ({ group: "division_lead", name: "To be announced", title: `Lead, ${d.name}`, divisionId: d.id, sortOrder: i })),
-      ],
+      data: LEADERSHIP_POSTS.map((title, i) => ({ group: "leadership", name: "To be announced", title, sortOrder: i })),
     });
   }
   if ((await db.applicationField.count()) === 0) {

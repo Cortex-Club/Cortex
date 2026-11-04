@@ -5,18 +5,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { ArrowRight } from "@phosphor-icons/react";
 import type { TeamShowcaseMember } from "@/components/site/team-showcase";
+import { titleRank } from "@/lib/leadership";
 import { CoverflowCarousel, type CoverflowSlide } from "../ui/coverflow-carousel";
 import { ProfileCard, type ProfileCardData } from "../ui/profile-card";
-
-function rank(title: string) {
-  const t = title.toLowerCase();
-  if (t.includes("junior vice president")) return 3;
-  if (t.includes("junior president")) return 2;
-  if (t.includes("vice president")) return 1;
-  if (t.includes("president")) return 0;
-  if (t.includes("faculty coordinator")) return 4;
-  return 5;
-}
 
 // Portrait for members without a photo: initials on a transparent 3:4 sheet, so the card backdrop and foil show
 // through like a cut-out photo. Set high so the name panel never covers them. Returned as an SVG data URL.
@@ -76,7 +67,7 @@ export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
   // Same window the carousel uses to unfold (0.6 to 1), so the footer and cards move together.
   const unfold = useTransform(scrollYProgress, [0.6, 1], [0, 1]);
   const ordered = useMemo(
-    () => [...(process.env.NODE_ENV === "development" ? [SAMPLE, ...members] : members)].sort((a, b) => rank(a.title) - rank(b.title) || a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)),
+    () => [...(process.env.NODE_ENV === "development" ? [SAMPLE, ...members] : members)].sort((a, b) => titleRank(a.title) - titleRank(b.title) || a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)),
     [members],
   );
   const cards = useMemo(() => ordered.map(toCard), [ordered]);
