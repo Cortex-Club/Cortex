@@ -6,6 +6,7 @@ import "@fontsource/orbitron/800.css";
 import "@fontsource/montserrat/800.css";
 import "@fontsource-variable/inter";
 import "./globals.css";
+import { Analytics } from "@vercel/analytics/next";
 import { SiteHeader } from "@/components/site/header";
 import { SiteFooter } from "@/components/site/footer";
 import { Intro } from "@/components/site/intro";
@@ -56,6 +57,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main id="main">{children}</main>
         <SiteFooter />
         <CookieConsent analyticsId={process.env.GOOGLE_ANALYTICS_ID ?? ""} />
+        <Analytics />
       </body>
     </html>
   );
