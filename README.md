@@ -50,7 +50,7 @@ npm run db:push
 npm run db:seed:roles
 ```
 
-The API integration tests run only when a server responds at `TEST_BASE_URL` (default `http://localhost:3000`). If no test server is running, those tests are reported as skipped. The GitHub Actions workflow starts an API server against its own temporary PostgreSQL service, runs the integration suite, and builds the app; it never uses production data. Configure branch protection to require the `Verify / check` status before merging if you want GitHub to block unverified changes.
+The API integration tests run only when a server responds at `TEST_BASE_URL` (default `http://localhost:3000`). If no test server is running, those tests are reported as skipped. For a local isolated test database, run `npm run test:prepare` after seeding; it opens applications in that test database so membership-flow tests can run. The suite also verifies that closing applications returns 409 and stores no application. The GitHub Actions workflow starts an API server against its own temporary PostgreSQL service, runs the integration suite, and builds the app; it never uses production data. Do not run API tests or `test:prepare` against production data. Configure branch protection to require the `Verify / check` status before merging if you want GitHub to block unverified changes.
 
 The site uses a PostgreSQL schema in production and SQLite for local development. `scripts/prisma-provider.mjs` chooses the Prisma provider from `DATABASE_URL` before generation/build. Do not commit `.env`, `.env.local`, `.env.production`, database files, or secret values.
 

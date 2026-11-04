@@ -13,7 +13,7 @@ Audit date: 2026-11-04. Scope: tracked application code, Prisma schema/migration
 | In-memory rate limits do not coordinate across serverless instances | Added a hashed-key, compare-and-swap database fixed-window limiter with expired-row cleanup and an in-memory rollout fallback. | Code ready; production migration still required. |
 | Response headers lacked CSP and HSTS | Added CSP, one-year HSTS, and retained existing frame/content/referrer/permissions protections. | Fixed in source; verify response headers after deployment. |
 | No operational documentation for setup/admin roles/secrets/migrations | Added repository README with environment variable names, admin roles/paths, safe setup and rollout instructions. | Added. |
-| API integration suite silently skipped when no local server was up | Added a GitHub Actions workflow that provisions an isolated PostgreSQL service, seeds test data, starts the app, runs the API suite, then builds. | Added; workflow result pending push. |
+| API integration suite silently skipped when no local server was up | Added a GitHub Actions workflow that provisions an isolated PostgreSQL service, seeds test data, opens applications only in that test DB, starts the app, runs the API suite, then builds. Added a regression assertion for the closed-admissions behavior. | Added; workflow result pending push. |
 | Invalid `APP_URL` could break metadata and sitemap build collection | Added HTTP(S) URL validation and safe environment-specific canonical fallback shared by metadata, robots, sitemap and email links. | Fixed in source. |
 
 ## Deployment actions still required

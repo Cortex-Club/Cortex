@@ -9,6 +9,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:prepare": "tsx tests/prepare-api.ts",
     "db:push": "prisma db push",
     "db:migrate:deploy": "node scripts/prisma-provider.mjs && prisma migrate deploy",
     "db:migrate:status": "node scripts/prisma-provider.mjs && prisma migrate status",

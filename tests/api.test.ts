@@ -1,8 +1,19 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { Client, PASSWORD, adminClient, db, makeMember, registerVerified, serverUp, tokenFromEmail, uniq } from "./helpers";
+import { DEFAULT_JOIN } from "@/lib/constants";
+import { BASE, Client, PASSWORD, adminClient, db, makeMember, registerVerified, serverUp, tokenFromEmail, uniq } from "./helpers";
 
-// End-to-end tests against a running dev/prod server (npm run dev). Skipped automatically when it is not up.
+// Integration tests run only against a local test server and isolated local database.
+const baseHost = new URL(BASE).hostname;
+if (!new Set(["localhost", "127.0.0.1", "::1"]).has(baseHost)) throw new Error("API tests may only target a local server; never point them at production.");
 const up = await serverUp();
+if (up) {
+  const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
+  if (!databaseUrl.startsWith("file:")) {
+    let databaseHost = "";
+    try { databaseHost = new URL(databaseUrl).hostname; } catch { throw new Error("Running API tests requires a local DATABASE_URL."); }
+    if (!new Set(["localhost", "127.0.0.1", "::1"]).has(databaseHost)) throw new Error("API tests refuse to run while DATABASE_URL points to a non-local database.");
+  }
+}
 const d = up ? describe : describe.skip;
 
 d("CORTEX API", () => {
@@ -105,6 +116,20 @@ d("CORTEX API", () => {
   });
 
   describe("membership workflow", () => {
+    it("keeps membership applications closed until the admin opens them", async () => {
+      const closed = await admin.put("/api/admin/site/join", { ...DEFAULT_JOIN, applicationsOpen: false });
+      expect(closed.status).toBe(200);
+      const u = await registerVerified("Admissions Closed");
+      try {
+        const result = await u.c.post("/api/membership", { fullName: "Admissions Closed", branch: "CSE", academicYear: "3rd year", interests: ["ai"], motivation: "I would like to join the community and take part in an audition." });
+        expect(result.status).toBe(409);
+        expect(await db.membershipApplication.count({ where: { userId: u.id } })).toBe(0);
+      } finally {
+        const opened = await admin.put("/api/admin/site/join", { ...DEFAULT_JOIN, applicationsOpen: true });
+        expect(opened.status).toBe(200);
+      }
+    });
+
     it("keeps membership status separate and records decisions + audit", async () => {
       const u = await registerVerified("Apply Er");
       expect((await u.c.get("/api/membership")).data.status).toBe("none");
