@@ -37,8 +37,6 @@ function toCard(m: TeamShowcaseMember): ProfileCardData {
   };
 }
 
-// The wheel needs enough cards to read as a wheel; a small team repeats around it.
-const MIN_CARDS = 16;
 
 // Dev-only test card (photo, bio, socials) so the card design can be checked before real profiles exist.
 // Never rendered in production builds. Delete once real members have photos.
@@ -67,16 +65,13 @@ export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
   // Same window the carousel uses to unfold (0.6 to 1), so the footer and cards move together.
   const unfold = useTransform(scrollYProgress, [0.6, 1], [0, 1]);
   const ordered = useMemo(
-    () => [...(process.env.NODE_ENV === "development" ? [SAMPLE, ...members] : members)].sort((a, b) => titleRank(a.title) - titleRank(b.title) || a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)),
+    // In dev the sample takes over its open seat instead of appearing next to it.
+    () => (process.env.NODE_ENV === "development" ? [SAMPLE, ...members.filter((m) => !(isOpenSeat(m) && m.title === SAMPLE.title))] : [...members]).sort((a, b) => titleRank(a.title) - titleRank(b.title) || a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)),
     [members],
   );
   const cards = useMemo(() => ordered.map(toCard), [ordered]);
   const slides = useMemo<CoverflowSlide[]>(() => {
-    if (!cards.length) return [];
-    return Array.from({ length: Math.max(MIN_CARDS, cards.length) }, (_, i) => {
-      const c = cards[i % cards.length];
-      return { src: c.avatarUrl, alt: `${c.name}, ${c.title}` };
-    });
+    return cards.map((c) => ({ src: c.avatarUrl, alt: `${c.name}, ${c.title}` }));
   }, [cards]);
 
   if (!ordered.length) {
@@ -104,7 +99,7 @@ export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
             showNavigation
             onSelectedChange={onSelectedChange}
             renderSlide={(_, i) => (
-              <ProfileCard data={cards[i % cards.length]} flipped={flipped === i} onFlip={(next) => setFlipped(next ? i : null)} />
+              <ProfileCard data={cards[i]} flipped={flipped === i} onFlip={(next) => setFlipped(next ? i : null)} />
             )}
           />
         </div>
