@@ -42,11 +42,8 @@ export function ProfileCard({ data, flipped, onFlip }: {
           <ReactBitsProfileCard
             name={data.name}
             title={data.title}
-            handle={data.handle ?? "cortex"}
-            status={data.status}
-            statusColor="#ef2b47"
             avatarUrl={data.avatarUrl}
-            contactText="About"
+            showUserInfo={false}
             onCardClick={() => onFlip(true)}
           />
         </div>

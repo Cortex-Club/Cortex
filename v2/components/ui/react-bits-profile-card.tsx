@@ -125,9 +125,10 @@ const SHADE_STYLE: CSSProperties = {
 };
 
 const ROOT = "relative w-full touch-pan-y [perspective:1000px] [-webkit-tap-highlight-color:transparent]";
+// v2: no frame around the photo; the tile is the whole card.
 const BODY =
-  "relative flex flex-col gap-[10px] rounded-[calc(var(--pc-radius)+10px)] p-[10px] backdrop-blur-[20px] backdrop-saturate-[1.6] will-change-transform [background:var(--pc-frame)] [box-shadow:var(--pc-frame-shadow)] [transform:rotateX(var(--pc-rotate-x))_rotateY(var(--pc-rotate-y))]";
-const TILE = "relative isolate aspect-[4/5] overflow-hidden rounded-[var(--pc-radius)] [background:var(--pc-backdrop)] [box-shadow:var(--pc-tile-shadow)]";
+  "relative rounded-[var(--pc-radius)] will-change-transform [box-shadow:var(--pc-frame-shadow)] [transform:rotateX(var(--pc-rotate-x))_rotateY(var(--pc-rotate-y))]";
+const TILE = "relative isolate aspect-[3/4] overflow-hidden rounded-[var(--pc-radius)] [background:var(--pc-backdrop)] [box-shadow:var(--pc-tile-shadow)]";
 const LAYER = "pointer-events-none absolute inset-0 rounded-[inherit]";
 const HOLO = `${LAYER} [mix-blend-mode:var(--pc-blend)]`;
 const HOLO_LAYER = "absolute inset-0";
@@ -135,7 +136,6 @@ const PHOTO = "pointer-events-none absolute select-none object-cover object-bott
 const INFO = "absolute bottom-[18px] left-5 right-5 text-white";
 const NAME = "m-0 text-[20px] font-semibold leading-[1.25] tracking-[-0.01em] text-[inherit]";
 const TITLE = "mx-0 mb-0 mt-1 text-[14px] leading-[1.45] text-white/78";
-const TILE_RIM = `${LAYER} [box-shadow:inset_0_0_0_1px_var(--pc-tile-edge),inset_0_1px_0_var(--pc-tile-highlight)]`;
 const FOOTER = "flex min-w-0 items-center gap-3 px-5 pb-2 pt-1.5";
 const AVATAR =
   "relative h-9 w-9 flex-none overflow-hidden rounded-full [background:var(--pc-tile)] after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] after:[box-shadow:inset_0_0_0_1px_var(--pc-tile-edge)]";
@@ -147,7 +147,6 @@ const STATUS =
 const CONTACT =
   "flex h-9 flex-none cursor-pointer items-center gap-1.5 rounded-[calc(var(--pc-radius)*0.75)] border-none px-3.5 font-[inherit] text-[13px] font-semibold text-[var(--pc-ink)] [background:var(--pc-tile)] [box-shadow:inset_0_0_0_1px_var(--pc-tile-edge),inset_0_1px_0_var(--pc-tile-highlight),var(--pc-tile-shadow)] transition-[filter,transform] duration-200 hover:[filter:var(--pc-hover)] active:scale-[0.96] active:duration-0 active:[filter:var(--pc-press)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pc-ink)]";
 const GLARE = `${LAYER} mix-blend-overlay`;
-const RIM = `${LAYER} [box-shadow:inset_0_0_0_1px_var(--pc-frame-edge),inset_0_1px_0_var(--pc-frame-highlight)]`;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -446,7 +445,6 @@ const ProfileCard = ({
               </div>
             </>
           )}
-          <span className={TILE_RIM} />
         </div>
 
         {showUserInfo && (
@@ -472,7 +470,6 @@ const ProfileCard = ({
 
         <span className={GLARE} style={GLARE_STYLE} />
         <span className={LAYER} style={SHADE_STYLE} />
-        <span className={RIM} />
       </div>
     </div>
   );
