@@ -119,8 +119,8 @@ describe("permission model", () => {
 describe("abuse controls", () => {
   it("rate limits and blocks duplicates", async () => {
     const k = `t-${Math.random()}`;
-    for (let i = 0; i < 3; i++) await rateLimit(k, 3, 1000);
-    await expect(rateLimit(k, 3, 1000)).rejects.toThrow();
+    for (let i = 0; i < 3; i++) await rateLimit(k, 3, 60_000);
+    await expect(rateLimit(k, 3, 60_000)).rejects.toThrow();
     const u = `u-${Math.random()}`;
     rejectDuplicate(u, "c", "same text");
     expect(() => rejectDuplicate(u, "c", "  SAME text ")).toThrow();
