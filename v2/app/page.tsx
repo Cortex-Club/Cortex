@@ -16,12 +16,10 @@ import { Tagline } from "~/components/home/tagline";
 import { Divisions } from "~/components/home/divisions";
 import { TeamGrid } from "~/components/home/team-grid";
 import { Reveal, SplitTitle } from "~/components/motion/reveal";
+import { EventRow } from "~/components/ui/event-row";
 
 export const dynamic = "force-dynamic";
 
-const fmtDay = (d: Date, tz: string) => new Intl.DateTimeFormat("en-IN", { timeZone: tz, day: "2-digit" }).format(d);
-const fmtMonth = (d: Date, tz: string) => new Intl.DateTimeFormat("en-IN", { timeZone: tz, month: "short" }).format(d);
-const fmtTime = (d: Date, tz: string) => new Intl.DateTimeFormat("en-IN", { timeZone: tz, weekday: "short", hour: "numeric", minute: "2-digit" }).format(d);
 
 export default async function Home() {
   const viewer = await getViewer();
@@ -107,12 +105,7 @@ export default async function Home() {
             <ol className="event-list">
               {events.map((e, i) => (
                 <Reveal as="li" key={e.slug} delay={i * 0.05}>
-                  <Link href={`/events/${e.slug}`} className="event-row">
-                    <span className="event-date"><b>{fmtDay(e.startsAt, e.timezone)}</b><span>{fmtMonth(e.startsAt, e.timezone)}</span></span>
-                    <span className="event-main"><span className="chip on">{e.category}</span><span className="event-title">{e.title}</span><span className="muted small">{e.summary}</span></span>
-                    <span className="event-when mono small">{fmtTime(e.startsAt, e.timezone)}</span>
-                    <ArrowUpRight className="event-arrow" size={22} aria-hidden="true" />
-                  </Link>
+                  <EventRow e={e} />
                 </Reveal>
               ))}
             </ol>

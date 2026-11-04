@@ -13,6 +13,7 @@ import { SceneMount } from "~/components/scene/scene-mount";
 import "./globals.css";
 import "./site.css";
 import "./home.css";
+import "./pages.css";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", display: "swap" });
 const sans = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });

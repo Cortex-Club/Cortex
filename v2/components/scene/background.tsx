@@ -43,7 +43,7 @@ float noise(vec2 p) {
 }
 float fbm(vec2 p) {
   float v = 0., a = .5; mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
-  for (int i = 0; i < 5; i++) { v += a * noise(p); p = m * p; a *= .5; }
+  for (int i = 0; i < 4; i++) { v += a * noise(p); p = m * p; a *= .5; }
   return v;
 }
 
@@ -130,7 +130,7 @@ function Shader() {
     let triggers: ScrollTrigger[] = [];
     const setup = () => {
       triggers.forEach((t) => t.kill());
-      const els = Array.from(document.querySelectorAll<HTMLElement>("[data-scene]"));
+      const els = Array.from(document.querySelectorAll<HTMLElement>("[data-scene]")).filter((el) => !el.parentElement?.closest("[data-scene]"));
       const first = els[0]?.dataset.scene as SceneName | undefined;
       target.current = [...SCENES[first && first in SCENES ? first : "page"]];
       triggers = els.map((el) => ScrollTrigger.create({
@@ -171,7 +171,7 @@ function Shader() {
 export default function Background() {
   return (
     <div className="scene-bg" aria-hidden="true">
-      <Canvas dpr={[1, 1.25]} gl={{ antialias: false, alpha: false, powerPreference: "high-performance" }} camera={{ position: [0, 0, 1] }}>
+      <Canvas dpr={1} gl={{ antialias: false, alpha: false, powerPreference: "high-performance" }} camera={{ position: [0, 0, 1] }}>
         <Shader />
       </Canvas>
     </div>

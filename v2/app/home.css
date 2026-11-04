@@ -1,6 +1,6 @@
 /* Home page scenes. Every multi-column layout collapses to one column below 768px. */
 
-.section { position: relative; padding: clamp(96px, 14vw, 180px) 0; }
+.section { position: relative; padding: clamp(72px, 10vw, 140px) 0; }
 .section-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 48px; }
 .section-top h2 { margin: 0; }
 

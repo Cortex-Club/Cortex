@@ -1,0 +1,77 @@
+/* Inner pages, dashboard and administration. Same tokens and shape rule as the rest of v2. */
+
+.page-head { position: relative; padding: clamp(56px, 9vw, 120px) 0 clamp(36px, 5vw, 64px); }
+.page-head-inner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 28px; }
+.page-head-copy { max-width: 860px; }
+.page-head h1 { margin: 0; font-size: clamp(2.6rem, 6.4vw, 5.8rem); line-height: 0.95; letter-spacing: -0.05em; }
+.page-head-lede { margin: 22px 0 0; max-width: 58ch; font-size: clamp(1rem, 1.3vw, 1.18rem); color: var(--muted); }
+.page-head-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.page-head + .section, .page-head + section { padding-top: 8px; }
+
+.section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 32px; }
+.section-head p { color: var(--muted); max-width: 56ch; margin: 0; }
+.section.alt { background: linear-gradient(transparent, color-mix(in srgb, var(--bg-2) 55%, transparent) 20%, color-mix(in srgb, var(--bg-2) 55%, transparent) 80%, transparent); }
+.narrow { max-width: 540px; margin-inline: auto; }
+.auth-card { max-width: 480px; margin: clamp(32px, 8vw, 96px) auto clamp(64px, 10vw, 120px); padding: clamp(24px, 4vw, 40px); background: var(--glass); backdrop-filter: blur(20px) saturate(140%); }
+.auth-card h1 { font-size: clamp(2rem, 4vw, 2.8rem); }
+.chip.solid { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.alert.warn { border-left-color: #d98a00; }
+.filters .field { flex: 1 1 160px; }
+.filters .field.grow { flex: 2 1 240px; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--surface) 80%, transparent); }
+.table-wrap table td:first-child, .table-wrap table th:first-child { padding-left: 18px; }
+tbody tr { transition: background .2s; }
+tbody tr:hover { background: color-mix(in srgb, var(--fg) 3%, transparent); }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 28px; overflow-x: auto; }
+.tabs a { padding: 12px 16px; font-size: 0.88rem; font-weight: 500; color: var(--muted); border-bottom: 2px solid transparent; white-space: nowrap; }
+.tabs a[aria-current="page"], .tabs a:hover { color: var(--fg); border-bottom-color: var(--accent); }
+.person { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; }
+.person h3 { margin: 0; font-size: 1.05rem; }
+.person .role { font: 400 0.76rem var(--font-mono); color: var(--accent); }
+details.panel { padding: 0; }
+details.panel > summary { cursor: pointer; padding: 16px 18px; font-weight: 500; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+details.panel > summary::after { content: "+"; font-family: var(--font-mono); color: var(--muted); transition: transform .3s; }
+details.panel[open] > summary::after { transform: rotate(45deg); }
+details.panel > .inner { padding: 16px 18px 18px; border-top: 1px solid var(--line); }
+.inner { min-width: 0; }
+
+.legal-page { max-width: 900px; padding-top: 24px; padding-bottom: 88px; }
+.legal-page section { padding: 28px 0; border-bottom: 1px solid var(--line); }
+.legal-page h2 { font-size: 1.4rem; margin-bottom: 12px; }
+.legal-page p, .legal-page li { color: var(--muted); max-width: 72ch; }
+.legal-page ul { display: grid; gap: 8px; padding-left: 22px; }
+
+/* Events (detail page and cards) */
+.event-grid { gap: 20px; }
+.event-card { border-top: 2px solid var(--event-accent, var(--accent)); display: flex; flex-direction: column; gap: 10px; }
+.event-card h3 { margin: 0; font-size: 1.5rem; }
+.event-cover, .event-detail-cover { display: block; overflow: hidden; border-radius: 8px; background: var(--bg-2); border: 1px solid var(--line); }
+.event-cover { aspect-ratio: 16 / 9; margin-bottom: 8px; }
+.event-cover img, .event-detail-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.event-detail { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.85fr); gap: clamp(28px, 4vw, 56px); align-items: start; padding-bottom: 64px; }
+.event-detail-cover { aspect-ratio: 16 / 9; margin-bottom: 28px; }
+.event-description, .event-agenda { margin-top: 32px; }
+.event-agenda ol { padding-left: 22px; }
+.event-agenda li { padding: 10px 0 10px 6px; border-bottom: 1px solid var(--line); }
+.event-aside { border-top: 2px solid var(--event-accent, var(--accent)); position: sticky; top: calc(var(--header-h) + 24px); }
+.event-aside h2 { font-size: 1.2rem; margin: 14px 0; }
+@media (max-width: 800px) { .event-detail { grid-template-columns: minmax(0, 1fr); } .event-aside { position: static; } }
+
+/* Administration */
+.admin-shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px; padding-top: 36px; padding-bottom: 80px; align-items: start; }
+.admin-shell .page-head { padding: 8px 0 28px; }
+.admin-shell .page-head h1 { font-size: clamp(2rem, 3.6vw, 3rem); }
+.admin-shell .stat { display: block; padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--surface) 80%, transparent); transition: border-color .3s, transform .4s var(--ease-out-expo); }
+.admin-shell .stat:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); transform: translateY(-2px); }
+.admin-nav { position: sticky; top: calc(var(--header-h) + 24px); display: grid; gap: 2px; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--glass); backdrop-filter: blur(20px); }
+.admin-nav a { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 38px; padding: 0 12px; border-radius: 999px; font-size: 0.88rem; color: var(--muted); transition: background .2s, color .2s; }
+.admin-nav a:hover { color: var(--fg); background: color-mix(in srgb, var(--fg) 5%, transparent); }
+.admin-nav a[aria-current="page"] { color: var(--fg); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.admin-nav .count { min-width: 22px; padding: 2px 7px; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font: 600 0.68rem/1.3 var(--font-mono); text-align: center; }
+.admin-nav .grp { padding: 14px 12px 4px; font: 500 0.66rem var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+@media (max-width: 900px) {
+  .admin-shell { grid-template-columns: 1fr; gap: 20px; }
+  .admin-nav { position: static; grid-auto-flow: column; overflow-x: auto; }
+  .admin-nav .grp { display: none; }
+  .admin-nav a { white-space: nowrap; }
+}
