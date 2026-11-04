@@ -49,6 +49,17 @@ function toCard(m: TeamShowcaseMember): ProfileCardData {
 // The wheel needs enough cards to read as a wheel; a small team repeats around it.
 const MIN_CARDS = 16;
 
+// Dev-only test card (photo, bio, socials) so the card design can be checked before real profiles exist.
+// Never rendered in production builds. Delete once real members have photos.
+const SAMPLE: TeamShowcaseMember = {
+  id: "sample", name: "Aarav Mehta", title: "President", sortOrder: -1,
+  bio: "Sample profile for testing. Leads CORTEX, works on applied ML and keeps the projects shipping.",
+  photoUrl: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=600&q=80",
+  githubUrl: "https://github.com", xUrl: "https://x.com", linkedinUrl: "https://linkedin.com",
+  profileSlug: null, interests: ["Machine learning", "Robotics", "Open source"],
+  division: "Core team", branch: "CSE", academicYear: "3rd year",
+};
+
 /**
  * Leadership, pinned while you scroll: profile cards ride the upper half of a wheel under the title for half a
  * turn, then open out into the coverflow row. Clicking the front card flips it to its About side.
@@ -65,7 +76,7 @@ export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
   // Same window the carousel uses to unfold (0.6 to 1), so the footer and cards move together.
   const unfold = useTransform(scrollYProgress, [0.6, 1], [0, 1]);
   const ordered = useMemo(
-    () => [...members].sort((a, b) => rank(a.title) - rank(b.title) || a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)),
+    () => [...(process.env.NODE_ENV === "development" ? [SAMPLE, ...members] : members)].sort((a, b) => rank(a.title) - rank(b.title) || a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)),
     [members],
   );
   const cards = useMemo(() => ordered.map(toCard), [ordered]);
