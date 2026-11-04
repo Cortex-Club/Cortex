@@ -132,7 +132,8 @@ const TILE = "relative isolate aspect-[3/4] overflow-hidden rounded-[var(--pc-ra
 const LAYER = "pointer-events-none absolute inset-0 rounded-[inherit]";
 const HOLO = `${LAYER} [mix-blend-mode:var(--pc-blend)]`;
 const HOLO_LAYER = "absolute inset-0";
-const PHOTO = "pointer-events-none absolute select-none object-cover object-bottom";
+// max-w-none: Tailwind preflight caps img at max-width 100%, which cut the parallax overscan short on the right.
+const PHOTO = "pointer-events-none absolute max-h-none max-w-none select-none object-cover object-bottom";
 const INFO = "absolute bottom-[18px] left-5 right-5 text-white";
 const NAME = "m-0 text-[20px] font-semibold leading-[1.25] tracking-[-0.01em] text-[inherit]";
 const TITLE = "mx-0 mb-0 mt-1 text-[14px] leading-[1.45] text-white/78";

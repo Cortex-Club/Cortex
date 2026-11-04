@@ -18,12 +18,12 @@ function rank(title: string) {
   return 5;
 }
 
-// Portrait for members without a photo: initials on the brand's dark surface (3:4, set high so the name panel
-// below never covers them), as an SVG data URL.
+// Portrait for members without a photo: initials on a transparent 3:4 sheet, so the card backdrop and foil show
+// through like a cut-out photo. Set high so the name panel never covers them. Returned as an SVG data URL.
 function initialsCard(text: string) {
   const initials = text.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
   const esc = initials.replace(/[<>&"']/g, "");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="#141416"/><circle cx="250" cy="60" r="130" fill="#ef2b47" opacity=".16"/><text x="150" y="190" text-anchor="middle" font-family="system-ui,sans-serif" font-size="110" font-weight="600" letter-spacing="-5" fill="#eeede9">${esc}</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><text x="150" y="190" text-anchor="middle" font-family="system-ui,sans-serif" font-size="110" font-weight="600" letter-spacing="-5" fill="#eeede9">${esc}</text></svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 const isOpenSeat = (m: TeamShowcaseMember) => m.name.trim().toLowerCase() === "to be announced";
@@ -54,7 +54,7 @@ const MIN_CARDS = 16;
 const SAMPLE: TeamShowcaseMember = {
   id: "sample", name: "Aarav Mehta", title: "President", sortOrder: -1,
   bio: "Sample profile for testing. Leads CORTEX, works on applied ML and keeps the projects shipping.",
-  photoUrl: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=600&q=80",
+  photoUrl: "/demo/person.webp",
   githubUrl: "https://github.com", xUrl: "https://x.com", linkedinUrl: "https://linkedin.com",
   profileSlug: null, interests: ["Machine learning", "Robotics", "Open source"],
   division: "Core team", branch: "CSE", academicYear: "3rd year",

@@ -43,6 +43,7 @@ export function ProfileCard({ data, flipped, onFlip }: {
             name={data.name}
             title={data.title}
             avatarUrl={data.avatarUrl}
+            iconUrl="/demo/iconpattern.png"
             showUserInfo={false}
             onCardClick={() => onFlip(true)}
           />
