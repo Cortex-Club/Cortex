@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, GithubLogo, LinkedinLogo, X as XIcon, XLogo } from "@phosphor-icons/react";
 import { Avatar } from "@/components/ui/misc";
 import type { TeamShowcaseMember } from "@/components/site/team-showcase";
+import { CoverflowCarousel, type CoverflowSlide } from "../ui/coverflow-carousel";
 
 function rank(title: string) {
   const t = title.toLowerCase();
@@ -16,32 +17,55 @@ function rank(title: string) {
   return 5;
 }
 
-/** Leadership as an editorial index: the president leads large, the rest follow; each opens a profile sheet. */
-export function TeamGrid({ members }: { members: TeamShowcaseMember[] }) {
+// Portrait for members without a photo: initials on the brand's dark surface, as an SVG data URL.
+function initialsCard(name: string) {
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
+  const esc = initials.replace(/[<>&"']/g, "");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#141416"/><circle cx="330" cy="70" r="140" fill="#ef2b47" opacity=".14"/><text x="200" y="228" text-anchor="middle" font-family="system-ui,sans-serif" font-size="120" font-weight="600" letter-spacing="-6" fill="#eeede9">${esc}</text></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+// The ring needs enough cards to read as a ring; a small team repeats around it.
+const MIN_CARDS = 8;
+
+/** Leadership as a slowly turning coverflow ring; the caption follows the front card and opens a profile sheet. */
+export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState<TeamShowcaseMember | null>(null);
-  const ordered = [...members].sort((a, b) => rank(a.title) - rank(b.title) || a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+  const [front, setFront] = useState(0);
+  const onSelectedChange = useCallback((i: number) => setFront(i), []);
+  const ordered = useMemo(
+    () => [...members].sort((a, b) => rank(a.title) - rank(b.title) || a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)),
+    [members],
+  );
+  const slides = useMemo<CoverflowSlide[]>(() => {
+    if (!ordered.length) return [];
+    return Array.from({ length: Math.max(MIN_CARDS, ordered.length) }, (_, i) => {
+      const m = ordered[i % ordered.length];
+      return { src: m.photoUrl || initialsCard(m.name), alt: `${m.name}, ${m.title}`, label: m.name };
+    });
+  }, [ordered]);
 
   useEffect(() => { if (open && dialog.current && !dialog.current.open) dialog.current.showModal(); }, [open]);
 
   if (!ordered.length) return <div className="empty">Team profiles will appear here when they are added.</div>;
+  const m = ordered[front % ordered.length];
   return (
     <>
-      <ul className="team-grid">
-        {ordered.map((m, i) => (
-          <li key={m.id} className={i === 0 ? "team-card is-lead" : "team-card"}>
-            <button type="button" onClick={() => setOpen(m)} aria-label={`Open ${m.name}, ${m.title}`}>
-              <span className="team-portrait"><Avatar name={m.name} src={m.photoUrl} size="lg" /></span>
-              <span className="team-text">
-                <span className="team-name">{m.name}</span>
-                <span className="team-role">{m.title}</span>
-                {m.division && <span className="team-div">{m.division}</span>}
-              </span>
-              <ArrowUpRight className="team-arrow" size={18} aria-hidden="true" />
-            </button>
-          </li>
-        ))}
-      </ul>
+      <CoverflowCarousel
+        slides={slides}
+        label="CORTEX leadership"
+        autoRotate={0.09}
+        cardWidth="clamp(200px, 24vw, 320px)"
+        rotate={40}
+        showNavigation
+        onSelectedChange={onSelectedChange}
+      />
+      <div key={m.id} className="div-caption cf-caption">
+        <p className="div-tagline">{m.title}</p>
+        <h3>{m.name}</h3>
+        {m.division && <p className="muted">{m.division}</p>}
+        <button type="button" className="link" onClick={() => setOpen(m)}>Open profile <ArrowUpRight size={14} /></button>
+      </div>
       <dialog ref={dialog} className="sheet" aria-labelledby="team-sheet-name" onClose={() => setOpen(null)} onClick={(e) => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
         {open && (
           <article className="sheet-body">

@@ -52,8 +52,18 @@
 .about-activities li::before { content: ""; position: absolute; left: 0; top: 0.75em; width: 12px; height: 1px; background: var(--accent); }
 @media (max-width: 767px) { .about-grid { grid-template-columns: 1fr; } .about-sticky { position: static; } .about-activities { grid-template-columns: 1fr; } }
 
-/* ── Divisions coverflow ── */
-.div-head { max-width: 640px; margin: 0 auto 8px; text-align: center; }
+/* ── Divisions: index + parallax gallery ── */
+.div-head { max-width: 640px; margin: 0 auto 48px; text-align: center; }
+.div-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); border-top: 1px solid var(--line); }
+.div-list li { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 28px 28px 32px 0; border-bottom: 1px solid var(--line); }
+.div-list h3 { font-size: clamp(1.6rem, 2.6vw, 2.2rem); margin: 6px 0 0; }
+.div-list p { margin: 0; max-width: 44ch; }
+.div-list .link { margin-top: auto; padding-top: 10px; }
+.pg { position: relative; display: flex; gap: 2vw; height: 160dvh; margin-top: clamp(48px, 8vw, 96px); padding: 2vw; overflow: hidden; box-sizing: border-box; }
+.pg-col { position: relative; display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2vw; height: 100%; will-change: transform; }
+.pg-img { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: 10px; background: var(--bg-2); }
+.pg-img img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+@media (max-width: 767px) { .pg { height: 120dvh; } .pg-col:nth-child(n+3) { display: none; } }
 .div-head h2 { margin-bottom: 14px; }
 .div-caption { max-width: 560px; margin: 8px auto 0; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .div-caption h3 { font-size: clamp(1.8rem, 3vw, 2.6rem); margin: 0; }
@@ -77,24 +87,7 @@
 .empty-cal p { margin: 0; max-width: 56ch; color: var(--muted); }
 @media (max-width: 767px) { .event-row { grid-template-columns: 72px 1fr; gap: 16px; } .event-date b { font-size: 2.6rem; } .event-when, .event-arrow { display: none; } }
 
-/* ── Team ── */
-.team-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-.team-card { background: var(--bg); }
-.team-card button { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 22px; padding: 32px; border: 0; background: color-mix(in srgb, var(--surface) 50%, transparent); text-align: left; transition: background .4s; }
-.team-card button:hover { background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
-.team-card.is-lead { grid-column: span 2; grid-row: span 2; }
-.team-card.is-lead button { justify-content: flex-end; min-height: 380px; }
-.team-card.is-lead .avatar { width: 120px; height: 120px; font-size: 1.6rem; }
-.team-card.is-lead .team-name { font-size: clamp(2.2rem, 4vw, 3.4rem); }
-.team-text { display: flex; flex-direction: column; gap: 4px; }
-.team-name { font: 600 1.4rem/1.05 var(--font-display); letter-spacing: -0.03em; }
-.team-role { font: 400 0.78rem var(--font-mono); color: var(--accent); }
-.team-div { font-size: 0.82rem; color: var(--muted); }
-.team-arrow { position: absolute; top: 28px; right: 28px; color: var(--muted); transition: transform .5s var(--ease-out-expo), color .3s; }
-.team-card button:hover .team-arrow { color: var(--accent); transform: translate(3px, -3px); }
-@media (max-width: 900px) { .team-grid { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 600px) { .team-grid { grid-template-columns: 1fr; } .team-card.is-lead { grid-column: auto; grid-row: auto; } .team-card.is-lead button { min-height: 300px; } }
-
+/* ── Team coverflow (caption reuses .div-caption) ── */
 .sheet { width: min(560px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--fg); box-shadow: var(--shadow); }
 .sheet::backdrop { background: rgb(0 0 0 / 0.55); backdrop-filter: blur(6px); }
 .sheet-body { position: relative; padding: 32px; }

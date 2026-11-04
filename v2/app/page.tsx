@@ -14,7 +14,7 @@ import type { TeamShowcaseMember } from "@/components/site/team-showcase";
 import { Hero } from "~/components/home/hero";
 import { Tagline } from "~/components/home/tagline";
 import { Divisions } from "~/components/home/divisions";
-import { TeamGrid } from "~/components/home/team-grid";
+import { TeamCarousel } from "~/components/home/team-carousel";
 import { Reveal, SplitTitle } from "~/components/motion/reveal";
 import { EventRow } from "~/components/ui/event-row";
 
@@ -124,7 +124,7 @@ export default async function Home() {
             <SplitTitle id="team-h" text="The people behind it" />
             <Link href="/members" className="link">Member directory <ArrowRight size={14} /></Link>
           </div>
-          <TeamGrid members={team} />
+          <TeamCarousel members={team} />
         </div>
       </section>
 

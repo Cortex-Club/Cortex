@@ -1,41 +1,52 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { useRef } from "react";
+import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
 import { ArrowUpRight } from "@phosphor-icons/react";
-import { CoverflowCarousel, type CoverflowSlide } from "../ui/coverflow-carousel";
 import { SplitTitle } from "../motion/reveal";
 
 type Division = { id: string; slug: string; name: string; tagline: string | null; description: string | null };
 
-// Divisions have no artwork of their own yet, so each gets a fitting stock image in order.
+// Divisions have no artwork of their own yet, so the gallery is stock imagery of the work.
 const IMAGES = [
-  { id: "1677442136019-21780ecad995", alt: "Abstract render of a glowing neural network" },
-  { id: "1518770660439-4636190af475", alt: "Close-up of a circuit board" },
-  { id: "1555949963-aa79dcee981c", alt: "Code on a monitor in a dark room" },
-  { id: "1485827404703-89b55fcc595e", alt: "White humanoid robot looking ahead" },
-  { id: "1526374965328-7f61d4dc18c5", alt: "Columns of green code on a black screen" },
+  "1677442136019-21780ecad995", "1518770660439-4636190af475", "1555949963-aa79dcee981c",
+  "1485827404703-89b55fcc595e", "1526374965328-7f61d4dc18c5", "1451187580459-43490279c0fa",
+  "1550751827-4bd374c3f58b", "1504639725590-34d0984388bd", "1517694712202-14dd9538aa97",
+  "1531297484001-80022131f5a1", "1620712943543-bcc4688e7485", "1558494949-ef010cbdcc31",
 ];
-const img = (id: string) => `https://images.unsplash.com/photo-${id}?w=640&h=640&fit=crop&q=70&auto=format`;
-// The ring needs enough cards to read as a ring; with only a few divisions they repeat around it.
-const MIN_CARDS = 8;
+const img = (id: string) => `https://images.unsplash.com/photo-${id}?w=600&h=800&fit=crop&q=70&auto=format`;
+// Each column drifts at its own speed while the gallery crosses the viewport; `top` hides the start offset.
+const COLUMNS = [
+  { travel: "70vh", top: "-45%" },
+  { travel: "115vh", top: "-95%" },
+  { travel: "45vh", top: "-45%" },
+  { travel: "105vh", top: "-75%" },
+];
 
-/** Divisions as a slowly turning coverflow ring; the caption follows whichever division is in front. */
+function Column({ images, y, top }: { images: string[]; y: MotionValue<string> | string; top: string }) {
+  return (
+    <motion.div className="pg-col" style={{ y, top }}>
+      {images.map((id) => (
+        <div key={id} className="pg-img">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={img(id)} alt="" loading="lazy" />
+        </div>
+      ))}
+    </motion.div>
+  );
+}
+
+/** Divisions as an index, followed by a parallax gallery whose four columns move at different speeds. */
 export function Divisions({ title, blurb, divisions }: { title: string; blurb: string; divisions: Division[] }) {
-  const [front, setFront] = useState(0);
-  const onSelectedChange = useCallback((i: number) => setFront(i), []);
-
-  const slides = useMemo<CoverflowSlide[]>(() => {
-    if (!divisions.length) return [];
-    const total = Math.max(MIN_CARDS, divisions.length);
-    return Array.from({ length: total }, (_, i) => {
-      const d = divisions[i % divisions.length];
-      const image = IMAGES[(i % divisions.length) % IMAGES.length];
-      return { src: img(image.id), alt: `${d.name}: ${image.alt}`, label: d.name };
-    });
-  }, [divisions]);
-
-  const d = divisions.length ? divisions[front % divisions.length] : null;
+  const gallery = useRef<HTMLDivElement>(null);
+  const still = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: gallery, offset: ["start end", "end start"] });
+  const y0 = useTransform(scrollYProgress, [0, 1], ["0vh", COLUMNS[0].travel]);
+  const y1 = useTransform(scrollYProgress, [0, 1], ["0vh", COLUMNS[1].travel]);
+  const y2 = useTransform(scrollYProgress, [0, 1], ["0vh", COLUMNS[2].travel]);
+  const y3 = useTransform(scrollYProgress, [0, 1], ["0vh", COLUMNS[3].travel]);
+  const ys = [y0, y1, y2, y3];
 
   return (
     <section className="section divisions" id="divisions" data-scene="divisions" aria-labelledby="div-h">
@@ -44,30 +55,25 @@ export function Divisions({ title, blurb, divisions }: { title: string; blurb: s
           <SplitTitle id="div-h" text={title} />
           <p className="muted">{blurb}</p>
         </div>
-      </div>
-      {slides.length ? (
-        <>
-          <CoverflowCarousel
-            slides={slides}
-            label="CORTEX divisions"
-            autoRotate={0.09}
-            cardWidth="clamp(200px, 26vw, 340px)"
-            rotate={40}
-            showNavigation
-            onSelectedChange={onSelectedChange}
-          />
-          {d && (
-            <div className="container">
-              <div key={d.id} className="div-caption cf-caption">
+        {divisions.length ? (
+          <ol className="div-list">
+            {divisions.map((d, i) => (
+              <li key={d.id}>
+                <span className="label-mono">{String(i + 1).padStart(2, "0")}</span>
                 <h3>{d.name}</h3>
                 {d.tagline && <p className="div-tagline">{d.tagline}</p>}
                 {d.description && <p className="muted">{d.description}</p>}
                 <Link className="link" href={`/members?division=${d.slug}`}>View members <ArrowUpRight size={14} /></Link>
-              </div>
-            </div>
-          )}
-        </>
-      ) : <div className="container"><div className="empty">Divisions will appear here once they are announced.</div></div>}
+              </li>
+            ))}
+          </ol>
+        ) : <div className="empty">Divisions will appear here once they are announced.</div>}
+      </div>
+      <div ref={gallery} className="pg" aria-hidden="true">
+        {COLUMNS.map((c, i) => (
+          <Column key={i} images={IMAGES.slice(i * 3, i * 3 + 3)} y={still ? "0vh" : ys[i]} top={still ? "0%" : c.top} />
+        ))}
+      </div>
     </section>
   );
 }
