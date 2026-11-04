@@ -139,7 +139,7 @@ export function CoverflowCarousel({
         const s = 0.55;
         // Neighbouring cards overlap slightly; the hub sits low so the upper half turns under the title.
         const r = (count * s * width * 0.88) / (2 * Math.PI);
-        const hub = r - s * width * 0.3;
+        const hub = r - s * width * 0.3 + window.innerHeight * 0.12; // the 0.12 drops the whole wheel lower
         const m = t < 0.6 ? 0 : ((t - 0.6) / 0.4) ** 2 * (3 - 2 * ((t - 0.6) / 0.4));
         const cx = r * Math.sin(a), cy = hub - r * Math.cos(a);
         x = cx + (x - cx) * m;
