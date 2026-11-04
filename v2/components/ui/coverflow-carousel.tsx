@@ -10,6 +10,8 @@ import type { MotionValue } from "motion/react";
  * - Phosphor icons instead of lucide (one icon family per project);
  * - `autoRotate` drifts the ring slowly, pausing on hover, focus, drag, off-screen, hidden tab and reduced motion;
  * - `introProgress` (0..1, usually scroll-driven) moves the cards from a flat clock-face circle out into the coverflow row;
+ * - `renderSlide` replaces the default image card; clicking a side card brings it to the front, and only a real
+ *   drag captures the pointer, so clicks reach buttons and links inside cards;
  * - `onSelectedChange` lets the parent render its own caption, and `label` on a slide overlays a name on the card.
  */
 
@@ -51,6 +53,12 @@ export interface CoverflowCarouselProps {
   showPagination?: boolean;
   showNavigation?: boolean;
   onSelectedChange?: (index: number) => void;
+  /** Custom card content instead of the image. */
+  renderSlide?: (slide: CoverflowSlide, index: number) => React.ReactNode;
+  /** Card height as a multiple of its width (1 = square). */
+  cardAspect?: number;
+  /** Stops the drift while true (e.g. while a card is flipped open). */
+  paused?: boolean;
   /** Names the carousel for assistive tech. */
   label?: string;
   className?: string;
@@ -73,6 +81,9 @@ export function CoverflowCarousel({
   showPagination = false,
   showNavigation = false,
   onSelectedChange,
+  renderSlide,
+  cardAspect = 1,
+  paused = false,
   label = "Cover carousel",
   className,
   cardClassName,
@@ -88,7 +99,7 @@ export function CoverflowCarousel({
   const targetRef = React.useRef(0);
   const widthRef = React.useRef(0);
   const rafRef = React.useRef<number | null>(null);
-  const dragRef = React.useRef<{ id: number; x: number; pos: number; v: number; t: number } | null>(null);
+  const dragRef = React.useRef<{ id: number; x: number; pos: number; v: number; t: number; moved: boolean } | null>(null);
   /** Reasons the drift is paused (hover, focus, drag, offscreen, settling). */
   const holdRef = React.useRef(new Set<string>());
   /** Intro progress, 0 = round ring, 1 = coverflow row (also the value when there is no intro). */
@@ -189,9 +200,9 @@ export function CoverflowCarousel({
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (rafRef.current !== null) { cancelAnimationFrame(rafRef.current); rafRef.current = null; holdRef.current.delete("settle"); }
     holdRef.current.add("drag");
-    event.currentTarget.setPointerCapture(event.pointerId);
     targetRef.current = posRef.current;
-    dragRef.current = { id: event.pointerId, x: event.clientX, pos: posRef.current, v: 0, t: performance.now() };
+    // The pointer is only captured once it really moves (see onPointerMove), so a plain click still reaches the card.
+    dragRef.current = { id: event.pointerId, x: event.clientX, pos: posRef.current, v: 0, t: performance.now(), moved: false };
   };
 
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -199,6 +210,11 @@ export function CoverflowCarousel({
     if (!drag || drag.id !== event.pointerId) return;
     const pitch = widthRef.current * (1 + gap);
     if (!pitch) return;
+    if (!drag.moved) {
+      if (Math.abs(event.clientX - drag.x) < 6) return;
+      drag.moved = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
     const now = performance.now();
     const previous = posRef.current;
     posRef.current = clamp(drag.pos - (event.clientX - drag.x) / pitch);
@@ -213,6 +229,7 @@ export function CoverflowCarousel({
     if (!drag || drag.id !== event.pointerId) return;
     dragRef.current = null;
     holdRef.current.delete("drag");
+    if (!drag.moved) { settle(Math.round(posRef.current)); return; } // a click, not a drag
     const carried = Math.max(-2, Math.min(2, drag.v * 0.18)); // a flick carries, never more than two cards
     settle(clamp(Math.round(posRef.current + carried)));
   };
@@ -272,6 +289,11 @@ export function CoverflowCarousel({
     return () => { off(); holds.delete("intro"); };
   }, [introProgress, paint]);
 
+  React.useEffect(() => {
+    const holds = holdRef.current;
+    if (paused) holds.add("paused"); else holds.delete("paused");
+  }, [paused]);
+
   React.useEffect(() => () => { if (rafRef.current !== null) cancelAnimationFrame(rafRef.current); }, []);
 
   // Pausing just stops the drift where it is; resuming continues from there. (Settling on leave looked like a
@@ -312,7 +334,7 @@ export function CoverflowCarousel({
           className="cursor-grab [overflow-x:clip] [overflow-y:visible] rounded-[10px] py-10 outline-none ring-accent focus-visible:ring-2 active:cursor-grabbing"
           style={{ perspective: `calc(var(--cf-card) * ${perspective})`, touchAction: "pan-y" }}
         >
-          <div className="relative select-none" style={{ height: "var(--cf-card)", transformStyle: "preserve-3d" }}>
+          <div className="relative select-none" style={{ height: `calc(var(--cf-card) * ${cardAspect})`, transformStyle: "preserve-3d" }}>
             {slides.map((slide, index) => (
               <div
                 key={index}
@@ -320,15 +342,26 @@ export function CoverflowCarousel({
                 role="group"
                 aria-roledescription="slide"
                 aria-label={`${index + 1} of ${count}`}
-                className={cn("absolute left-1/2 top-0 aspect-square overflow-hidden rounded-[10px] bg-bg-2 shadow-xl will-change-transform", cardClassName)}
-                style={{ width: "var(--cf-card)" }}
+                className={cn("absolute left-1/2 top-0 rounded-[10px] will-change-transform", !renderSlide && "overflow-hidden bg-bg-2 shadow-xl", cardClassName)}
+                style={{ width: "var(--cf-card)", aspectRatio: `1 / ${cardAspect}` }}
+                // A click on a side card brings it to the front instead of acting on its content.
+                onClickCapture={(event) => {
+                  if (index === selectedRef.current) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  goTo(index);
+                }}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={slide.src} alt={slide.alt} draggable={false} loading="lazy" className="h-full w-full select-none object-cover" />
-                {slide.label && (
-                  <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-4 pb-4 pt-12 font-display text-lg font-semibold tracking-tight text-white">
-                    {slide.label}
-                  </span>
+                {renderSlide ? renderSlide(slide, index) : (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={slide.src} alt={slide.alt} draggable={false} loading="lazy" className="h-full w-full select-none object-cover" />
+                    {slide.label && (
+                      <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-4 pb-4 pt-12 font-display text-lg font-semibold tracking-tight text-white">
+                        {slide.label}
+                      </span>
+                    )}
+                  </>
                 )}
               </div>
             ))}

@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { ArrowRight, ArrowUpRight, GithubLogo, LinkedinLogo, X as XIcon, XLogo } from "@phosphor-icons/react";
-import { Avatar } from "@/components/ui/misc";
+import { ArrowRight } from "@phosphor-icons/react";
 import type { TeamShowcaseMember } from "@/components/site/team-showcase";
 import { CoverflowCarousel, type CoverflowSlide } from "../ui/coverflow-carousel";
+import { ProfileCard, type ProfileCardData } from "../ui/profile-card";
 
 function rank(title: string) {
   const t = title.toLowerCase();
@@ -18,46 +18,64 @@ function rank(title: string) {
   return 5;
 }
 
-// Portrait for members without a photo: initials on the brand's dark surface, as an SVG data URL.
-function initialsCard(name: string) {
-  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
+// Portrait for members without a photo: initials on the brand's dark surface (3:4, set high so the name panel
+// below never covers them), as an SVG data URL.
+function initialsCard(text: string) {
+  const initials = text.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
   const esc = initials.replace(/[<>&"']/g, "");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#141416"/><circle cx="330" cy="70" r="140" fill="#ef2b47" opacity=".14"/><text x="200" y="228" text-anchor="middle" font-family="system-ui,sans-serif" font-size="120" font-weight="600" letter-spacing="-6" fill="#eeede9">${esc}</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="#141416"/><circle cx="250" cy="60" r="130" fill="#ef2b47" opacity=".16"/><text x="150" y="190" text-anchor="middle" font-family="system-ui,sans-serif" font-size="110" font-weight="600" letter-spacing="-5" fill="#eeede9">${esc}</text></svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 const isOpenSeat = (m: TeamShowcaseMember) => m.name.trim().toLowerCase() === "to be announced";
-// The ring needs enough cards to read as a ring; a small team repeats around it.
+
+function toCard(m: TeamShowcaseMember): ProfileCardData {
+  const open = isOpenSeat(m);
+  return {
+    name: m.name,
+    title: m.title,
+    handle: m.profileSlug,
+    status: open ? "Seat open" : m.division ?? "Core team",
+    avatarUrl: m.photoUrl || initialsCard(open ? m.title.replace(/[^\p{L}\s]/gu, "") : m.name),
+    bio: open ? "This role hasn't been announced yet. Check back soon." : m.bio,
+    interests: m.interests,
+    meta: [m.division, m.branch, m.academicYear].filter(Boolean).join(", ") || null,
+    githubUrl: m.githubUrl,
+    xUrl: m.xUrl,
+    linkedinUrl: m.linkedinUrl,
+    profileHref: m.profileSlug ? `/members/${m.profileSlug}` : null,
+  };
+}
+
+// The wheel needs enough cards to read as a wheel; a small team repeats around it.
 const MIN_CARDS = 16;
 
 /**
- * Leadership, pinned while you scroll: the cards ride the upper half of a wheel under the title for one slow
- * turn, then open out into the coverflow row. The caption follows the front card.
+ * Leadership, pinned while you scroll: profile cards ride the upper half of a wheel under the title for half a
+ * turn, then open out into the coverflow row. Clicking the front card flips it to its About side.
  */
 export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState<TeamShowcaseMember | null>(null);
   const [front, setFront] = useState(0);
+  const [flipped, setFlipped] = useState<number | null>(null);
   const onSelectedChange = useCallback((i: number) => setFront(i), []);
+  // A flipped card closes when another card comes to the front.
+  useEffect(() => setFlipped(null), [front]);
   const track = useRef<HTMLDivElement>(null);
   const still = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
-  // Same window the carousel uses to unfold (0.6 to 1), so title, caption and cards move together.
+  // Same window the carousel uses to unfold (0.6 to 1), so the footer and cards move together.
   const unfold = useTransform(scrollYProgress, [0.6, 1], [0, 1]);
   const ordered = useMemo(
     () => [...members].sort((a, b) => rank(a.title) - rank(b.title) || a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)),
     [members],
   );
+  const cards = useMemo(() => ordered.map(toCard), [ordered]);
   const slides = useMemo<CoverflowSlide[]>(() => {
-    if (!ordered.length) return [];
-    return Array.from({ length: Math.max(MIN_CARDS, ordered.length) }, (_, i) => {
-      const m = ordered[i % ordered.length];
-      // An open seat shows its role instead of a person: initials of the title, labelled with the title.
-      const open = isOpenSeat(m);
-      return { src: m.photoUrl || initialsCard(open ? m.title.replace(/[^\p{L}\s]/gu, "") : m.name), alt: open ? `${m.title}, to be announced` : `${m.name}, ${m.title}`, label: open ? m.title : m.name };
+    if (!cards.length) return [];
+    return Array.from({ length: Math.max(MIN_CARDS, cards.length) }, (_, i) => {
+      const c = cards[i % cards.length];
+      return { src: c.avatarUrl, alt: `${c.name}, ${c.title}` };
     });
-  }, [ordered]);
-
-  useEffect(() => { if (open && dialog.current && !dialog.current.open) dialog.current.showModal(); }, [open]);
+  }, [cards]);
 
   if (!ordered.length) {
     return (
@@ -67,58 +85,32 @@ export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
       </div>
     );
   }
-  const m = ordered[front % ordered.length];
   return (
-    <>
-      <div ref={track} className="team-track">
-        <motion.div className="team-stage" style={{ ["--m" as string]: still ? 1 : unfold }}>
-          <div className="team-ring">
-            <h2 id="team-h" className="team-title">The people behind it</h2>
-            <CoverflowCarousel
-              slides={slides}
-              label="CORTEX leadership"
-              introProgress={scrollYProgress}
-              autoRotate={0.09}
-              cardWidth="var(--team-card)"
-              rotate={40}
-              showNavigation
-              onSelectedChange={onSelectedChange}
-            />
-          </div>
-          <div className="team-foot">
-            <div key={m.id} className="div-caption cf-caption">
-              <p className="div-tagline">{m.title}</p>
-              <h3>{m.name}</h3>
-              {m.division && <p className="muted">{m.division}</p>}
-              {isOpenSeat(m) ? <p className="muted small">Announcement coming soon.</p> : <button type="button" className="link" onClick={() => setOpen(m)}>Open profile <ArrowUpRight size={14} /></button>}
-            </div>
-            <Link href="/members" className="link team-dir">Member directory <ArrowRight size={14} /></Link>
-          </div>
-        </motion.div>
-      </div>
-      <dialog ref={dialog} className="sheet" aria-labelledby="team-sheet-name" onClose={() => setOpen(null)} onClick={(e) => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
-        {open && (
-          <article className="sheet-body">
-            <button type="button" className="icon-btn sheet-close" aria-label="Close profile" onClick={() => dialog.current?.close()}><XIcon size={16} /></button>
-            <div className="row" style={{ gap: 18, alignItems: "center" }}>
-              <Avatar name={open.name} src={open.photoUrl} size="lg" />
-              <div>
-                <p className="label-mono" style={{ margin: 0 }}>{open.title}</p>
-                <h2 id="team-sheet-name" style={{ margin: "4px 0 0", fontSize: "2rem" }}>{open.name}</h2>
-                {(open.division || open.branch || open.academicYear) && <p className="small muted" style={{ margin: 0 }}>{[open.division, open.branch, open.academicYear].filter(Boolean).join(", ")}</p>}
-              </div>
-            </div>
-            {open.bio && <p style={{ marginTop: 22 }}>{open.bio}</p>}
-            {open.interests.length > 0 && <div className="chips" style={{ marginTop: 16 }}>{open.interests.map((t) => <span key={t} className="chip on">{t}</span>)}</div>}
-            <div className="row" style={{ marginTop: 24 }}>
-              {open.githubUrl && <a className="icon-btn" href={open.githubUrl} target="_blank" rel="noopener noreferrer nofollow" aria-label="GitHub"><GithubLogo size={17} /></a>}
-              {open.xUrl && <a className="icon-btn" href={open.xUrl} target="_blank" rel="noopener noreferrer nofollow" aria-label="X"><XLogo size={17} /></a>}
-              {open.linkedinUrl && <a className="icon-btn" href={open.linkedinUrl} target="_blank" rel="noopener noreferrer nofollow" aria-label="LinkedIn"><LinkedinLogo size={17} /></a>}
-              {open.profileSlug && <Link className="btn sm primary" href={`/members/${open.profileSlug}`} onClick={() => dialog.current?.close()}>Full profile</Link>}
-            </div>
-          </article>
-        )}
-      </dialog>
-    </>
+    <div ref={track} className="team-track">
+      <motion.div className="team-stage" style={{ ["--m" as string]: still ? 1 : unfold }}>
+        <div className="team-ring">
+          <h2 id="team-h" className="team-title">The people behind it</h2>
+          <CoverflowCarousel
+            slides={slides}
+            label="CORTEX leadership"
+            introProgress={scrollYProgress}
+            autoRotate={0.09}
+            paused={flipped !== null}
+            cardWidth="var(--team-card)"
+            cardAspect={4 / 3}
+            rotate={40}
+            showNavigation
+            onSelectedChange={onSelectedChange}
+            renderSlide={(_, i) => (
+              <ProfileCard data={cards[i % cards.length]} flipped={flipped === i} onFlip={(next) => setFlipped(next ? i : null)} />
+            )}
+          />
+        </div>
+        <div className="team-foot">
+          <p className="muted small">Tap the front card to see more.</p>
+          <Link href="/members" className="link team-dir">Member directory <ArrowRight size={14} /></Link>
+        </div>
+      </motion.div>
+    </div>
   );
 }
