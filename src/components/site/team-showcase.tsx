@@ -58,11 +58,15 @@ export function TeamShowcase({ members }: { members: TeamShowcaseMember[] }) {
     if (activeMember && node && !node.open) node.showModal();
   }, [activeMember]);
 
+  // Centre the featured card by scrolling the gallery only. scrollIntoView would also scroll the window,
+  // which on page load jumped the home page down to this section.
   useEffect(() => {
-    const card = gallery.current?.querySelector<HTMLElement>('[data-featured="true"]');
-    if (!card) return;
+    const strip = gallery.current;
+    const card = strip?.querySelector<HTMLElement>('[data-featured="true"]');
+    if (!strip || !card) return;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    card.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest", inline: "center" });
+    const offset = card.getBoundingClientRect().left - strip.getBoundingClientRect().left;
+    strip.scrollTo({ left: strip.scrollLeft + offset - (strip.clientWidth - card.offsetWidth) / 2, behavior: reduceMotion ? "auto" : "smooth" });
   }, [featuredMember?.id]);
 
   function moveFeatured(direction: -1 | 1) {
