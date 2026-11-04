@@ -97,7 +97,7 @@
 .team-stage { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; justify-content: center; overflow: hidden; --team-card: clamp(200px, 24vw, 320px); }
 .team-ring { position: relative; transform: translateY(calc(var(--m) * -5dvh)); }
 .team-ring button[aria-label$="slide"] { opacity: var(--m); }
-.team-title { position: absolute; left: 50%; top: 50%; z-index: 1; margin: 0; width: max-content; max-width: min(9ch, 80vw); text-align: center; pointer-events: none;
+.team-title { position: absolute; left: 50%; top: 50%; z-index: 1; margin: 0; width: max-content; max-width: min(9ch, 80vw); text-align: center; pointer-events: none; opacity: var(--o);
   font-size: clamp(1.8rem, 3.6vw, 3.2rem); line-height: 1.02;
   transform: translate(-50%, calc(-50% + var(--t) * (-0.5 * var(--team-card) - 76px))) scale(calc(1 - 0.2 * var(--t))); }
 .team-foot { position: absolute; inset: auto 0 5dvh; display: flex; flex-direction: column; align-items: center; gap: 14px; opacity: var(--m); }

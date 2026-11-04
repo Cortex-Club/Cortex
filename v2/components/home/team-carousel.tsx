@@ -43,8 +43,9 @@ export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
   // Same window the carousel uses to unfold (0.45 to 1), so title, caption and cards move together.
   const unfold = useTransform(scrollYProgress, [0.45, 1], [0, 1]);
-  // The title lifts out of the circle first, so the cards never slide across it.
-  const lift = useTransform(scrollYProgress, [0.3, 0.65], [0, 1]);
+  // The title fades out, moves above the row while hidden, then fades back in, so cards never slide across it.
+  const lift = useTransform(scrollYProgress, [0.45, 0.75], [0, 1]);
+  const titleOpacity = useTransform(scrollYProgress, [0.32, 0.45, 0.75, 0.9], [1, 0, 0, 1]);
   const ordered = useMemo(
     () => [...members].sort((a, b) => rank(a.title) - rank(b.title) || a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)),
     [members],
@@ -73,7 +74,7 @@ export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
   return (
     <>
       <div ref={track} className="team-track">
-        <motion.div className="team-stage" style={{ ["--m" as string]: still ? 1 : unfold, ["--t" as string]: still ? 1 : lift }}>
+        <motion.div className="team-stage" style={{ ["--m" as string]: still ? 1 : unfold, ["--t" as string]: still ? 1 : lift, ["--o" as string]: still ? 1 : titleOpacity }}>
           <div className="team-ring">
             <h2 id="team-h" className="team-title">The people behind it</h2>
             <CoverflowCarousel
