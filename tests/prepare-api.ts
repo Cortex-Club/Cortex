@@ -1,7 +1,6 @@
-import { PrismaClient } from "@prisma/client";
+import { db } from "../src/lib/db";
 import { DEFAULT_JOIN } from "../src/lib/constants";
 
-const db = new PrismaClient();
 
 async function main() {
   const url = process.env.DATABASE_URL?.trim();

@@ -1,7 +1,6 @@
-import { PrismaClient } from "@prisma/client";
+import { db } from "../src/lib/db";
 import { DEFAULT_ROLES, PERMISSIONS } from "../src/lib/permissions";
 
-const db = new PrismaClient();
 
 async function main() {
   for (const [key, description] of Object.entries(PERMISSIONS)) {

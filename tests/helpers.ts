@@ -1,7 +1,7 @@
-import { PrismaClient } from "@prisma/client";
+import { db } from "../src/lib/db";
 
 export const BASE = process.env.TEST_BASE_URL ?? "http://localhost:3000";
-export const db = new PrismaClient();
+export { db };
 
 export async function serverUp(): Promise<boolean> {
   try {
