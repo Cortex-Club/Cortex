@@ -15,6 +15,7 @@ const config: NextConfig = {
   outputFileTracingRoot: process.cwd(),
   poweredByHeader: false,
   devIndicators: false,
+  images: { qualities: [75, 90] }, // 90 for the 4x hero robot artwork
   serverExternalPackages: ["@prisma/client", "bcryptjs", "nodemailer"],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
