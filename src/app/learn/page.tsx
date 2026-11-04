@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getViewer } from "@/lib/auth";
-import { listRoadmaps } from "@/server/routes/roadmaps";
+import { listRoadmaps } from "@/server/roadmaps";
 import { RoadmapCard } from "@/components/cards";
 import { Empty, PageHead } from "@/components/ui/misc";
 

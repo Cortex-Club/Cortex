@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { HttpError } from "@/lib/auth";
-import { excerptOf, slugify, toList, uniqueSlug } from "@/lib/utils";
+import { excerptOf, slugify, uniqueSlug } from "@/lib/utils";
 import { notifyUser } from "@/lib/email";
 import { appUrl } from "@/lib/utils";
 import { rateLimit, rejectDuplicate } from "@/lib/rate-limit";
@@ -214,4 +214,3 @@ reports.post("/", async (c) => {
   return ok(c); // idempotent: reporting twice is not an error
 });
 
-void toList;

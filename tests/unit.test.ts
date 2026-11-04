@@ -113,6 +113,8 @@ describe("permission model", () => {
     expect(hasAdminAccess(viewer({ perms: ["event.registrations.view"] }))).toBe(true);
     expect(hasAdminAccess(viewer({ perms: ["event.registrations.manage"] }))).toBe(true);
     expect(hasAdminAccess(viewer({ perms: ["team.collaborate"] }))).toBe(false);
+    expect(hasAdminAccess(viewer({ perms: ["role.assign"] }))).toBe(true);
+    expect(hasAdminAccess(viewer({ perms: [...by.division_lead] }))).toBe(false);
   });
 });
 

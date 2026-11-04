@@ -6,10 +6,10 @@ import { db } from "@/lib/db";
 import { HttpError, grantRole, revokeRole } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { notifyUser, sendTemplate } from "@/lib/email";
-import { parseList, slugify, toList, uniqueSlug } from "@/lib/utils";
+import { parseList, toList, uniqueSlug } from "@/lib/utils";
 import { body, need, ok, router } from "../core";
 import { decideApplication, appAnswers } from "./membership";
-import { UPLOAD_DIR } from "./me";
+import { UPLOAD_DIR } from "../media";
 import { SETTING_DEFAULTS } from "../site";
 import { ADMIN_ROLE_KEYS, DIVISION_LEAD_ROLE_KEYS, MANAGEABLE_ROLE_KEYS } from "@/lib/permissions";
 
@@ -605,4 +605,3 @@ admin.get("/emails", async (c) => {
   return c.json({ items: rows });
 });
 
-void slugify;

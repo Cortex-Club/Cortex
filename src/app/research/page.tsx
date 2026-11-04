@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getViewer } from "@/lib/auth";
 import { DIFFICULTY } from "@/lib/constants";
-import { listResources, resourceTopics } from "@/server/routes/resources";
+import { listResources, resourceTopics } from "@/server/resources";
 import { ResourceCard } from "@/components/cards";
 import { Empty, FilterForm, PageHead, Pagination } from "@/components/ui/misc";
 
