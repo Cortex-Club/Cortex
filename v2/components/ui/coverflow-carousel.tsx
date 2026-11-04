@@ -136,9 +136,9 @@ export function CoverflowCarousel({
         // then over the second half grow and slide out into the row.
         const lap = Math.min(1, t / 0.6);
         const a = (offset / count) * 2 * Math.PI - Math.PI * (1 - lap * lap * (3 - 2 * lap));
-        const s = 0.55;
+        const s = 0.68;
         // Neighbouring cards overlap slightly; the hub sits low so the upper half turns under the title.
-        const r = (count * s * width * 0.88) / (2 * Math.PI);
+        const r = (count * s * width * 0.95) / (2 * Math.PI);
         const hub = r - s * width * 0.3 + window.innerHeight * 0.12; // the 0.12 drops the whole wheel lower
         const m = t < 0.6 ? 0 : ((t - 0.6) / 0.4) ** 2 * (3 - 2 * ((t - 0.6) / 0.4));
         const cx = r * Math.sin(a), cy = hub - r * Math.cos(a);
