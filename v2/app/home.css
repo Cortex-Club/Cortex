@@ -52,18 +52,8 @@
 .about-activities li::before { content: ""; position: absolute; left: 0; top: 0.75em; width: 12px; height: 1px; background: var(--accent); }
 @media (max-width: 767px) { .about-grid { grid-template-columns: 1fr; } .about-sticky { position: static; } .about-activities { grid-template-columns: 1fr; } }
 
-/* ── Divisions: index + parallax gallery ── */
-.div-head { max-width: 640px; margin: 0 auto 48px; text-align: center; }
-.div-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); border-top: 1px solid var(--line); }
-.div-list li { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 28px 28px 32px 0; border-bottom: 1px solid var(--line); }
-.div-list h3 { font-size: clamp(1.6rem, 2.6vw, 2.2rem); margin: 6px 0 0; }
-.div-list p { margin: 0; max-width: 44ch; }
-.div-list .link { margin-top: auto; padding-top: 10px; }
-.pg { position: relative; display: flex; gap: 2vw; height: 160dvh; margin-top: clamp(48px, 8vw, 96px); padding: 2vw; overflow: hidden; box-sizing: border-box; }
-.pg-col { position: relative; display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2vw; height: 100%; will-change: transform; }
-.pg-img { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: 10px; background: var(--bg-2); }
-.pg-img img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-@media (max-width: 767px) { .pg { height: 120dvh; } .pg-col:nth-child(n+3) { display: none; } }
+/* ── Divisions coverflow ── */
+.div-head { max-width: 640px; margin: 0 auto 8px; text-align: center; }
 .div-head h2 { margin-bottom: 14px; }
 .div-caption { max-width: 560px; margin: 8px auto 0; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .div-caption h3 { font-size: clamp(1.8rem, 3vw, 2.6rem); margin: 0; }
