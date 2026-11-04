@@ -583,7 +583,7 @@ admin.delete("/media/:id", async (c) => {
   const m = await db.mediaAsset.findUnique({ where: { id: c.req.param("id") }, select: { id: true, filename: true } });
   if (!m) throw new HttpError(404, "Asset not found.");
   await db.mediaAsset.delete({ where: { id: m.id } });
-  await fs.rm(path.join(UPLOAD_DIR, path.basename(m.filename)), { force: true });
+  await fs.rm(path.join(/*turbopackIgnore: true*/ UPLOAD_DIR, path.basename(m.filename)), { force: true });
   await audit(v.id, "media.upload", { type: "media", id: m.filename }, { op: "delete" });
   return ok(c);
 });

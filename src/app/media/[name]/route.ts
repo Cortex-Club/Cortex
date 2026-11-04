@@ -17,7 +17,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ name: string }
       return new Response(new Uint8Array(asset.data), { headers: { "Content-Type": mime, "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" } });
     }
     // Read legacy uploads during rollout; new files are stored durably in the database.
-    const data = await fs.readFile(path.join(UPLOAD_DIR, safe));
+    const data = await fs.readFile(path.join(/*turbopackIgnore: true*/ UPLOAD_DIR, safe));
     return new Response(new Uint8Array(data), { headers: { "Content-Type": IMAGE_MIME[ext], "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" } });
   } catch {
     return new Response("Not found", { status: 404 });

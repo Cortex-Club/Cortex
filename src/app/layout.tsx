@@ -36,7 +36,7 @@ if(!rm&&!skip){d.setAttribute('data-intro','1')}}catch(e){}})();`;
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [latest] = await getAnnouncements(1).catch(() => []);
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning>
+    <html lang="en" data-theme="light" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: bootstrap() }} />
       </head>

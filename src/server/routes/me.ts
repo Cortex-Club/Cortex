@@ -120,8 +120,8 @@ me.post("/upload", async (c) => {
       throw new HttpError(503, "Image storage is temporarily unavailable. Please try again later.");
     }
     // Local/self-hosted: keep uploads usable before the additive media column is migrated.
-    await fs.mkdir(UPLOAD_DIR, { recursive: true });
-    await fs.writeFile(path.join(UPLOAD_DIR, name), buf);
+    await fs.mkdir(/*turbopackIgnore: true*/ UPLOAD_DIR, { recursive: true });
+    await fs.writeFile(path.join(/*turbopackIgnore: true*/ UPLOAD_DIR, name), buf);
     await db.mediaAsset.create({ data: asset });
   }
   await audit(v.id, "media.upload", { type: "media", id: name });
