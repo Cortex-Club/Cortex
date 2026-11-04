@@ -506,12 +506,25 @@ d("CORTEX API", () => {
       expect(log.data.items.length).toBeGreaterThan(0);
     });
 
-    it("exactly three divisions, no create/delete API", async () => {
-      const items = (await new Client().get("/api/divisions")).data.items;
-      expect(items).toHaveLength(3);
-      expect((await admin.post("/api/admin/divisions", { name: "Fourth" })).status).toBe(404);
-      expect((await admin.del(`/api/admin/divisions/${items[0].id}`)).status).toBe(404);
-      expect((await admin.patch(`/api/admin/divisions/${items[0].id}`, { name: items[0].name })).status).toBe(200);
+    it("lets admins manage divisions while blocking members and visitors", async () => {
+      const visitor = new Client();
+      const member = await makeMember(admin, "Division Permissions");
+      const before = (await visitor.get("/api/divisions")).data.items;
+      expect(before).toHaveLength(3);
+
+      const input = { name: `Test Division ${uniq()}`, tagline: "Temporary API test division" };
+      expect((await visitor.post("/api/admin/divisions", input)).status).toBe(401);
+      expect((await member.c.post("/api/admin/divisions", input)).status).toBe(403);
+
+      const created = await admin.post("/api/admin/divisions", input);
+      expect(created.status).toBe(200);
+      try {
+        expect((await visitor.get("/api/divisions")).data.items).toHaveLength(4);
+        expect((await admin.patch(`/api/admin/divisions/${created.data.id}`, { ...input, name: `${input.name} Updated` })).status).toBe(200);
+      } finally {
+        expect((await admin.del(`/api/admin/divisions/${created.data.id}`)).status).toBe(200);
+      }
+      expect((await visitor.get("/api/divisions")).data.items).toHaveLength(3);
     });
   });
 
