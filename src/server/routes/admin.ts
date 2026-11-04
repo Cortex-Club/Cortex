@@ -576,11 +576,11 @@ admin.delete("/leadership/:id", async (c) => {
 
 admin.get("/media", async (c) => {
   need(c, "site.manage");
-  return c.json({ items: await db.mediaAsset.findMany({ orderBy: { createdAt: "desc" }, take: 100 }) });
+  return c.json({ items: await db.mediaAsset.findMany({ orderBy: { createdAt: "desc" }, take: 100, select: { id: true, filename: true, originalName: true, mime: true, size: true, alt: true, uploaderId: true, createdAt: true } }) });
 });
 admin.delete("/media/:id", async (c) => {
   const v = need(c, "site.manage");
-  const m = await db.mediaAsset.findUnique({ where: { id: c.req.param("id") } });
+  const m = await db.mediaAsset.findUnique({ where: { id: c.req.param("id") }, select: { id: true, filename: true } });
   if (!m) throw new HttpError(404, "Asset not found.");
   await db.mediaAsset.delete({ where: { id: m.id } });
   await fs.rm(path.join(UPLOAD_DIR, path.basename(m.filename)), { force: true });

@@ -1,4 +1,16 @@
-export const appUrl = () => (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+export function appUrl() {
+  const production = process.env.NODE_ENV === "production";
+  const fallback = production ? "https://cortex-club-website.vercel.app" : "http://localhost:3000";
+  try {
+    const configured = process.env.APP_URL?.trim();
+    if (!configured) return fallback;
+    const url = new URL(configured);
+    if ((url.protocol !== "https:" && production) || !["http:", "https:"].includes(url.protocol)) return fallback;
+    return url.origin;
+  } catch {
+    return fallback;
+  }
+}
 
 export function slugify(input: string, max = 60): string {
   const s = input

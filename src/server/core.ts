@@ -25,7 +25,35 @@ export function flattenZod(err: ZodError): Record<string, string> {
 }
 
 export async function body<S extends ZodTypeAny>(c: Ctx, schema: S): Promise<z.infer<S>> {
-  const raw = await c.req.json().catch(() => ({}));
+  const maxBytes = 1024 * 1024;
+  const declaredLength = Number(c.req.header("content-length"));
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) throw new HttpError(413, "Request body is too large.");
+
+  const stream = c.req.raw.body;
+  if (!stream) throw new HttpError(400, "Invalid request body.");
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new HttpError(413, "Request body is too large.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  let raw: unknown;
+  try { raw = JSON.parse(new TextDecoder().decode(bytes)); }
+  catch { throw new HttpError(400, "Invalid JSON request body."); }
   if (raw && typeof raw === "object" && "_cortex_hp" in raw && typeof raw._cortex_hp === "string" && raw._cortex_hp.trim()) {
     throw new HttpError(400, "Invalid request.");
   }

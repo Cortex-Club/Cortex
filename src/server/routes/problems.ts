@@ -124,7 +124,7 @@ export const problemSchema = z.object({
 
 problems.post("/", async (c) => {
   const v = need(c, "problem.suggest");
-  rateLimit(`problem:${v.id}`, 6, 3600_000);
+  await rateLimit(`problem:${v.id}`, 6, 3600_000);
   const d = await body(c, problemSchema);
   const slug = await uniqueSlug(d.title, async (s) => !!(await db.problem.findUnique({ where: { slug: s } })));
   const autoApprove = v.perms.has("problem.approve"); // administrators' own suggestions skip the queue
@@ -174,7 +174,7 @@ problems.post("/:id/start", async (c) => {
 
 problems.post("/:id/submissions", async (c) => {
   const v = need(c, "problem.participate");
-  rateLimit(`submit:${v.id}`, 10, 3600_000);
+  await rateLimit(`submit:${v.id}`, 10, 3600_000);
   const id = c.req.param("id");
   const p = await db.problem.findFirst({ where: { id, approval: "approved" } });
   if (!p) throw new HttpError(404, "Challenge not found.");

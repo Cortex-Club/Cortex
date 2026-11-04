@@ -91,7 +91,7 @@ const teamSchema = z.object({
 
 teams.post("/", async (c) => {
   const v = need(c, "team.create");
-  rateLimit(`team:${v.id}`, 5, 3600_000);
+  await rateLimit(`team:${v.id}`, 5, 3600_000);
   const d = await body(c, teamSchema);
   if (d.problemId && !(await db.problem.findFirst({ where: { id: d.problemId, approval: "approved" } }))) throw new HttpError(422, "That challenge does not exist.", { problemId: "Choose an approved challenge." });
   const slug = await uniqueSlug(d.name, async (s) => !!(await db.team.findUnique({ where: { slug: s } })));
@@ -126,7 +126,7 @@ teams.patch("/:id", async (c) => {
 // ── Requests & invitations ──
 teams.post("/:id/requests", async (c) => {
   const v = need(c, "team.collaborate");
-  rateLimit(`teamreq:${v.id}`, 12, 3600_000);
+  await rateLimit(`teamreq:${v.id}`, 12, 3600_000);
   const { message } = await body(c, z.object({ message: z.string().trim().max(500).optional() }));
   const team = await db.team.findUnique({ where: { id: c.req.param("id") }, include: { members: true } });
   if (!team) throw new HttpError(404, "Team not found.");

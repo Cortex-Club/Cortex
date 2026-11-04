@@ -141,7 +141,7 @@ roadmaps.post("/:id/save", async (c) => {
 
 roadmaps.post("/topics/:topicId/progress", async (c) => {
   const v = need(c, "library.save");
-  rateLimit(`progress:${v.id}`, 120, 60_000);
+  await rateLimit(`progress:${v.id}`, 120, 60_000);
   const { done } = await body(c, z.object({ done: z.boolean() }));
   const topic = await db.roadmapTopic.findUnique({ where: { id: c.req.param("topicId") }, include: { stage: { include: { roadmap: true } } } });
   if (!topic || topic.archivedAt || topic.stage.roadmap.status !== "published") throw new HttpError(404, "Topic not found.");

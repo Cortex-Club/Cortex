@@ -74,10 +74,10 @@ events.post("/:slug/register", async (c) => {
   const viewer = c.get("viewer");
   const e = await db.event.findFirst({ where: { slug: c.req.param("slug"), published: true, archived: false }, include: { _count: { select: { registrations: { where: { status: "confirmed" } } } } } });
   if (!e) throw new HttpError(404, "Event not found.");
-  const d = await body(c, z.object({ name: z.string().trim().min(2).max(100), email: z.string().trim().email().max(200).transform((v) => v.toLowerCase()), answers: z.record(z.string(), z.string().trim().max(1200)).default({}), consent: z.literal(true, { errorMap: () => ({ message: "Please confirm that CORTEX can use these details for event coordination." }) }) }));
+  const d = await body(c, z.object({ name: z.string().trim().min(2).max(100), email: z.string().trim().email().max(200).transform((v) => v.toLowerCase()), answers: z.record(z.string(), z.string().trim().max(1200)).default({}), consent: z.literal(true, { error: "Please confirm that CORTEX can use these details for event coordination." }) }));
   const associatedUser = viewer?.emailVerified && !viewer.suspended ? viewer : null;
   if (associatedUser && d.email !== associatedUser.email.toLowerCase()) throw new HttpError(422, "Use the verified email address on your CORTEX account.", { email: "Use your account email." });
-  rateLimit(`event-register:${e.id}:${clientIp(c)}`, 20, 60 * 60_000, "Too many registration attempts. Please try again later.");
+  await rateLimit(`event-register:${e.id}:${clientIp(c)}`, 20, 60 * 60_000, "Too many registration attempts. Please try again later.");
   const now = new Date();
   if (!e.registrationOpen || e.startsAt <= now || (e.registrationOpensAt && e.registrationOpensAt > now) || (e.registrationClosesAt && e.registrationClosesAt <= now)) throw new HttpError(409, "Registration is not open for this event.");
 

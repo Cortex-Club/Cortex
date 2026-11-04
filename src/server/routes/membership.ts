@@ -54,7 +54,7 @@ membership.get("/", async (c) => {
 
 membership.post("/", async (c) => {
   const v = need(c, "profile.edit_own"); // requires a verified, active account
-  rateLimit(`membership-apply:${v.id}`, 5, 60 * 60_000, "Too many application attempts. Please try again later.");
+  await rateLimit(`membership-apply:${v.id}`, 5, 60 * 60_000, "Too many application attempts. Please try again later.");
   if (!(await getSetting("join")).applicationsOpen) throw new HttpError(409, "Membership applications are closed. A new window opens after a session ends as third-year members move into fourth year, or when a Community position becomes vacant. Selection includes auditions.");
   if (v.membership === "pending") throw new HttpError(409, "You already have an application under review.");
   if (v.membership === "approved") throw new HttpError(409, "You are already a CORTEX member.");

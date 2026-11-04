@@ -34,7 +34,7 @@ async function startSession(c: Parameters<typeof setCookie>[0], userId: string) 
 }
 
 auth.post("/register", async (c) => {
-  rateLimit(`register:${clientIp(c)}`, 8, 3600_000);
+  await rateLimit(`register:${clientIp(c)}`, 8, 3600_000);
   const d = await body(c, z.object({ name: z.string().trim().min(2, "Enter your name.").max(80), email, password }));
   if (await db.user.findUnique({ where: { email: d.email } })) throw new HttpError(409, "An account with this email already exists.", { email: "Already registered — try signing in." });
 
@@ -52,7 +52,7 @@ auth.post("/register", async (c) => {
 
 auth.post("/login", async (c) => {
   const d = await body(c, z.object({ email, password: z.string().min(1).max(128) }));
-  rateLimit(`login:${clientIp(c)}:${d.email}`, 8, 15 * 60_000, "Too many sign-in attempts. Try again in a few minutes.");
+  await rateLimit(`login:${clientIp(c)}:${d.email}`, 8, 15 * 60_000, "Too many sign-in attempts. Try again in a few minutes.");
   const user = await db.user.findUnique({ where: { email: d.email }, include: { profile: { select: { slug: true } } } });
   // Constant-ish work either way so response timing does not reveal whether the account exists.
   const valid = await verifyPassword(d.password, user?.passwordHash ?? (await dummyHash()));
@@ -90,7 +90,7 @@ auth.post("/verify", async (c) => {
 auth.post("/resend-verification", async (c) => {
   const v = needUser(c);
   if (v.emailVerified) return ok(c, { already: true });
-  rateLimit(`resend:${v.id}`, 3, 3600_000, "Verification email already sent a few times. Check your inbox and spam folder.");
+  await rateLimit(`resend:${v.id}`, 3, 3600_000, "Verification email already sent a few times. Check your inbox and spam folder.");
   const token = await issueToken(v.id, "verify", 24 * 3600_000);
   sendTemplate(v.email, "verifyEmail", { name: v.name, url: `${appUrl()}/verify-email?token=${token}` });
   return ok(c);
@@ -98,7 +98,7 @@ auth.post("/resend-verification", async (c) => {
 
 auth.post("/forgot-password", async (c) => {
   const d = await body(c, z.object({ email }));
-  rateLimit(`forgot:${clientIp(c)}`, 6, 3600_000);
+  await rateLimit(`forgot:${clientIp(c)}`, 6, 3600_000);
   const user = await db.user.findUnique({ where: { email: d.email }, include: { profile: true } });
   if (user && user.accountStatus === "active") {
     const token = await issueToken(user.id, "reset", 3600_000);

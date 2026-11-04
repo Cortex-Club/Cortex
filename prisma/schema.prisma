@@ -291,9 +291,20 @@ model MediaAsset {
   originalName String
   mime         String
   size         Int
+  data         Bytes?
   alt          String?
   uploaderId   String?
   createdAt    DateTime @default(now())
+}
+
+// Shared fixed-window limiter for serverless instances. Keys are SHA-256 digests,
+// so raw account identifiers and client IPs are never stored here.
+model RateLimitBucket {
+  key     String   @id
+  count   Int      @default(1)
+  resetAt DateTime
+
+  @@index([resetAt])
 }
 
 // ───────────────────────── Membership ─────────────────────────

@@ -60,6 +60,7 @@ export default async function Home() {
         id: person.id,
         name: profile?.name ?? person.name,
         title: person.title,
+        sortOrder: person.sortOrder,
         bio: profile?.bio ?? person.bio,
         photoUrl: profile?.avatarUrl ?? person.photoUrl,
         githubUrl: profile?.githubUrl ?? person.githubUrl,

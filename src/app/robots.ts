@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
+import { appUrl } from "@/lib/utils";
 
-const SITE_URL = process.env.APP_URL ?? (process.env.NODE_ENV === "production" ? "https://cortex-club-website.vercel.app" : "http://localhost:3000");
+const SITE_URL = appUrl();
 
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: { userAgent: "*", allow: "/", disallow: ["/admin/", "/dashboard/", "/api/"] },
-    sitemap: `${SITE_URL.replace(/\/$/, "")}/sitemap.xml`,
-    host: SITE_URL.replace(/\/$/, ""),
+    sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
   };
 }

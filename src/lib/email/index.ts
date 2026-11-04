@@ -1,4 +1,4 @@
-import nodemailer from "nodemailer";
+import nodemailer, { type Transporter } from "nodemailer";
 import { db } from "../db";
 import { DEFAULT_EMAIL_PREFS, type EmailPrefs } from "../constants";
 import { parseJson } from "../utils";
@@ -16,7 +16,7 @@ import { templates, type Rendered, type TemplateName } from "./templates";
 const MAX_ATTEMPTS = 6;
 const BACKOFF_MIN = [1, 5, 15, 60, 240, 720];
 
-let transporter: nodemailer.Transporter | null | undefined;
+let transporter: Transporter | null | undefined;
 function getTransport() {
   if (transporter !== undefined) return transporter;
   const host = process.env.SMTP_HOST;

@@ -109,7 +109,10 @@ export const UPLOAD_DIR = path.join(process.cwd(), "storage", "uploads");
 
 me.post("/upload", async (c) => {
   const v = need(c, "profile.edit_own");
-  rateLimit(`upload:${v.id}`, 20, 3600_000, "Upload limit reached. Try again later.");
+  await rateLimit(`upload:${v.id}`, 20, 3600_000, "Upload limit reached. Try again later.");
+  const contentLength = Number(c.req.header("content-length"));
+  if (!Number.isFinite(contentLength) || contentLength <= 0) throw new HttpError(411, "A content length is required for uploads.");
+  if (contentLength > 3.5 * 1024 * 1024) throw new HttpError(413, "Images must be 3 MB or smaller.");
   const form = await c.req.parseBody();
   const file = form["file"];
   if (!(file instanceof File)) throw new HttpError(422, "Choose an image to upload.");
@@ -118,9 +121,15 @@ me.post("/upload", async (c) => {
   const kind = sniff(buf);
   if (!kind) throw new HttpError(415, "Only PNG, JPEG, WebP or GIF images are allowed.");
   const name = `${randomToken(12)}.${kind.ext}`;
-  await fs.mkdir(UPLOAD_DIR, { recursive: true });
-  await fs.writeFile(path.join(UPLOAD_DIR, name), buf);
-  await db.mediaAsset.create({ data: { filename: name, originalName: file.name.slice(0, 120), mime: kind.mime, size: file.size, uploaderId: v.id, alt: (form["alt"] as string | undefined)?.slice(0, 200) } });
+  const asset = { filename: name, originalName: file.name.slice(0, 120), mime: kind.mime, size: file.size, uploaderId: v.id, alt: (form["alt"] as string | undefined)?.slice(0, 200) };
+  try {
+    await db.mediaAsset.create({ data: { ...asset, data: new Uint8Array(buf) } });
+  } catch {
+    // Keep uploads usable during rollout before the additive media column is migrated.
+    await fs.mkdir(UPLOAD_DIR, { recursive: true });
+    await fs.writeFile(path.join(UPLOAD_DIR, name), buf);
+    await db.mediaAsset.create({ data: asset });
+  }
   await audit(v.id, "media.upload", { type: "media", id: name });
   return c.json({ ok: true, url: `/media/${name}` });
 });

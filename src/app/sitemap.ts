@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
+import { appUrl } from "@/lib/utils";
 
-const SITE_URL = process.env.APP_URL ?? (process.env.NODE_ENV === "production" ? "https://cortex-club-website.vercel.app" : "http://localhost:3000");
-const base = SITE_URL.replace(/\/$/, "");
+const base = appUrl();
 
 export const dynamic = "force-dynamic";
 

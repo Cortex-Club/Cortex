@@ -1,11 +1,14 @@
-import { describe, expect, it } from "vitest";
-import { slugify, parseList, toList, excerptOf, readingMinutes } from "@/lib/utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { appUrl, slugify, parseList, toList, excerptOf, readingMinutes } from "@/lib/utils";
 import { canManageRoadmap, type Viewer } from "@/lib/auth";
 import { serializeProfile } from "@/server/profiles";
 import { rateLimit, rejectDuplicate } from "@/lib/rate-limit";
 import { templates, esc } from "@/lib/email/templates";
 import { DEFAULT_ROLES, PERMISSIONS } from "@/lib/permissions";
 import { hasAdminAccess } from "@/lib/access";
+import { Hono } from "hono";
+import { z } from "zod";
+import { body, errorHandler, type Env } from "@/server/core";
 
 const viewer = (over: Omit<Partial<Viewer>, "perms"> & { perms?: string[] } = {}): Viewer => ({
   id: "u1", email: "v@example.com", name: "V", slug: "v", avatarUrl: null, emailVerified: true, suspended: false, membership: "approved",
@@ -19,7 +22,16 @@ const profileRow = (over: Record<string, unknown> = {}) =>
     user: { id: "owner", membershipStatus: "approved", roles: [{ role: { key: "member" } }] }, ...over,
   }) as unknown as Parameters<typeof serializeProfile>[0];
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe("utils", () => {
+  it("uses a safe canonical URL when APP_URL is invalid", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("APP_URL", "not a URL");
+    expect(appUrl()).toBe("https://cortex-club-website.vercel.app");
+    vi.stubEnv("APP_URL", "http://localhost:3000");
+    expect(appUrl()).toBe("https://cortex-club-website.vercel.app");
+  });
   it("slugifies safely", () => {
     expect(slugify("Hello, World! — ML 101")).toBe("hello-world-ml-101");
     expect(slugify("   ")).toBe("item");
@@ -105,13 +117,30 @@ describe("permission model", () => {
 });
 
 describe("abuse controls", () => {
-  it("rate limits and blocks duplicates", () => {
+  it("rate limits and blocks duplicates", async () => {
     const k = `t-${Math.random()}`;
-    for (let i = 0; i < 3; i++) rateLimit(k, 3, 1000);
-    expect(() => rateLimit(k, 3, 1000)).toThrow();
+    for (let i = 0; i < 3; i++) await rateLimit(k, 3, 1000);
+    await expect(rateLimit(k, 3, 1000)).rejects.toThrow();
     const u = `u-${Math.random()}`;
     rejectDuplicate(u, "c", "same text");
     expect(() => rejectDuplicate(u, "c", "  SAME text ")).toThrow();
+  });
+});
+
+describe("bounded JSON request bodies", () => {
+  const app = new Hono<Env>();
+  app.onError(errorHandler);
+  app.post("/", async (c) => c.json(await body(c, z.object({ name: z.string() }))));
+
+  it("parses valid JSON and rejects invalid JSON", async () => {
+    expect((await app.request("/", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "CORTEX" }) })).status).toBe(200);
+    expect((await app.request("/", { method: "POST", headers: { "content-type": "application/json" }, body: "{" })).status).toBe(400);
+  });
+
+  it("rejects JSON bodies above one mebibyte", async () => {
+    const oversized = JSON.stringify({ name: "x".repeat(1024 * 1024) });
+    const response = await app.request("/", { method: "POST", headers: { "content-type": "application/json" }, body: oversized });
+    expect(response.status).toBe(413);
   });
 });
 

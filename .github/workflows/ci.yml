@@ -1,0 +1,57 @@
+name: Verify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: cortex
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d cortex"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cortex?schema=public
+      APP_URL: http://localhost:3000
+      SEED_ADMIN_EMAIL: admin@cortex.test
+      SEED_ADMIN_PASSWORD: CortexTestPassword123
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run setup
+      - run: npm run typecheck
+      - name: Start isolated API test server
+        run: |
+          npm run dev > /tmp/cortex-next.log 2>&1 &
+          echo $! > /tmp/cortex-next.pid
+          for i in $(seq 1 60); do
+            if curl --fail --silent http://localhost:3000/api/health >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/cortex-next.log
+          exit 1
+      - run: npm test
+      - run: npm run build

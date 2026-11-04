@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Media" };
 export default async function Media() {
   const v = await getViewer();
   if (!v?.perms.has("site.manage")) notFound();
-  const rows = await db.mediaAsset.findMany({ orderBy: { createdAt: "desc" }, take: 100 });
+  const rows = await db.mediaAsset.findMany({ orderBy: { createdAt: "desc" }, take: 100, select: { id: true, filename: true, originalName: true, size: true, alt: true, createdAt: true } });
   return (
     <div className="stack">
       <h1 style={{ fontSize: "1.6rem" }}>Media</h1>

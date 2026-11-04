@@ -1,0 +1,97 @@
+# CORTEX website and community platform
+
+Next.js App Router, React, Hono API, Prisma, and PostgreSQL (Supabase in production). The repository contains the website, member platform, admin console, database schema, and deployment configuration.
+
+## Admin access
+
+- Production website: `https://cortex-club-website.vercel.app`
+- Admin console: sign in to the website, then open `/admin`.
+- Production credentials are held in Vercel Project Settings → Environment Variables. The bootstrap command reads `ADMIN_EMAIL` and `ADMIN_PASSWORD` (or the `SEED_ADMIN_*` fallback). Never put actual credentials in this file, source code, Git, screenshots, or support messages.
+- Rotate credentials by updating both production variables, then run `npm run admin:sync:production` from a trusted machine with a private `.env.production` containing the matching production `DATABASE_URL` and admin variables. A changed password revokes that account's existing sessions. Do not run this during ordinary builds or deployments.
+- `npm run build` deliberately does not synchronize, create, or reset admin accounts.
+
+### Roles and permissions
+
+The backend checks permissions on every protected API route. Hiding a dashboard link is not authorization.
+
+| Role | Access |
+| --- | --- |
+| Administrator, President, Vice President, Faculty Coordinator | Full platform administration. These are platform roles, not just display titles. |
+| Division Lead / Community Team Lead | Member capabilities plus roadmaps for the assigned division. |
+| Treasurer | Event registration lists and waitlist management. |
+| Community Member / Associate | Member features such as profile, teams, writing, challenges, and contact details members choose to share. |
+| Learner | Basic signed-in profile, directory, discussions, saves, and learning progress. |
+
+An administrator with `role.assign` can grant/revoke roles at `/admin/users`. `site.manage` controls homepage content, divisions, leadership entries, and media at `/admin/website`, `/admin/leadership`, and `/admin/media`. Membership applications are reviewed at `/admin/applications`; events and signups at `/admin/events`; users at `/admin/users`; moderation at `/admin/moderation`; team/project records at `/admin/teams`; Problem Lab at `/admin/problems`; taxonomy at `/admin/taxonomy`; research resources at `/admin/research`; settings at `/admin/settings`; and audit records at `/admin/audit`. Available navigation depends on the signed-in account's permissions.
+
+Public leadership entries can link to an existing public profile using its profile slug. Profile images, social URLs, and interests are taken from the member's own profile when available. Do not create placeholder people or publish a private login email as profile contact information.
+
+## Local setup
+
+Requirements: Node.js 22.12+ and npm. For local development, SQLite is selected by `DATABASE_URL=file:./dev.db`.
+
+```powershell
+npm ci
+Copy-Item .env.example .env
+# Set local-only SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD in .env before a fresh seed.
+npm run setup
+npm run dev
+```
+
+Open `http://localhost:3000`. `npm run setup` is for a new local database: it pushes the schema and seeds initial content and a local admin. Do not use `setup`, `db:reset`, or `prisma db push --force-reset` against production.
+
+Useful local commands:
+
+```powershell
+npm run typecheck
+npm test
+npm run build
+npm run db:push
+npm run db:seed:roles
+```
+
+The API integration tests run only when a server responds at `TEST_BASE_URL` (default `http://localhost:3000`). If no test server is running, those tests are reported as skipped. The GitHub Actions workflow starts an API server against its own temporary PostgreSQL service, runs the integration suite, and builds the app; it never uses production data. Configure branch protection to require the `Verify / check` status before merging if you want GitHub to block unverified changes.
+
+The site uses a PostgreSQL schema in production and SQLite for local development. `scripts/prisma-provider.mjs` chooses the Prisma provider from `DATABASE_URL` before generation/build. Do not commit `.env`, `.env.local`, `.env.production`, database files, or secret values.
+
+## Production environment
+
+Set variables in Vercel → Project → Settings → Environment Variables for the intended Production/Preview environments, then redeploy. Use the Supabase transaction pooler URL for application runtime (port `6543`); use a direct or session-pooler URL only for controlled migration work. Required/optional variables:
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection to the Supabase project. Required. Keep it private. |
+| `APP_URL` | Canonical public URL used in email links and metadata. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Deliberate one-time admin bootstrap/rotation input; keep encrypted and rotate after initial setup. |
+| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | Fresh local seed credentials; do not use as routine production credentials. |
+| `CRON_SECRET` | Shared secret for scheduled endpoints, if configured. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | Account verification, password reset, and platform email. |
+| `GOOGLE_ANALYTICS_ID` | Optional analytics ID; analytics loads only after consent. |
+| `GOOGLE_SITE_VERIFICATION` | Optional Google Search Console verification token. |
+| `NEXT_PUBLIC_INTRO` | Optional intro behavior (`session`, `always`, or `off`). |
+
+Do not paste secret values into GitHub issues, the README, or a public browser console.
+
+## Database migrations and rollout
+
+The schema change in `prisma/migrations/20261104000000_durable_uploads_rate_limits/migration.sql` adds a nullable media byte column and a rate-limit table. It does not delete existing rows. New images become durable in PostgreSQL; the app keeps a local-file fallback for older records during rollout. Persistent rate limits are shared by serverless instances; an in-memory fallback remains if the additive table has not yet been applied.
+
+Before production migration:
+
+1. Take/verify a Supabase backup and confirm the correct project/environment.
+2. Inspect migration state with `npm run db:migrate:status` using the intended production `DATABASE_URL`.
+3. If Prisma reports the existing initial schema migration as pending even though the tables already exist, stop and baseline migration history with the database owner; do not run `migrate deploy` blindly.
+4. When migration history is correctly baselined, apply the additive migration with `npm run db:migrate:deploy`, then verify the new columns/table and test profile image reads/uploads and API rate limiting.
+
+Do not run destructive resets against Supabase. The old `storage/uploads` folder is not durable on Vercel; files that existed only in an old function's local filesystem cannot be recovered by this code. Re-upload an image if the old URL no longer works.
+
+## Deployment
+
+The Vercel project is linked to this repository and deploys the `main` branch. A production deployment builds the app and Prisma client but does not mutate admin accounts or production data. Before promoting schema-dependent code, apply the additive migration using the steps above. Verify the production deployment, sign-in, `/admin`, member profile image delivery, and the public team gallery after deployment.
+
+## Feature notes
+
+- The home team gallery uses visible leadership entries and linked public member profiles. The President is featured first; keyboard arrows, gallery arrows, trackpad horizontal scrolling, touch swipes, and a details dialog are supported.
+- Team members' public interests and profile links come from public profile fields. Private account email, authentication tokens, and password hashes are never part of the public profile payload.
+- New member interest options are maintained in `PROFILE_INTERESTS` in `src/lib/constants.ts`.
+- Admin changes to titles/content should be made in the admin console so the change is auditable and editable later.

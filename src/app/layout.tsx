@@ -15,9 +15,10 @@ import { CopyGuard } from "@/components/site/copy-guard";
 import { CookieConsent } from "@/components/site/cookie-consent";
 import { getAnnouncements } from "@/server/site";
 import { SITE } from "@/lib/constants";
+import { appUrl } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.APP_URL ?? (process.env.NODE_ENV === "production" ? "https://cortex-club-website.vercel.app" : "http://localhost:3000")),
+  metadataBase: new URL(appUrl()),
   title: { default: "CORTEX — AI-Focused Society", template: "%s · CORTEX" },
   description: "A student community exploring artificial intelligence, machine learning and the ideas shaping tomorrow. Dronacharya College of Engineering, Gurugram University.",
   openGraph: { title: "CORTEX — Beyond the obvious.", description: "An AI-focused society at Dronacharya College of Engineering.", type: "website", siteName: "CORTEX", locale: "en_IN" },

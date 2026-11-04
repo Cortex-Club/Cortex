@@ -66,7 +66,7 @@ posts.get("/:id/edit", async (c) => {
 
 posts.post("/", async (c) => {
   const v = need(c, "blog.create");
-  rateLimit(`post:create:${v.id}`, 15, 3600_000);
+  await rateLimit(`post:create:${v.id}`, 15, 3600_000);
   const d = await body(c, postSchema);
   if (d.categoryId && !(await db.category.findUnique({ where: { id: d.categoryId } }))) throw new HttpError(422, "Unknown category.", { categoryId: "Pick a listed category." });
   const slug = await uniqueSlug(d.title, async (s) => !!(await db.post.findUnique({ where: { slug: s } })));
@@ -139,7 +139,7 @@ posts.get("/:id/comments", async (c) => {
 
 posts.post("/:id/comments", async (c) => {
   const v = need(c, "discussion.participate");
-  rateLimit(`comment:${v.id}`, 10, 60_000, "You're posting quickly. Please wait a moment.");
+  await rateLimit(`comment:${v.id}`, 10, 60_000, "You're posting quickly. Please wait a moment.");
   const d = await body(c, z.object({ body: z.string().trim().min(3, "Write at least a few words.").max(4000), parentId: z.string().nullable().optional() }));
   const post = await db.post.findUnique({ where: { id: c.req.param("id") }, include: { author: { include: { profile: true } } } });
   if (!post || post.status !== "published") throw new HttpError(404, "Article not found.");
@@ -177,7 +177,7 @@ export const comments = router();
 
 comments.post("/:id/vote", async (c) => {
   const v = need(c, "discussion.participate");
-  rateLimit(`vote:${v.id}`, 60, 60_000);
+  await rateLimit(`vote:${v.id}`, 60, 60_000);
   const id = c.req.param("id");
   const cm = await db.comment.findUnique({ where: { id } });
   if (!cm || cm.status !== "visible") throw new HttpError(404, "Comment not found.");
@@ -202,7 +202,7 @@ export const reports = router();
 
 reports.post("/", async (c) => {
   const v = need(c, "report.create");
-  rateLimit(`report:${v.id}`, 10, 3600_000);
+  await rateLimit(`report:${v.id}`, 10, 3600_000);
   const d = await body(c, z.object({ targetType: z.enum(["post", "comment"]), targetId: z.string().min(1), reason: z.enum(["spam", "abuse", "misinformation", "off-topic", "other"]), details: z.string().trim().max(1000).optional() }));
   const exists = d.targetType === "post" ? await db.post.findUnique({ where: { id: d.targetId } }) : await db.comment.findUnique({ where: { id: d.targetId } });
   if (!exists) throw new HttpError(404, "That content no longer exists.");
