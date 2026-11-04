@@ -8,6 +8,7 @@ import { CaretLeft, CaretRight } from "@phosphor-icons/react";
  * - colours use v2 tokens (bg-bg-2, text-fg, text-muted, ring-accent) instead of shadcn's;
  * - Phosphor icons instead of lucide (one icon family per project);
  * - `autoRotate` drifts the ring slowly, pausing on hover, focus, drag, off-screen, hidden tab and reduced motion;
+ * - `intro` plays once when first scrolled into view: the cards spin as a round 3D ring, then unfold into the coverflow row;
  * - `onSelectedChange` lets the parent render its own caption, and `label` on a slide overlays a name on the card.
  */
 
@@ -43,6 +44,8 @@ export interface CoverflowCarouselProps {
   loop?: boolean;
   /** Continuous drift in cards per second (0 = off). Only with `loop`. */
   autoRotate?: number;
+  /** Spin in as a round ring, then unfold into the row, the first time the carousel is on screen. */
+  intro?: boolean;
   showCaption?: boolean;
   showPagination?: boolean;
   showNavigation?: boolean;
@@ -64,6 +67,7 @@ export function CoverflowCarousel({
   gap = 0.05,
   loop = true,
   autoRotate = 0,
+  intro = false,
   showCaption = false,
   showPagination = false,
   showNavigation = false,
@@ -86,6 +90,8 @@ export function CoverflowCarousel({
   const dragRef = React.useRef<{ id: number; x: number; pos: number; v: number; t: number } | null>(null);
   /** Reasons the drift is paused (hover, focus, drag, offscreen, settling). */
   const holdRef = React.useRef(new Set<string>());
+  /** Intro progress, 0 = round ring, 1 = coverflow row (also the value when there is no intro). */
+  const introRef = React.useRef(intro ? 0 : 1);
 
   const [selected, setSelected] = React.useState(0);
   const selectedRef = React.useRef(0);
@@ -118,11 +124,27 @@ export function CoverflowCarousel({
       const ramp = Math.pow(distance, falloff);
       // Capped short of edge-on so a far card never turns its back.
       const tilt = Math.min(rotate * ramp, 82) * Math.sign(offset);
-      card.style.transform = `translateX(calc(-50% + ${offset * pitch}px)) translateZ(${-depth * width * ramp}px) rotateY(${-tilt}deg)`;
       // A card teleports across the ring at half a turn out, so it must be invisible by then.
       const edge = loop ? Math.min(1, Math.max(0, count / 2 - distance)) : 1;
-      card.style.opacity = String(Math.max(0, 1 - fade * distance) * edge);
-      card.style.zIndex = String(100 - Math.round(distance));
+      let x = offset * pitch, z = -depth * width * ramp, rot = -tilt;
+      let opacity = Math.max(0, 1 - fade * distance) * edge;
+      const t = introRef.current;
+      if (t < 1) {
+        // Round ring: cards stand on a circle facing out, one full turn that slows to a stop,
+        // and over the second half the circle unfolds into the row.
+        const spin = -2 * Math.PI * Math.pow(1 - t, 3);
+        let a = (offset / count) * 2 * Math.PI + spin;
+        a = Math.atan2(Math.sin(a), Math.cos(a));
+        const r = (count * pitch) / (2 * Math.PI);
+        const m = t < 0.45 ? 0 : ((t - 0.45) / 0.55) ** 2 * (3 - 2 * ((t - 0.45) / 0.55));
+        x = r * Math.sin(a) + (x - r * Math.sin(a)) * m;
+        z = r * (Math.cos(a) - 1) + (z - r * (Math.cos(a) - 1)) * m;
+        rot = (a * 180) / Math.PI + (rot - (a * 180) / Math.PI) * m;
+        opacity = 0.3 + 0.7 * ((Math.cos(a) + 1) / 2) + (opacity - 0.3 - 0.7 * ((Math.cos(a) + 1) / 2)) * m;
+      }
+      card.style.transform = `translateX(calc(-50% + ${x}px)) translateZ(${z}px) rotateY(${rot}deg)`;
+      card.style.opacity = String(opacity);
+      card.style.zIndex = String(t < 1 ? 100 + Math.round((z / width) * 10) : 100 - Math.round(distance));
     });
   }, [count, depth, fade, falloff, gap, loop, rotate]);
 
@@ -227,6 +249,29 @@ export function CoverflowCarousel({
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); io.disconnect(); };
   }, [autoRotate, loop, count, indexAt, paint, select]);
+
+  // Intro: wait until most of the carousel is visible, then run the ring-to-row transition once.
+  React.useEffect(() => {
+    if (introRef.current >= 1 || !rootRef.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { introRef.current = 1; paint(); return; }
+    const holds = holdRef.current;
+    holds.add("intro");
+    let raf = 0;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      const start = performance.now();
+      const tick = (now: number) => {
+        introRef.current = Math.min(1, (now - start) / 2800);
+        paint();
+        if (introRef.current < 1) raf = requestAnimationFrame(tick);
+        else holds.delete("intro");
+      };
+      raf = requestAnimationFrame(tick);
+    }, { threshold: 0.4 });
+    io.observe(rootRef.current);
+    return () => { io.disconnect(); cancelAnimationFrame(raf); };
+  }, [paint]);
 
   React.useEffect(() => () => { if (rafRef.current !== null) cancelAnimationFrame(rafRef.current); }, []);
 

@@ -57,6 +57,7 @@ export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
       <CoverflowCarousel
         slides={slides}
         label="CORTEX leadership"
+        intro
         autoRotate={0.09}
         cardWidth="clamp(200px, 24vw, 320px)"
         rotate={40}
