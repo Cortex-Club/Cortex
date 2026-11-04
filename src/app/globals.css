@@ -1114,7 +1114,7 @@ button:not(.team-gallery-card):not(.team-gallery-select):not(.team-card-details)
   html.is-scrolled .site-header { background: linear-gradient(110deg, color-mix(in srgb, var(--accent) 4%, transparent), transparent 58%), color-mix(in srgb, var(--bg) 65%, transparent); }
   .header-nav { position: static; }
   .nav-backdrop {
-    position: absolute; z-index: 65; top: 100%; left: 0; width: 100vw; height: calc(100dvh - var(--header-h));
+    position: absolute; z-index: 65; top: 100%; left: 0; width: 100%; height: calc(100dvh - var(--header-h));
     min-height: 0; padding: 0; border: 0; border-radius: 0; color: transparent;
     background: rgba(0, 0, 0, .13); box-shadow: none; opacity: 0; visibility: hidden; pointer-events: none;
     backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
@@ -1171,7 +1171,7 @@ button:not(.team-gallery-card):not(.team-gallery-select):not(.team-card-details)
 }
 @media (max-width: 640px) {
   .nav { padding-inline: 14px; }
-  .nav-backdrop { width: 100vw; }
+  .nav-backdrop { width: 100%; }
 }
 
 /* Soft crimson light lives behind the existing robot artwork. */
