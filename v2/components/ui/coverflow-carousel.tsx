@@ -131,21 +131,22 @@ export function CoverflowCarousel({
       let opacity = Math.max(0, 1 - fade * distance) * edge;
       const t = introRef.current;
       if (t < 1) {
-        // Clock face: small upright cards on a flat circle (first card at 12 o'clock) turn one full lap
-        // that slows to a stop, then over the second half slide out into the row.
-        // ponytail: sized for ~8 cards so the circle fits the frame's padding; many more cards will clip.
-        const spin = -2 * Math.PI * Math.pow(1 - t, 3);
-        const a = (offset / count) * 2 * Math.PI + spin;
-        const s = 0.32;
-        // Wide enough for a title in the middle; never so tight that cards overlap.
-        const r = Math.max((count * s * width * 1.15) / (2 * Math.PI), Math.min(window.innerWidth * 0.34, window.innerHeight * 0.34));
+        // Clock face: cards tilted diagonally on a flat circle (first card at 12 o'clock) make exactly one
+        // lap, then over the second half straighten, grow and slide out into the row.
+        const lap = Math.min(1, t / 0.45);
+        const a = (offset / count) * 2 * Math.PI - 2 * Math.PI * (1 - lap * lap * (3 - 2 * lap));
+        // Largest card that keeps the tilted circle on screen (a 45deg card is ~1.41x as wide), capped at 0.46.
+        const k = (count * 1.45) / (2 * Math.PI);
+        const s = Math.min(0.46, (0.48 * Math.min(window.innerWidth, window.innerHeight)) / (width * (k + 0.71)));
+        // Wide enough for a title in the middle; never so tight that the tilted cards overlap.
+        const r = Math.max(k * s * width, Math.min(window.innerWidth * 0.34, window.innerHeight * 0.34));
         const m = t < 0.45 ? 0 : ((t - 0.45) / 0.55) ** 2 * (3 - 2 * ((t - 0.45) / 0.55));
         const cx = r * Math.sin(a), cy = -r * Math.cos(a);
         x = cx + (x - cx) * m;
         z *= m;
         rot *= m;
         opacity = 1 + (opacity - 1) * m;
-        card.style.transform = `translateX(calc(-50% + ${x}px)) translateY(${cy * (1 - m)}px) translateZ(${z}px) rotateY(${rot}deg) scale(${s + (1 - s) * m})`;
+        card.style.transform = `translateX(calc(-50% + ${x}px)) translateY(${cy * (1 - m)}px) translateZ(${z}px) rotateY(${rot}deg) rotateZ(${45 * (1 - m)}deg) scale(${s + (1 - s) * m})`;
       } else {
         card.style.transform = `translateX(calc(-50% + ${x}px)) translateZ(${z}px) rotateY(${rot}deg)`;
       }
