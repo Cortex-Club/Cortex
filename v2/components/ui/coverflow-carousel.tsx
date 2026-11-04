@@ -131,7 +131,7 @@ export function CoverflowCarousel({
       let opacity = Math.max(0, 1 - fade * distance) * edge;
       const t = introRef.current;
       if (t < 1) {
-        // Clock face: cards tilted diagonally on a flat circle (first card at 12 o'clock) make exactly one
+        // Wheel: cards tilted diagonally and turning with a flat circle like spokes (first card at 12 o'clock) make exactly one
         // lap, then over the second half straighten, grow and slide out into the row.
         const lap = Math.min(1, t / 0.45);
         const a = (offset / count) * 2 * Math.PI - 2 * Math.PI * (1 - lap * lap * (3 - 2 * lap));
@@ -146,7 +146,7 @@ export function CoverflowCarousel({
         z *= m;
         rot *= m;
         opacity = 1 + (opacity - 1) * m;
-        card.style.transform = `translateX(calc(-50% + ${x}px)) translateY(${cy * (1 - m)}px) translateZ(${z}px) rotateY(${rot}deg) rotateZ(${45 * (1 - m)}deg) scale(${s + (1 - s) * m})`;
+        card.style.transform = `translateX(calc(-50% + ${x}px)) translateY(${cy * (1 - m)}px) translateZ(${z}px) rotateY(${rot}deg) rotateZ(${(45 + (Math.atan2(Math.sin(a), Math.cos(a)) * 180) / Math.PI) * (1 - m)}deg) scale(${s + (1 - s) * m})`;
       } else {
         card.style.transform = `translateX(calc(-50% + ${x}px)) translateZ(${z}px) rotateY(${rot}deg)`;
       }
