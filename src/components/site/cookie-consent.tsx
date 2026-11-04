@@ -15,7 +15,7 @@ declare global {
   }
 }
 
-export function CookieConsent({ analyticsId }: { analyticsId: string }) {
+export function CookieConsent({ analyticsId, nonce }: { analyticsId: string; nonce?: string }) {
   const [choice, setChoice] = useState<Choice | null>(null);
   const [editing, setEditing] = useState(false);
   const [ready, setReady] = useState(false);
@@ -44,7 +44,7 @@ export function CookieConsent({ analyticsId }: { analyticsId: string }) {
 
   return <>
     {ready && choice === "accepted" && safeId && <>
-      <Script id="cortex-ga-init" strategy="afterInteractive">{`
+      <Script id="cortex-ga-init" strategy="afterInteractive" nonce={nonce}>{`
         window.dataLayer = window.dataLayer || [];
         window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};
         if (!window.__cortexAnalyticsInitialized) {
@@ -55,7 +55,7 @@ export function CookieConsent({ analyticsId }: { analyticsId: string }) {
         window.gtag('consent', 'update', {analytics_storage:'granted', ad_storage:'denied', ad_user_data:'denied', ad_personalization:'denied'});
         window.gtag('config', '${safeId}', {allow_google_signals:false, allow_ad_personalization_signals:false});
       `}</Script>
-      <Script id="cortex-ga-src" src={`https://www.googletagmanager.com/gtag/js?id=${safeId}`} strategy="afterInteractive" />
+      <Script id="cortex-ga-src" nonce={nonce} src={`https://www.googletagmanager.com/gtag/js?id=${safeId}`} strategy="afterInteractive" />
     </>}
     {show && <aside className="cookie-consent" role="dialog" aria-label="Cookie preferences">
       <div className="cookie-consent-copy"><strong>Choose optional analytics</strong><p>Essential storage keeps sign-in and site preferences working. If configured, Google Analytics loads only after you accept. <Link href="/privacy">Privacy policy</Link></p></div>
