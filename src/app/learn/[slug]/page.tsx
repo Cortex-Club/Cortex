@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getViewer } from "@/lib/auth";
-import { getRoadmap } from "@/server/routes/roadmaps";
+import { getRoadmap } from "@/server/roadmaps";
 import { DifficultyChip, PageHead } from "@/components/ui/misc";
 import { RoadmapView } from "./roadmap-view";
 

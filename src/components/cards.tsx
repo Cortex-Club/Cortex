@@ -2,8 +2,8 @@ import Link from "next/link";
 import type { Viewer } from "@/lib/auth";
 import { STAGE_LABEL } from "@/lib/constants";
 import type { PostCard as PostCardData } from "@/server/posts";
-import type { ResourceItem } from "@/server/routes/resources";
-import type { ProblemCard as ProblemCardData } from "@/server/routes/problems";
+import type { ResourceItem } from "@/server/resources";
+import type { ProblemCard as ProblemCardData } from "@/server/problems";
 import { Toggle } from "./ui/act";
 import { Avatar, Cover, DifficultyChip, fmtDate } from "./ui/misc";
 

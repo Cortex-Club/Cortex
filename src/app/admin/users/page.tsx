@@ -18,7 +18,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const canRoles = v.perms.has("role.assign");
   const where: Prisma.UserWhereInput = {};
-  if (sp.q) where.OR = [{ email: { contains: sp.q } }, { profile: { displayName: { contains: sp.q } } }];
+  if (sp.q) where.OR = [{ email: { contains: sp.q, mode: "insensitive" } }, { profile: { displayName: { contains: sp.q, mode: "insensitive" } } }];
   if (sp.membership) where.membershipStatus = sp.membership;
   if (sp.status) where.accountStatus = sp.status;
   if (sp.role) where.roles = { some: { role: { key: sp.role } } };

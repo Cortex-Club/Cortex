@@ -8,11 +8,9 @@ if (!new Set(["localhost", "127.0.0.1", "::1"]).has(baseHost)) throw new Error("
 const up = await serverUp();
 if (up) {
   const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
-  if (!databaseUrl.startsWith("file:")) {
-    let databaseHost = "";
-    try { databaseHost = new URL(databaseUrl).hostname; } catch { throw new Error("Running API tests requires a local DATABASE_URL."); }
-    if (!new Set(["localhost", "127.0.0.1", "::1"]).has(databaseHost)) throw new Error("API tests refuse to run while DATABASE_URL points to a non-local database.");
-  }
+  let databaseHost = "";
+  try { databaseHost = new URL(databaseUrl).hostname; } catch { throw new Error("Running API tests requires a local DATABASE_URL."); }
+  if (!new Set(["localhost", "127.0.0.1", "::1"]).has(databaseHost)) throw new Error("API tests refuse to run while DATABASE_URL points to a non-local database.");
 }
 const d = up ? describe : describe.skip;
 

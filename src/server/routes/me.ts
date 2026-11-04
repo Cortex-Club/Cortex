@@ -10,6 +10,7 @@ import { parseJson, parseList, toList } from "@/lib/utils";
 import { randomToken } from "@/lib/crypto";
 import { body, need, needUser, ok, router } from "../core";
 import { serializeProfile, profileInclude } from "../profiles";
+import { UPLOAD_DIR, sniffImage } from "../media";
 
 export const me = router();
 
@@ -93,20 +94,7 @@ me.get("/settings", async (c) => {
   return c.json({ emailPrefs: { ...DEFAULT_EMAIL_PREFS, ...parseJson(u.emailPrefs, {}) } });
 });
 
-// ── Image uploads (avatars, blog covers). Stored outside /public and served by /media/[name]. ──
-const MAGIC: [string, number[], string][] = [
-  ["png", [0x89, 0x50, 0x4e, 0x47], "image/png"],
-  ["jpg", [0xff, 0xd8, 0xff], "image/jpeg"],
-  ["gif", [0x47, 0x49, 0x46, 0x38], "image/gif"],
-];
-function sniff(buf: Buffer): { ext: string; mime: string } | null {
-  for (const [ext, sig, mime] of MAGIC) if (sig.every((b, i) => buf[i] === b)) return { ext, mime };
-  if (buf.subarray(0, 4).toString() === "RIFF" && buf.subarray(8, 12).toString() === "WEBP") return { ext: "webp", mime: "image/webp" };
-  return null;
-}
-
-export const UPLOAD_DIR = path.join(process.cwd(), "storage", "uploads");
-
+// ── Image uploads (avatars, blog covers). Stored in the database and served by /media/[name]. ──
 me.post("/upload", async (c) => {
   const v = need(c, "profile.edit_own");
   await rateLimit(`upload:${v.id}`, 20, 3600_000, "Upload limit reached. Try again later.");
@@ -118,7 +106,7 @@ me.post("/upload", async (c) => {
   if (!(file instanceof File)) throw new HttpError(422, "Choose an image to upload.");
   if (file.size > 3 * 1024 * 1024) throw new HttpError(413, "Images must be 3 MB or smaller.");
   const buf = Buffer.from(await file.arrayBuffer());
-  const kind = sniff(buf);
+  const kind = sniffImage(buf);
   if (!kind) throw new HttpError(415, "Only PNG, JPEG, WebP or GIF images are allowed.");
   const name = `${randomToken(12)}.${kind.ext}`;
   const asset = { filename: name, originalName: file.name.slice(0, 120), mime: kind.mime, size: file.size, uploaderId: v.id, alt: (form["alt"] as string | undefined)?.slice(0, 200) };

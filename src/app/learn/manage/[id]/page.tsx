@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { canManageRoadmap, getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { getRoadmap } from "@/server/routes/roadmaps";
+import { getRoadmap } from "@/server/roadmaps";
 import { RoadmapEditor, type RoadmapDraft } from "@/components/roadmap-editor";
 import { PageHead } from "@/components/ui/misc";
 

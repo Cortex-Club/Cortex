@@ -51,6 +51,8 @@ const MEMBER: Permission[] = [
   "member.contact_view",
 ];
 const LEAD: Permission[] = [...MEMBER, "roadmap.manage_division"];
+/** Every permission beyond a division lead's: holding any of these gives access to the admin console. */
+export const STAFF_PERMISSIONS = (Object.keys(PERMISSIONS) as Permission[]).filter((p) => !LEAD.includes(p));
 const ADMIN: Permission[] = Object.keys(PERMISSIONS) as Permission[];
 
 export const DEFAULT_ROLES: { key: string; name: string; description: string; permissions: Permission[] }[] = [

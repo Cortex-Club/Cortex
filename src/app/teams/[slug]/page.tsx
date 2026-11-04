@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getViewer } from "@/lib/auth";
-import { getTeam } from "@/server/routes/teams";
+import { getTeam } from "@/server/teams";
 import { Avatar, PageHead } from "@/components/ui/misc";
 import { TeamPanel } from "./team-panel";
 import { getSetting } from "@/server/site";

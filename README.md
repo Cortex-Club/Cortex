@@ -2,6 +2,43 @@
 
 Next.js App Router, React, Hono API, Prisma, and PostgreSQL (Supabase in production). The repository contains the website, member platform, admin console, database schema, and deployment configuration.
 
+## Architecture
+
+```
+src/
+  app/                 Next.js pages (server components) and route handlers
+    api/[[...route]]/  mounts the Hono API at /api (the only API entry point)
+    admin/             admin console pages; each page checks permissions server-side
+    media/[name]/      serves uploaded images
+  server/              server-only code
+    app.ts             Hono app: middleware (origin guard, viewer), route mounting, cron endpoint
+    core.ts            request helpers: body() with size cap + Zod, need() permission check, errors
+    routes/            HTTP handlers, one file per area (auth, me, posts, teams, events, admin, ...)
+    posts.ts, profiles.ts, roadmaps.ts, problems.ts, resources.ts, teams.ts
+                       read queries shared by API routes and server components
+    site.ts            site settings, divisions, leadership, announcements
+    media.ts           upload folder, image types, file-signature check
+  lib/                 shared modules
+    auth.ts            sessions, viewer resolution, requirePerm()
+    permissions.ts     every permission and the default role -> permission map
+    db.ts, rate-limit.ts, audit.ts, crypto.ts, email/ (outbox + templates)
+    constants.ts, utils.ts, api-client.ts   (safe to import from client components)
+  components/
+    site/              header/navbar, footer, intro and page effects
+    ui/                generic building blocks (forms, Markdown, buttons, pagination)
+    brand/, events/, profile/, admin/, cards.tsx, *-editor.tsx   feature components
+prisma/                schema.prisma, migrations/, seed scripts
+tests/                 unit.test.ts (no server) and api.test.ts (against a running local server)
+```
+
+**Request flow.** Pages render on the server and read data by calling `src/server/*` query functions directly; they never call the HTTP API. Client components change data through `api()` in `src/lib/api-client.ts`, which calls `/api/...`. Every API handler validates input with `body(c, zodSchema)` and authorizes with `need(c, "permission.key")`; hidden UI is never treated as authorization.
+
+**Conventions.**
+- Pages and components import queries from `@/server/<area>`, never from `@/server/routes/*`. Route files contain HTTP handling only.
+- New permissions go in `PERMISSIONS` in `src/lib/permissions.ts`, then `npm run db:seed:roles`.
+- Modules that use `node:*` or the database stay under `src/server` or in server-only `src/lib` files (`db`, `auth`, `crypto`, `email`, `rate-limit`, `audit`), never in client components.
+- Schema changes always ship as a Prisma migration (see Local setup).
+
 ## Admin access
 
 - Production website: `https://cortex-club-website.vercel.app`
@@ -39,31 +76,34 @@ Public leadership entries can link to an existing public profile using its profi
 
 ## Local setup
 
-Requirements: Node.js 24 and npm. For local development, SQLite is selected by `DATABASE_URL=file:./dev.db`.
+Requirements: Node.js 24, npm, and Docker. Local development uses PostgreSQL 16 from `docker-compose.yml`, the same engine as CI and production.
 
 ```powershell
 npm ci
 Copy-Item .env.example .env
 # Set local-only SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD in .env before a fresh seed.
-npm run setup
+npm run db:up      # starts the local PostgreSQL container
+npm run setup      # generates the client, applies migrations, seeds content and a local admin
 npm run dev
 ```
 
-Open `http://localhost:3000`. `npm run setup` is for a new local database: it pushes the schema and seeds initial content and a local admin. Do not use `setup`, `db:reset`, or `prisma db push --force-reset` against production.
+Open `http://localhost:3000`. `npm run setup` is for a new local database. Do not use `setup` or `db:reset` against production.
 
 Useful local commands:
 
 ```powershell
 npm run typecheck
-npm test
+npm test           # start `npm run dev` first to include the API integration tests
 npm run build
-npm run db:push
+npm run db:reset   # drops and recreates the local database, then seeds it
 npm run db:seed:roles
 ```
 
+Schema changes: edit `prisma/schema.prisma`, then run `npx prisma migrate dev --name <change>` and commit the new folder under `prisma/migrations/`. Production applies it with `npm run db:migrate:deploy` (see below).
+
 The API integration tests run only when a server responds at `TEST_BASE_URL` (default `http://localhost:3000`). If no test server is running, those tests are reported as skipped. For a local isolated test database, run `npm run test:prepare` after seeding; it opens applications in that test database so membership-flow tests can run. The suite also verifies that closing applications returns 409 and stores no application. The GitHub Actions workflow starts an API server against its own temporary PostgreSQL service, runs the integration suite, and builds the app; it never uses production data. Do not run API tests or `test:prepare` against production data. Configure branch protection to require the `Verify / check` status before merging if you want GitHub to block unverified changes.
 
-The site uses a PostgreSQL schema in production and SQLite for local development. `scripts/prisma-provider.mjs` chooses the Prisma provider from `DATABASE_URL` before generation/build. Do not commit `.env`, `.env.local`, `.env.production`, database files, or secret values.
+PostgreSQL is used everywhere, so local, CI and production run the same migrations. Do not commit `.env`, `.env.local`, `.env.production`, database files, or secret values.
 
 ## Production environment
 

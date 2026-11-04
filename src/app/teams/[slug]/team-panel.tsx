@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Act } from "@/components/ui/act";
 import { AutoForm } from "@/components/ui/auto-form";
 import { TEAM_STATUS } from "@/lib/constants";
-import type { TeamDoc } from "@/server/routes/teams";
+import type { TeamDoc } from "@/server/teams";
 
 export function TeamPanel({ team: t, canCollaborate, signedIn, canModerate, meId, applicationsOpen }: { team: TeamDoc; canCollaborate: boolean; signedIn: boolean; canModerate: boolean; meId: string | null; applicationsOpen: boolean }) {
   const [roleEdit, setRoleEdit] = useState<string | null>(null);
