@@ -616,6 +616,7 @@ details.panel > .inner { padding: 6px 16px 16px; border-top: 1px solid var(--lin
 .hero-tags { right: 4%; top: 27%; color: var(--fg); }
 .hero-slash { opacity: .25; transform: translate3d(var(--parallax-x), var(--parallax-y), 0) skewX(-24deg); transition: transform .18s linear; }
 :root:not([data-theme="dark"]) .hero-slash { background: linear-gradient(180deg, rgba(9,9,9,.9), transparent 82%); }
+:root[data-theme="dark"] .hero-slash.thin { display: none; }
 .robot { right: 4%; width: min(48%, 650px); opacity: calc(var(--robot-opacity) * .92); }
 :root[data-theme="dark"] .robot { filter: saturate(.88) contrast(1.08); }
 

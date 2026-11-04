@@ -32,7 +32,7 @@ function SectionHead({ id, eyebrow, title, blurb, href, cta }: { id?: string; ey
 
 export default async function Home() {
   const viewer = await getViewer();
-  const [hero, about, join, divisionSection, divisions, leadership, posts, featuredRes, roadmaps, problems, memberCount] = await Promise.all([
+  const [hero, about, join, divisionSection, divisions, leadership, posts, featuredRes, roadmaps, problems, memberCount, upcomingEvents] = await Promise.all([
     getSetting("hero"),
     getSetting("about"),
     getSetting("join"),
@@ -44,8 +44,8 @@ export default async function Home() {
     listRoadmaps(viewer, { take: 3 }),
     listProblems(viewer, { take: 3 }),
     db.user.count({ where: { membershipStatus: "approved" } }),
+    db.event.findMany({ where: { published: true, archived: false, startsAt: { gte: new Date() } }, orderBy: [{ featured: "desc" }, { startsAt: "asc" }], take: 3, include: { _count: { select: { registrations: { where: { status: "confirmed" } } } } } }),
   ]);
-  const upcomingEvents = await db.event.findMany({ where: { published: true, archived: false, startsAt: { gte: new Date() } }, orderBy: [{ featured: "desc" }, { startsAt: "asc" }], take: 3, include: { _count: { select: { registrations: { where: { status: "confirmed" } } } } } });
   const profileSlugs = [...new Set(leadership.map((person) => person.profileSlug).filter((slug): slug is string => !!slug))];
   const profileRows = profileSlugs.length ? await db.profile.findMany({
     where: { slug: { in: profileSlugs }, isPublic: true, user: { accountStatus: "active", emailVerifiedAt: { not: null } } },

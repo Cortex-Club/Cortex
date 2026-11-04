@@ -42,6 +42,12 @@ export function ScrollParallax() {
     }
     if (!layers.length) return;
 
+    const anchors = new Map<Element, Layer[]>();
+    for (const layer of layers) {
+      const group = anchors.get(layer.anchor);
+      if (group) group.push(layer);
+      else anchors.set(layer.anchor, [layer]);
+    }
     const root = document.documentElement;
     let raf = 0;
 
@@ -49,19 +55,21 @@ export function ScrollParallax() {
       raf = 0;
       const vh = window.innerHeight;
       const damp = window.innerWidth < 700 ? 0.72 : 1;
-      for (const layer of layers) {
-        if (!layer.visible) continue;
-        const r = layer.anchor.getBoundingClientRect();
-        let shift = (vh / 2 - (r.top + r.height / 2)) * layer.speed;
-        shift = Math.max(-MAX_SHIFT, Math.min(MAX_SHIFT, shift * damp));
-        layer.el.style.setProperty("--sp", `${shift.toFixed(1)}px`);
+      // Measure each visible section once, then update its associated layers.
+      for (const [anchor, anchoredLayers] of anchors) {
+        if (!anchoredLayers.some((layer) => layer.visible)) continue;
+        const r = anchor.getBoundingClientRect();
+        const viewportOffset = vh / 2 - (r.top + r.height / 2);
+        for (const layer of anchoredLayers) {
+          if (!layer.visible) continue;
+          const shift = Math.max(-MAX_SHIFT, Math.min(MAX_SHIFT, viewportOffset * layer.speed * damp));
+          layer.el.style.setProperty("--sp", `${shift.toFixed(1)}px`);
+        }
       }
     };
     const schedule = () => { if (!raf) raf = requestAnimationFrame(update); };
 
     // Only layers whose section is near the viewport are updated.
-    const anchors = new Map<Element, Layer[]>();
-    for (const layer of layers) anchors.set(layer.anchor, [...(anchors.get(layer.anchor) ?? []), layer]);
     const observer = "IntersectionObserver" in window
       ? new IntersectionObserver((entries) => {
           for (const entry of entries) anchors.get(entry.target)?.forEach((layer) => { layer.visible = entry.isIntersecting; });

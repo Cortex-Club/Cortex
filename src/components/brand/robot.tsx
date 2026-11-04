@@ -11,7 +11,6 @@ export function Robot({ className = "" }: { className?: string }) {
         height={887}
         alt=""
         sizes="(max-width: 860px) 148vw, 72vw"
-        loading="eager"
       />
       <Image
         className="robot-art robot-art-light"
@@ -20,7 +19,6 @@ export function Robot({ className = "" }: { className?: string }) {
         height={887}
         alt=""
         sizes="(max-width: 860px) 148vw, 72vw"
-        loading="eager"
       />
       <span className="robot-eye-glow" />
     </div>
