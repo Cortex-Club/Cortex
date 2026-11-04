@@ -131,16 +131,16 @@ export function CoverflowCarousel({
       let opacity = Math.max(0, 1 - fade * distance) * edge;
       const t = introRef.current;
       if (t < 1) {
-        // Half wheel: a big wheel with its hub low in the stage, so only the top arc shows (the stage clips the rest).
+        // Half wheel: the hub sits low in the stage, so only the upper half shows (the stage clips the rest).
         // Cards ride it upright like Ferris-wheel cars for exactly one lap (first card ends at 12 o'clock),
         // then over the second half grow and slide out into the row.
-        const lap = Math.min(1, t / 0.45);
+        const lap = Math.min(1, t / 0.6);
         const a = (offset / count) * 2 * Math.PI - 2 * Math.PI * (1 - lap * lap * (3 - 2 * lap));
         const s = 0.72;
-        // Big enough that the arch clears the title; never so tight that the cards overlap.
-        const r = Math.max((count * s * width * 1.15) / (2 * Math.PI), Math.min(window.innerHeight * 0.75, window.innerWidth * 0.9));
-        const hub = r * 0.6;
-        const m = t < 0.45 ? 0 : ((t - 0.45) / 0.55) ** 2 * (3 - 2 * ((t - 0.45) / 0.55));
+        // Tightest wheel where the cards don't overlap; the hub sits low so the upper half turns under the title.
+        const r = (count * s * width * 1.12) / (2 * Math.PI);
+        const hub = r - s * width * 0.3;
+        const m = t < 0.6 ? 0 : ((t - 0.6) / 0.4) ** 2 * (3 - 2 * ((t - 0.6) / 0.4));
         const cx = r * Math.sin(a), cy = hub - r * Math.cos(a);
         x = cx + (x - cx) * m;
         z *= m;

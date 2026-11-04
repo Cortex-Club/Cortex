@@ -30,8 +30,8 @@ const isOpenSeat = (m: TeamShowcaseMember) => m.name.trim().toLowerCase() === "t
 const MIN_CARDS = 8;
 
 /**
- * Leadership, pinned while you scroll: the cards start as a clock-face circle around the section title, turn,
- * then open out into the coverflow row as the title rises above it. The caption follows the front card.
+ * Leadership, pinned while you scroll: the cards ride the upper half of a wheel under the title for one slow
+ * turn, then open out into the coverflow row. The caption follows the front card.
  */
 export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -41,11 +41,8 @@ export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
   const track = useRef<HTMLDivElement>(null);
   const still = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
-  // Same window the carousel uses to unfold (0.45 to 1), so title, caption and cards move together.
-  const unfold = useTransform(scrollYProgress, [0.45, 1], [0, 1]);
-  // The title fades out, moves above the row while hidden, then fades back in, so cards never slide across it.
-  const lift = useTransform(scrollYProgress, [0.45, 0.75], [0, 1]);
-  const titleOpacity = useTransform(scrollYProgress, [0.32, 0.45, 0.75, 0.9], [1, 0, 0, 1]);
+  // Same window the carousel uses to unfold (0.6 to 1), so title, caption and cards move together.
+  const unfold = useTransform(scrollYProgress, [0.6, 1], [0, 1]);
   const ordered = useMemo(
     () => [...members].sort((a, b) => rank(a.title) - rank(b.title) || a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)),
     [members],
@@ -74,7 +71,7 @@ export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
   return (
     <>
       <div ref={track} className="team-track">
-        <motion.div className="team-stage" style={{ ["--m" as string]: still ? 1 : unfold, ["--t" as string]: still ? 1 : lift, ["--o" as string]: still ? 1 : titleOpacity }}>
+        <motion.div className="team-stage" style={{ ["--m" as string]: still ? 1 : unfold }}>
           <div className="team-ring">
             <h2 id="team-h" className="team-title">The people behind it</h2>
             <CoverflowCarousel

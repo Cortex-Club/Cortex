@@ -92,14 +92,14 @@
 .empty-cal p { margin: 0; max-width: 56ch; color: var(--muted); }
 @media (max-width: 767px) { .event-row { grid-template-columns: 72px 1fr; gap: 16px; } .event-date b { font-size: 2.6rem; } .event-when, .event-arrow { display: none; } }
 
-/* ── Team: pinned clock-face circle that opens into the coverflow row (--m: 0 circle, 1 row) ── */
-.team-track { position: relative; height: 260dvh; }
+/* ── Team: pinned half wheel under the title that opens into the coverflow row (--m: 0 wheel, 1 row) ── */
+.team-track { position: relative; height: 340dvh; }
 .team-stage { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; justify-content: center; overflow: hidden; --team-card: clamp(200px, 24vw, 320px); }
 .team-ring { position: relative; transform: translateY(calc(var(--m) * -5dvh)); }
 .team-ring button[aria-label$="slide"] { opacity: var(--m); }
-.team-title { position: absolute; left: 50%; top: 50%; z-index: 1; margin: 0; width: max-content; max-width: min(9ch, 80vw); text-align: center; pointer-events: none; opacity: var(--o);
+.team-title { position: absolute; left: 50%; top: 50%; z-index: 1; margin: 0; width: max-content; max-width: min(9ch, 80vw); text-align: center; pointer-events: none;
   font-size: clamp(1.8rem, 3.6vw, 3.2rem); line-height: 1.02;
-  transform: translate(-50%, calc(-50% + var(--t) * (-0.5 * var(--team-card) - 76px))) scale(calc(1 - 0.2 * var(--t))); }
+  transform: translate(-50%, calc(-50% - 0.5 * var(--team-card) - 76px)) scale(0.8); }
 .team-foot { position: absolute; inset: auto 0 5dvh; display: flex; flex-direction: column; align-items: center; gap: 14px; opacity: var(--m); }
 .team-dir { font-size: 0.9rem; }
 @media (prefers-reduced-motion: reduce) { .team-track { height: auto; } .team-stage { position: static; height: auto; padding: 120px 0 80px; } .team-foot { position: static; margin-top: 24px; } }
