@@ -8,7 +8,7 @@ import { getSetting } from "@/server/site";
 import { AutoForm, type FieldDef } from "@/components/ui/auto-form";
 import { PageHead, fmtDate } from "@/components/ui/misc";
 
-export const metadata: Metadata = { title: "Join CORTEX", description: "Learn how CORTEX selects Community members through audition rounds and when applications open." };
+export const metadata: Metadata = { title: "Join CORTEX", description: "CORTEX welcomes interested students from every branch. Learn how Community membership auditions work and when applications open." };
 export const dynamic = "force-dynamic";
 
 export default async function JoinPage() {
@@ -39,7 +39,7 @@ export default async function JoinPage() {
 
   return (
     <>
-      <PageHead eyebrow="Community membership" title="Join CORTEX">Membership is selective and includes auditions. Applications open after a session ends, when current third-year members move into fourth year, or when a Community position becomes vacant. An account or application alone does not make someone a Community member.</PageHead>
+      <PageHead eyebrow="A college-wide community" title="Join CORTEX">Students from every branch who are interested in AI, software, data or technology are welcome to learn with CORTEX. Community membership is a separate selective pathway with auditions. Applications open after a session ends, when current third-year members move into fourth year, or when a Community position becomes vacant. An account or application alone does not make someone a Community member.</PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
         <div className="grid" style={{ gridTemplateColumns: "minmax(0,1fr) 360px", gap: 48, alignItems: "start" }}>
           <div>

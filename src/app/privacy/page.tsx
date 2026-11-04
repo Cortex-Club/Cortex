@@ -13,7 +13,7 @@ export default function PrivacyPolicyPage() {
   return <>
     <PageHead eyebrow="Your information" title="Privacy policy">Last updated {updated}. This policy explains how the CORTEX website handles information you provide and technical information needed to run the service.</PageHead>
     <article className="container legal-page">
-      <section><h2>Who operates this site</h2><p>CORTEX is an AI-focused student society at Dronacharya College of Engineering, Gurugram University. For privacy questions or requests, contact <a className="link" href="mailto:thecortex.aiml26@gmail.com">the CORTEX team</a>.</p></section>
+      <section><h2>Who operates this site</h2><p>CORTEX is a college-wide student community at Dronacharya College of Engineering, Gurugram University. It welcomes interested students from every branch. For privacy questions or requests, contact <a className="link" href="mailto:thecortex.aiml26@gmail.com">the CORTEX team</a>.</p></section>
       <section><h2>Information we collect</h2><p>Depending on how you use the site, CORTEX may process:</p><ul>
         <li>Account details such as your name, email address and password hash.</li>
         <li>Profile details you choose to add, such as your branch, academic year, biography, skills, interests, links and profile image.</li>

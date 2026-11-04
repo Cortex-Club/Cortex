@@ -60,26 +60,26 @@ export const DEFAULT_DIVISION_SECTION = {
 
 export const DEFAULT_CONTACT = {
   email: "",
-  location: "Dronacharya College of Engineering, Gurugram",
+  location: "Dronacharya College of Engineering · Gurugram University",
   github: "",
   x: "",
 };
 
 export const DEFAULT_JOIN = {
   heading: "Become a member",
-  intro: "Anyone can create an account and read, discuss and learn. Community members are selected through auditions and can publish, propose challenges and build teams.",
+  intro: "CORTEX is a college-wide community for students interested in AI, software, data and technology. Students from every branch are welcome to learn; Community membership is a separate selective pathway with auditions. Prior technical experience is not required.",
   applicationsOpen: false,
   benefits: [
-    "Publish technical articles on CORTEX Insights",
-    "Propose challenges in the Problem Lab",
-    "Form project teams across all divisions",
-    "Take part in member-only collaboration",
+    "Write and publish approved technical articles",
+    "Propose challenges for the Problem Lab",
+    "Form project teams across different interests and divisions",
+    "Collaborate with other CORTEX Community members",
   ],
-  requirements: ["Membership requirements will be announced by the society."],
+  requirements: ["Students from every branch at Dronacharya College of Engineering are welcome to apply when a selection window opens. Interest and commitment matter; prior technical experience is not required."],
   process: [
     "Create an account and verify your email",
     "Complete your profile",
-    "Apply during an open window after a session ends or when a Community position becomes vacant",
+    "Apply when the administrator opens a window after a session ends, when current third-year members move into fourth year, or when a Community position becomes vacant",
     "Take part in the audition round",
     "CORTEX will contact you with the selection outcome",
   ],

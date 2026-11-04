@@ -20,9 +20,9 @@ import { appUrl } from "@/lib/utils";
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),
   title: { default: "CORTEX — AI-Focused Society", template: "%s · CORTEX" },
-  description: "A student community exploring artificial intelligence, machine learning and the ideas shaping tomorrow. Dronacharya College of Engineering, Gurugram University.",
-  openGraph: { title: "CORTEX — Beyond the obvious.", description: "An AI-focused society at Dronacharya College of Engineering.", type: "website", siteName: "CORTEX", locale: "en_IN" },
-  twitter: { card: "summary_large_image", title: "CORTEX — Beyond the obvious.", description: "An AI-focused society at Dronacharya College of Engineering." },
+  description: "A college-wide community at Dronacharya College of Engineering for students interested in artificial intelligence, software, data and technology.",
+  openGraph: { title: "CORTEX — Beyond the obvious.", description: "A college-wide community for students curious about AI, software, data and technology.", type: "website", siteName: "CORTEX", locale: "en_IN" },
+  twitter: { card: "summary_large_image", title: "CORTEX — Beyond the obvious.", description: "A college-wide community for students curious about AI, software, data and technology." },
   verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
 };
 export const viewport: Viewport = { themeColor: "#f5f5f5" };
