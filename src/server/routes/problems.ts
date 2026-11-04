@@ -14,7 +14,7 @@ export type ProblemFilters = { q?: string; difficulty?: string; stage?: string; 
 
 export async function listProblems(viewer: Viewer | null, f: ProblemFilters) {
   const where: Prisma.ProblemWhereInput = { approval: "approved" };
-  if (f.q) where.OR = [{ title: { contains: f.q } }, { description: { contains: f.q } }, { concepts: { contains: f.q } }, { skills: { contains: f.q } }];
+  if (f.q) where.OR = [{ title: { contains: f.q, mode: "insensitive" } }, { description: { contains: f.q, mode: "insensitive" } }, { concepts: { contains: f.q, mode: "insensitive" } }, { skills: { contains: f.q, mode: "insensitive" } }];
   if (f.difficulty) where.difficulty = f.difficulty;
   if (f.stage) where.stage = f.stage;
   if (f.concept) where.concepts = { contains: `"${f.concept}"` };

@@ -21,7 +21,7 @@ function localLimit(key: string, limit: number, windowMs: number, message: strin
 }
 
 /**
- * Shared fixed-window limit, stored in Postgres/SQLite so Vercel instances agree.
+ * Shared fixed-window limit, stored in Postgres so Vercel instances agree.
  * If the additive limiter table has not been migrated yet, retain the former
  * per-instance limit until the migration is applied, avoiding an outage.
  */

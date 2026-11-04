@@ -36,7 +36,7 @@ admin.get("/users", async (c) => {
   need(c, "user.manage");
   const q = c.req.query();
   const where: Prisma.UserWhereInput = {};
-  if (q.q) where.OR = [{ email: { contains: q.q } }, { profile: { displayName: { contains: q.q } } }];
+  if (q.q) where.OR = [{ email: { contains: q.q, mode: "insensitive" } }, { profile: { displayName: { contains: q.q, mode: "insensitive" } } }];
   if (q.membership) where.membershipStatus = q.membership;
   if (q.status) where.accountStatus = q.status;
   if (q.role) where.roles = { some: { role: { key: q.role } } };

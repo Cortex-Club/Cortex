@@ -15,8 +15,8 @@ export type TeamFilters = { q?: string; status?: string; skill?: string; problem
 
 export async function listTeams(f: TeamFilters) {
   const where: Prisma.TeamWhereInput = { status: f.status ? f.status : { not: "archived" } };
-  if (f.q) where.OR = [{ name: { contains: f.q } }, { description: { contains: f.q } }, { objective: { contains: f.q } }];
-  if (f.skill) where.skills = { contains: f.skill };
+  if (f.q) where.OR = [{ name: { contains: f.q, mode: "insensitive" } }, { description: { contains: f.q, mode: "insensitive" } }, { objective: { contains: f.q, mode: "insensitive" } }];
+  if (f.skill) where.skills = { contains: f.skill, mode: "insensitive" };
   if (f.problem) where.problem = { slug: f.problem };
   const take = f.take ?? 12;
   const page = Math.max(1, f.page ?? 1);

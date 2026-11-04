@@ -1,6 +1,6 @@
 // CORTEX data model.
 // Enum-like fields are plain strings (validated in src/lib/constants.ts) and list fields are JSON-encoded
-// strings, so the same schema works on SQLite (dev) and PostgreSQL (prod) — only `provider` changes.
+// strings. PostgreSQL everywhere: local (docker-compose.yml), CI and production (Supabase).
 
 generator client {
   provider = "prisma-client-js"

@@ -83,11 +83,11 @@ export async function listMembers(viewer: Viewer | null, f: DirectoryFilters) {
     isPublic: true,
   };
   const and: Prisma.ProfileWhereInput[] = [];
-  if (f.q) and.push({ displayName: { contains: f.q } });
+  if (f.q) and.push({ displayName: { contains: f.q, mode: "insensitive" } });
   if (f.division) and.push({ division: { slug: f.division } });
   if (f.branch) and.push({ branch: f.branch });
   if (f.year) and.push({ academicYear: f.year });
-  if (f.skill) and.push({ OR: [{ skills: { contains: f.skill } }, { interests: { contains: f.skill } }] });
+  if (f.skill) and.push({ OR: [{ skills: { contains: f.skill, mode: "insensitive" } }, { interests: { contains: f.skill, mode: "insensitive" } }] });
   if (f.interest) and.push({ interests: { contains: JSON.stringify(f.interest) } });
   if (and.length) where.AND = and;
 
