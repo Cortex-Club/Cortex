@@ -8,7 +8,7 @@ import { audit } from "@/lib/audit";
 import { notifyUser, sendTemplate } from "@/lib/email";
 import { parseList, toList, uniqueSlug } from "@/lib/utils";
 import { body, need, ok, router } from "../core";
-import { decideApplication, appAnswers } from "./membership";
+import { decideApplication, appAnswers } from "../membership";
 import { UPLOAD_DIR } from "../media";
 import { SETTING_DEFAULTS } from "../site";
 import { ADMIN_ROLE_KEYS, DIVISION_LEAD_ROLE_KEYS, MANAGEABLE_ROLE_KEYS } from "@/lib/permissions";
