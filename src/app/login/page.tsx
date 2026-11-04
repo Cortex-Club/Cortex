@@ -7,7 +7,9 @@ import { LoginForm } from "./login-form";
 export const metadata: Metadata = { title: "Sign in", description: "Sign in to your CORTEX account.", robots: { index: false, follow: false } };
 
 function safeNext(n?: string, slug?: string | null) {
-  return n && n.startsWith("/") && !n.startsWith("//") ? n : slug ? `/members/${slug === "{profileSlug}" ? slug : encodeURIComponent(slug)}` : "/dashboard";
+  // Same-site path only: one leading "/", then no "/" or "\" (browsers read "/\x" as "//x"), no control
+  // characters, and no "{...}" placeholders that the login form would fill in.
+  return n && /^\/(?![/\\])[^\\{}\u0000-\u001f]*$/.test(n) ? n : slug ? `/members/${slug === "{profileSlug}" ? slug : encodeURIComponent(slug)}` : "/dashboard";
 }
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
