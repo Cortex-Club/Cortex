@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getViewer } from "@/lib/auth";
 import { DIFFICULTY, PROBLEM_STAGES, STAGE_LABEL } from "@/lib/constants";
-import { listProblems } from "@/server/routes/problems";
+import { listProblems } from "@/server/problems";
 import { ProblemCard } from "@/components/cards";
 import { Empty, FilterForm, PageHead, Pagination } from "@/components/ui/misc";
 

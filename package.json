@@ -5,20 +5,20 @@
   "description": "CORTEX — AI & Machine Learning Society website and community platform",
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/prisma-provider.mjs && prisma generate && next build",
+    "build": "prisma generate && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:prepare": "tsx tests/prepare-api.ts",
-    "db:push": "prisma db push",
-    "db:migrate:deploy": "node scripts/prisma-provider.mjs && prisma migrate deploy",
-    "db:migrate:status": "node scripts/prisma-provider.mjs && prisma migrate status",
+    "db:migrate:deploy": "prisma migrate deploy",
+    "db:migrate:status": "prisma migrate status",
     "db:seed": "tsx prisma/seed.ts",
     "db:seed:roles": "tsx prisma/seed-roles.ts",
-    "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts",
+    "db:reset": "prisma migrate reset --force --skip-seed && tsx prisma/seed.ts",
     "admin:sync": "tsx prisma/sync-admin-password.ts",
     "admin:sync:production": "node --env-file=.env.production --import tsx prisma/sync-admin-password.ts --force",
-    "setup": "node scripts/prisma-provider.mjs && prisma generate && prisma db push && tsx prisma/seed.ts"
+    "setup": "prisma generate && prisma migrate deploy && tsx prisma/seed.ts",
+    "db:up": "docker compose up -d --wait"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.5",

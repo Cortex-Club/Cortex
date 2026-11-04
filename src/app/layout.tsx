@@ -15,7 +15,6 @@ import { CopyGuard } from "@/components/site/copy-guard";
 import { CookieConsent } from "@/components/site/cookie-consent";
 import { SiteEffects } from "@/components/site/site-effects";
 import { getAnnouncements } from "@/server/site";
-import { SITE } from "@/lib/constants";
 import { appUrl } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -62,4 +61,3 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   );
 }
 
-void SITE;
