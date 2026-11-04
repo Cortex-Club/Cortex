@@ -118,14 +118,8 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="section" id="team" data-scene="team" aria-labelledby="team-h">
-        <div className="container">
-          <div className="section-top">
-            <SplitTitle id="team-h" text="The people behind it" />
-            <Link href="/members" className="link">Member directory <ArrowRight size={14} /></Link>
-          </div>
-          <TeamCarousel members={team} />
-        </div>
+      <section className="team" id="team" data-scene="team" aria-labelledby="team-h">
+        <TeamCarousel members={team} />
       </section>
 
       {/* The platform: four tools, each showing its latest real item. */}

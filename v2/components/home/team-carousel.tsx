@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, GithubLogo, LinkedinLogo, X as XIcon, XLogo } from "@phosphor-icons/react";
+import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { ArrowRight, ArrowUpRight, GithubLogo, LinkedinLogo, X as XIcon, XLogo } from "@phosphor-icons/react";
 import { Avatar } from "@/components/ui/misc";
 import type { TeamShowcaseMember } from "@/components/site/team-showcase";
 import { CoverflowCarousel, type CoverflowSlide } from "../ui/coverflow-carousel";
@@ -28,12 +29,22 @@ const isOpenSeat = (m: TeamShowcaseMember) => m.name.trim().toLowerCase() === "t
 // The ring needs enough cards to read as a ring; a small team repeats around it.
 const MIN_CARDS = 8;
 
-/** Leadership as a slowly turning coverflow ring; the caption follows the front card and opens a profile sheet. */
+/**
+ * Leadership, pinned while you scroll: the cards start as a clock-face circle around the section title, turn,
+ * then open out into the coverflow row as the title rises above it. The caption follows the front card.
+ */
 export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState<TeamShowcaseMember | null>(null);
   const [front, setFront] = useState(0);
   const onSelectedChange = useCallback((i: number) => setFront(i), []);
+  const track = useRef<HTMLDivElement>(null);
+  const still = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
+  // Same window the carousel uses to unfold (0.45 to 1), so title, caption and cards move together.
+  const unfold = useTransform(scrollYProgress, [0.45, 1], [0, 1]);
+  // The title lifts out of the circle first, so the cards never slide across it.
+  const lift = useTransform(scrollYProgress, [0.3, 0.65], [0, 1]);
   const ordered = useMemo(
     () => [...members].sort((a, b) => rank(a.title) - rank(b.title) || a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)),
     [members],
@@ -50,25 +61,42 @@ export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
 
   useEffect(() => { if (open && dialog.current && !dialog.current.open) dialog.current.showModal(); }, [open]);
 
-  if (!ordered.length) return <div className="empty">Team profiles will appear here when they are added.</div>;
+  if (!ordered.length) {
+    return (
+      <div className="container">
+        <div className="section-top"><h2 id="team-h">The people behind it</h2></div>
+        <div className="empty">Team profiles will appear here when they are added.</div>
+      </div>
+    );
+  }
   const m = ordered[front % ordered.length];
   return (
     <>
-      <CoverflowCarousel
-        slides={slides}
-        label="CORTEX leadership"
-        intro
-        autoRotate={0.09}
-        cardWidth="clamp(200px, 24vw, 320px)"
-        rotate={40}
-        showNavigation
-        onSelectedChange={onSelectedChange}
-      />
-      <div key={m.id} className="div-caption cf-caption">
-        <p className="div-tagline">{m.title}</p>
-        <h3>{m.name}</h3>
-        {m.division && <p className="muted">{m.division}</p>}
-        {isOpenSeat(m) ? <p className="muted small">Announcement coming soon.</p> : <button type="button" className="link" onClick={() => setOpen(m)}>Open profile <ArrowUpRight size={14} /></button>}
+      <div ref={track} className="team-track">
+        <motion.div className="team-stage" style={{ ["--m" as string]: still ? 1 : unfold, ["--t" as string]: still ? 1 : lift }}>
+          <div className="team-ring">
+            <h2 id="team-h" className="team-title">The people behind it</h2>
+            <CoverflowCarousel
+              slides={slides}
+              label="CORTEX leadership"
+              introProgress={scrollYProgress}
+              autoRotate={0.09}
+              cardWidth="var(--team-card)"
+              rotate={40}
+              showNavigation
+              onSelectedChange={onSelectedChange}
+            />
+          </div>
+          <div className="team-foot">
+            <div key={m.id} className="div-caption cf-caption">
+              <p className="div-tagline">{m.title}</p>
+              <h3>{m.name}</h3>
+              {m.division && <p className="muted">{m.division}</p>}
+              {isOpenSeat(m) ? <p className="muted small">Announcement coming soon.</p> : <button type="button" className="link" onClick={() => setOpen(m)}>Open profile <ArrowUpRight size={14} /></button>}
+            </div>
+            <Link href="/members" className="link team-dir">Member directory <ArrowRight size={14} /></Link>
+          </div>
+        </motion.div>
       </div>
       <dialog ref={dialog} className="sheet" aria-labelledby="team-sheet-name" onClose={() => setOpen(null)} onClick={(e) => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
         {open && (

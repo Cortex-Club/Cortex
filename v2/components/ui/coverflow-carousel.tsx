@@ -2,13 +2,14 @@
 
 import * as React from "react";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
+import type { MotionValue } from "motion/react";
 
 /*
  * Adapted from the shadcn-style CoverflowCarousel for v2:
  * - colours use v2 tokens (bg-bg-2, text-fg, text-muted, ring-accent) instead of shadcn's;
  * - Phosphor icons instead of lucide (one icon family per project);
  * - `autoRotate` drifts the ring slowly, pausing on hover, focus, drag, off-screen, hidden tab and reduced motion;
- * - `intro` plays once when first scrolled into view: the cards turn as a flat clock-face circle, then slide out into the coverflow row;
+ * - `introProgress` (0..1, usually scroll-driven) moves the cards from a flat clock-face circle out into the coverflow row;
  * - `onSelectedChange` lets the parent render its own caption, and `label` on a slide overlays a name on the card.
  */
 
@@ -44,8 +45,8 @@ export interface CoverflowCarouselProps {
   loop?: boolean;
   /** Continuous drift in cards per second (0 = off). Only with `loop`. */
   autoRotate?: number;
-  /** Turn as a clock-face circle, then slide out into the row, the first time the carousel is on screen. */
-  intro?: boolean;
+  /** 0 = clock-face circle, 1 = coverflow row. The drift waits until it reaches 1. */
+  introProgress?: MotionValue<number>;
   showCaption?: boolean;
   showPagination?: boolean;
   showNavigation?: boolean;
@@ -67,7 +68,7 @@ export function CoverflowCarousel({
   gap = 0.05,
   loop = true,
   autoRotate = 0,
-  intro = false,
+  introProgress,
   showCaption = false,
   showPagination = false,
   showNavigation = false,
@@ -91,7 +92,7 @@ export function CoverflowCarousel({
   /** Reasons the drift is paused (hover, focus, drag, offscreen, settling). */
   const holdRef = React.useRef(new Set<string>());
   /** Intro progress, 0 = round ring, 1 = coverflow row (also the value when there is no intro). */
-  const introRef = React.useRef(intro ? 0 : 1);
+  const introRef = React.useRef(introProgress ? introProgress.get() : 1);
 
   const [selected, setSelected] = React.useState(0);
   const selectedRef = React.useRef(0);
@@ -135,8 +136,9 @@ export function CoverflowCarousel({
         // ponytail: sized for ~8 cards so the circle fits the frame's padding; many more cards will clip.
         const spin = -2 * Math.PI * Math.pow(1 - t, 3);
         const a = (offset / count) * 2 * Math.PI + spin;
-        const s = 0.34;
-        const r = (count * s * width * 1.15) / (2 * Math.PI);
+        const s = 0.32;
+        // Wide enough for a title in the middle; never so tight that cards overlap.
+        const r = Math.max((count * s * width * 1.15) / (2 * Math.PI), Math.min(window.innerWidth * 0.34, window.innerHeight * 0.34));
         const m = t < 0.45 ? 0 : ((t - 0.45) / 0.55) ** 2 * (3 - 2 * ((t - 0.45) / 0.55));
         const cx = r * Math.sin(a), cy = -r * Math.cos(a);
         x = cx + (x - cx) * m;
@@ -254,28 +256,20 @@ export function CoverflowCarousel({
     return () => { cancelAnimationFrame(raf); io.disconnect(); };
   }, [autoRotate, loop, count, indexAt, paint, select]);
 
-  // Intro: wait until most of the carousel is visible, then run the ring-to-row transition once.
+  // Intro follows the progress value; reduced motion skips straight to the row.
   React.useEffect(() => {
-    if (introRef.current >= 1 || !rootRef.current) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { introRef.current = 1; paint(); return; }
+    if (!introProgress) return;
     const holds = holdRef.current;
-    holds.add("intro");
-    let raf = 0;
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      io.disconnect();
-      const start = performance.now();
-      const tick = (now: number) => {
-        introRef.current = Math.min(1, (now - start) / 2800);
-        paint();
-        if (introRef.current < 1) raf = requestAnimationFrame(tick);
-        else holds.delete("intro");
-      };
-      raf = requestAnimationFrame(tick);
-    }, { threshold: 0.4 });
-    io.observe(rootRef.current);
-    return () => { io.disconnect(); cancelAnimationFrame(raf); };
-  }, [paint]);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const apply = (v: number) => {
+      introRef.current = reduce ? 1 : Math.min(1, Math.max(0, v));
+      if (introRef.current < 1) holds.add("intro"); else holds.delete("intro");
+      paint();
+    };
+    apply(introProgress.get());
+    const off = introProgress.on("change", apply);
+    return () => { off(); holds.delete("intro"); };
+  }, [introProgress, paint]);
 
   React.useEffect(() => () => { if (rafRef.current !== null) cancelAnimationFrame(rafRef.current); }, []);
 
