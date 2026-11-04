@@ -9,7 +9,6 @@ import { listRoadmaps } from "@/server/roadmaps";
 import { listProblems } from "@/server/problems";
 import { getDivisions, getLeadership, getSetting } from "@/server/site";
 import { profileInclude, serializeProfile } from "@/server/profiles";
-import { Robot } from "@/components/brand/robot";
 import type { TeamShowcaseMember } from "@/components/site/team-showcase";
 import { Hero } from "~/components/home/hero";
 import { Tagline } from "~/components/home/tagline";
@@ -60,7 +59,11 @@ export default async function Home() {
 
   return (
     <>
-      <Hero kicker={hero.kicker} title={hero.title} highlight={hero.highlight} intro={hero.intro} cta={hero.ctaLabel} robot={<Robot />} />
+      <Hero
+        kicker={hero.kicker} title={hero.title} highlight={hero.highlight} intro={hero.intro} cta={hero.ctaLabel}
+        members={memberCount} divisions={divisions.length}
+        nextEvent={events[0] ? { title: events[0].title, slug: events[0].slug, startsAt: events[0].startsAt.toISOString() } : null}
+      />
 
       <Tagline words={["Think.", "Explore.", "Build."]} final="Beyond the obvious." />
 
