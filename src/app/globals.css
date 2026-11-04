@@ -1370,6 +1370,8 @@ html.is-scrolled body:has(.home-intro) .site-header { background: rgba(247, 247,
 html.is-scrolled[data-theme="dark"] body:has(.home-intro) .site-header { background: rgba(10, 12, 17, .82); }
 
 /* Soft, localized robot lighting with two independent, slow breathing cycles. */
+.home-intro-art { z-index: 1; }
+.home-intro > .hero, .home-intro > #about { z-index: auto; }
 .home-intro-art::before {
   background:
     radial-gradient(ellipse 34% 27% at var(--hero-aura-x, 68%) var(--hero-aura-y, 42%), rgba(255, 42, 76, .3), rgba(174, 0, 38, .16) 43%, transparent 77%),
