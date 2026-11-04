@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+  <!-- CORTEX foil mask: only alpha matters. Neural net, circuit traces, chip, code brackets; tiles seamlessly. -->
+
+  <!-- neural net, top right -->
+  <g>
+    <path d="M262 40 L318 22 M262 40 L318 66 M262 40 L318 110 M262 88 L318 22 M262 88 L318 66 M262 88 L318 110 M318 22 L370 66 M318 66 L370 66 M318 110 L370 66" stroke-width="4"/>
+    <circle cx="262" cy="40" r="8" fill="#000"/>
+    <circle cx="262" cy="88" r="8" fill="#000"/>
+    <circle cx="318" cy="22" r="8" fill="#000"/>
+    <circle cx="318" cy="66" r="8" fill="#000"/>
+    <circle cx="318" cy="110" r="8" fill="#000"/>
+    <circle cx="370" cy="66" r="10" fill="#000"/>
+  </g>
+
+  <!-- chip, top left -->
+  <g>
+    <rect x="34" y="40" width="64" height="64" rx="8"/>
+    <rect x="52" y="58" width="28" height="28" rx="3" fill="#000"/>
+    <path d="M50 40 V24 M66 40 V24 M82 40 V24 M50 104 V120 M66 104 V120 M82 104 V120 M34 56 H18 M34 72 H18 M34 88 H18 M98 56 H114 M98 72 H114 M98 88 H114"/>
+  </g>
+
+  <!-- circuit traces, bottom left (run off the left edge and come back on the right) -->
+  <g>
+    <path d="M-10 250 H60 L90 280 H150"/>
+    <circle cx="160" cy="280" r="9"/>
+    <path d="M-10 290 H40 L70 320 V370"/>
+    <circle cx="70" cy="380" r="9" fill="#000"/>
+    <path d="M390 250 H410 M390 290 H410"/>
+    <path d="M110 330 H170 L190 350"/>
+    <circle cx="197" cy="357" r="7" fill="#000"/>
+  </g>
+
+  <!-- code brackets, middle right -->
+  <g stroke-width="9">
+    <path d="M262 214 L236 240 L262 266"/>
+    <path d="M330 214 L356 240 L330 266"/>
+    <path d="M308 206 L284 274"/>
+  </g>
+
+  <!-- node scatter, centre -->
+  <g fill="#000" stroke="none">
+    <circle cx="170" cy="150" r="5"/>
+    <circle cx="196" cy="176" r="4"/>
+    <circle cx="150" cy="190" r="3"/>
+    <circle cx="300" cy="340" r="5"/>
+    <circle cx="340" cy="370" r="4"/>
+    <circle cx="20" cy="180" r="4"/>
+  </g>
+  <path d="M170 150 L196 176 L150 190 Z M300 340 L340 370" stroke-width="3"/>
+</svg>

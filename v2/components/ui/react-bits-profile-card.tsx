@@ -421,7 +421,8 @@ const ProfileCard = ({
         "--pc-status": statusColor,
         "--pc-grain": GRAIN,
         "--pc-pattern": iconUrl ? `url("${iconUrl}")` : "linear-gradient(#000, #000)",
-        "--pc-pattern-size": iconUrl ? "180% auto" : "100% 100%",
+        // v2: 110% (React Bits uses 180%) so the whole CORTEX tile reads on a card this size.
+        "--pc-pattern-size": iconUrl ? "110% auto" : "100% 100%",
         "--pc-holo-gain": iconUrl ? 1.25 : 0.75,
         "--pc-holo-detail": iconUrl && foil === "dark" ? 1 : 0,
       } as CSSProperties}
