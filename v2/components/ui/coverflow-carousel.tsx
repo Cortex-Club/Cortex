@@ -8,7 +8,7 @@ import { CaretLeft, CaretRight } from "@phosphor-icons/react";
  * - colours use v2 tokens (bg-bg-2, text-fg, text-muted, ring-accent) instead of shadcn's;
  * - Phosphor icons instead of lucide (one icon family per project);
  * - `autoRotate` drifts the ring slowly, pausing on hover, focus, drag, off-screen, hidden tab and reduced motion;
- * - `intro` plays once when first scrolled into view: the cards spin as a round 3D ring, then unfold into the coverflow row;
+ * - `intro` plays once when first scrolled into view: the cards turn as a flat clock-face circle, then slide out into the coverflow row;
  * - `onSelectedChange` lets the parent render its own caption, and `label` on a slide overlays a name on the card.
  */
 
@@ -44,7 +44,7 @@ export interface CoverflowCarouselProps {
   loop?: boolean;
   /** Continuous drift in cards per second (0 = off). Only with `loop`. */
   autoRotate?: number;
-  /** Spin in as a round ring, then unfold into the row, the first time the carousel is on screen. */
+  /** Turn as a clock-face circle, then slide out into the row, the first time the carousel is on screen. */
   intro?: boolean;
   showCaption?: boolean;
   showPagination?: boolean;
@@ -130,21 +130,25 @@ export function CoverflowCarousel({
       let opacity = Math.max(0, 1 - fade * distance) * edge;
       const t = introRef.current;
       if (t < 1) {
-        // Round ring: cards stand on a circle facing out, one full turn that slows to a stop,
-        // and over the second half the circle unfolds into the row.
+        // Clock face: small upright cards on a flat circle (first card at 12 o'clock) turn one full lap
+        // that slows to a stop, then over the second half slide out into the row.
+        // ponytail: sized for ~8 cards so the circle fits the frame's padding; many more cards will clip.
         const spin = -2 * Math.PI * Math.pow(1 - t, 3);
-        let a = (offset / count) * 2 * Math.PI + spin;
-        a = Math.atan2(Math.sin(a), Math.cos(a));
-        const r = (count * pitch) / (2 * Math.PI);
+        const a = (offset / count) * 2 * Math.PI + spin;
+        const s = 0.34;
+        const r = (count * s * width * 1.15) / (2 * Math.PI);
         const m = t < 0.45 ? 0 : ((t - 0.45) / 0.55) ** 2 * (3 - 2 * ((t - 0.45) / 0.55));
-        x = r * Math.sin(a) + (x - r * Math.sin(a)) * m;
-        z = r * (Math.cos(a) - 1) + (z - r * (Math.cos(a) - 1)) * m;
-        rot = (a * 180) / Math.PI + (rot - (a * 180) / Math.PI) * m;
-        opacity = 0.3 + 0.7 * ((Math.cos(a) + 1) / 2) + (opacity - 0.3 - 0.7 * ((Math.cos(a) + 1) / 2)) * m;
+        const cx = r * Math.sin(a), cy = -r * Math.cos(a);
+        x = cx + (x - cx) * m;
+        z *= m;
+        rot *= m;
+        opacity = 1 + (opacity - 1) * m;
+        card.style.transform = `translateX(calc(-50% + ${x}px)) translateY(${cy * (1 - m)}px) translateZ(${z}px) rotateY(${rot}deg) scale(${s + (1 - s) * m})`;
+      } else {
+        card.style.transform = `translateX(calc(-50% + ${x}px)) translateZ(${z}px) rotateY(${rot}deg)`;
       }
-      card.style.transform = `translateX(calc(-50% + ${x}px)) translateZ(${z}px) rotateY(${rot}deg)`;
       card.style.opacity = String(opacity);
-      card.style.zIndex = String(t < 1 ? 100 + Math.round((z / width) * 10) : 100 - Math.round(distance));
+      card.style.zIndex = String(100 - Math.round(distance));
     });
   }, [count, depth, fade, falloff, gap, loop, rotate]);
 
@@ -310,7 +314,7 @@ export function CoverflowCarousel({
             else if (event.key === "ArrowRight") { event.preventDefault(); nudge(1); }
           }}
           // Vertical padding keeps the drop shadows clear of the overflow clip.
-          className="cursor-grab overflow-hidden rounded-[10px] py-10 outline-none ring-accent focus-visible:ring-2 active:cursor-grabbing"
+          className="cursor-grab [overflow-x:clip] [overflow-y:visible] rounded-[10px] py-10 outline-none ring-accent focus-visible:ring-2 active:cursor-grabbing"
           style={{ perspective: `calc(var(--cf-card) * ${perspective})`, touchAction: "pan-y" }}
         >
           <div className="relative select-none" style={{ height: "var(--cf-card)", transformStyle: "preserve-3d" }}>
