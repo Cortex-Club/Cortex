@@ -78,6 +78,7 @@ export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
               slides={slides}
               label="CORTEX leadership"
               introProgress={scrollYProgress}
+              autoRotate={0.09}
               cardWidth="var(--team-card)"
               rotate={40}
               showNavigation
