@@ -1,4 +1,5 @@
 import nodemailer, { type Transporter } from "nodemailer";
+import { after } from "next/server";
 import { db } from "../db";
 import { DEFAULT_EMAIL_PREFS, type EmailPrefs } from "../constants";
 import { parseJson } from "../utils";
@@ -9,7 +10,7 @@ import { templates, type Rendered, type TemplateName } from "./templates";
  *  - Every message is written to EmailOutbox first, so a provider outage never loses mail or breaks the request.
  *  - `dedupeKey` (unique) guarantees the same logical notification is never queued twice.
  *  - Failed sends retry with backoff (see BACKOFF_MIN) via processOutbox(), run by instrumentation.ts every minute
- *    and by POST /api/cron/email.
+ *    (non-Vercel) and by Vercel Cron / external schedulers via /api/cron/email.
  *  - Credentials are read from the server environment only.
  */
 
@@ -86,9 +87,21 @@ export async function processOutbox(limit = 25): Promise<number> {
   return due.length;
 }
 
+/**
+ * Run after the response is sent. `after()` keeps serverless functions alive until the work finishes;
+ * outside a request scope (scripts, tests) it throws, so fall back to a plain background promise.
+ */
+function background(task: () => Promise<void>) {
+  try {
+    after(task);
+  } catch {
+    void task();
+  }
+}
+
 /** Queue + try once immediately in the background. Never throws and never blocks the request. */
 export function sendTemplate<T extends TemplateName>(to: string, name: T, data: Parameters<(typeof templates)[T]>[0], dedupeKey?: string): void {
-  void (async () => {
+  background(async () => {
     try {
       const rendered = (templates[name] as (d: typeof data) => Rendered)(data);
       const id = await enqueue({ to, template: name, rendered, dedupeKey });
@@ -96,7 +109,7 @@ export function sendTemplate<T extends TemplateName>(to: string, name: T, data: 
     } catch (e) {
       console.error("[email] send failed unexpectedly", e);
     }
-  })();
+  });
 }
 
 export type NotifyCategory = keyof EmailPrefs;
@@ -109,15 +122,20 @@ export async function notifyUser<T extends TemplateName>(
   build: (user: { name: string }) => Parameters<(typeof templates)[T]>[0],
   dedupeKey?: string,
 ) {
-  try {
-    const u = await db.user.findUnique({ where: { id: userId }, include: { profile: true } });
-    if (!u || u.accountStatus !== "active" || !u.emailVerifiedAt) return;
-    const prefs = { ...DEFAULT_EMAIL_PREFS, ...parseJson<Partial<EmailPrefs>>(u.emailPrefs, {}) };
-    if (!prefs[category]) return;
-    sendTemplate(u.email, name, build({ name: u.profile?.displayName ?? "there" }), dedupeKey);
-  } catch (e) {
-    console.error("[email] notifyUser failed", e);
-  }
+  // Registered synchronously so the lookup + send is covered by after(), not cut off when the function freezes.
+  background(async () => {
+    try {
+      const u = await db.user.findUnique({ where: { id: userId }, include: { profile: true } });
+      if (!u || u.accountStatus !== "active" || !u.emailVerifiedAt) return;
+      const prefs = { ...DEFAULT_EMAIL_PREFS, ...parseJson<Partial<EmailPrefs>>(u.emailPrefs, {}) };
+      if (!prefs[category]) return;
+      const rendered = (templates[name] as (d: ReturnType<typeof build>) => Rendered)(build({ name: u.profile?.displayName ?? "there" }));
+      const id = await enqueue({ to: u.email, template: name, rendered, dedupeKey });
+      if (id) await attempt(id);
+    } catch (e) {
+      console.error("[email] notifyUser failed", e);
+    }
+  });
 }
 
 export { templates };

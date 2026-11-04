@@ -85,7 +85,7 @@ Do not paste secret values into GitHub issues, the README, or a public browser c
 
 ## Database migrations and rollout
 
-The schema change in `prisma/migrations/20261104000000_durable_uploads_rate_limits/migration.sql` adds a nullable media byte column and a rate-limit table. It does not delete existing rows. New images become durable in PostgreSQL; the app keeps a local-file fallback for older records during rollout. Persistent rate limits are shared by serverless instances; an in-memory fallback remains if the additive table has not yet been applied.
+The schema change in `prisma/migrations/20261104000000_durable_uploads_rate_limits/migration.sql` adds a nullable media byte column and a rate-limit table. It does not delete existing rows. New images become durable in PostgreSQL; the app keeps a local-file fallback for older records during rollout. On Vercel, new uploads return 503 until this migration is applied (a disk fallback there is not durable). Persistent rate limits are shared by serverless instances; an in-memory fallback remains if the additive table has not yet been applied.
 
 Before production migration:
 

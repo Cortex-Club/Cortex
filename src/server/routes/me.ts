@@ -124,8 +124,14 @@ me.post("/upload", async (c) => {
   const asset = { filename: name, originalName: file.name.slice(0, 120), mime: kind.mime, size: file.size, uploaderId: v.id, alt: (form["alt"] as string | undefined)?.slice(0, 200) };
   try {
     await db.mediaAsset.create({ data: { ...asset, data: new Uint8Array(buf) } });
-  } catch {
-    // Keep uploads usable during rollout before the additive media column is migrated.
+  } catch (error) {
+    // Vercel's filesystem is per-instance and ephemeral: a disk fallback there "succeeds" and then the image
+    // disappears. Fail loudly instead; the fix is applying the durable_uploads migration.
+    if (process.env.VERCEL) {
+      console.error("[upload] database storage failed", error);
+      throw new HttpError(503, "Image storage is temporarily unavailable. Please try again later.");
+    }
+    // Local/self-hosted: keep uploads usable before the additive media column is migrated.
     await fs.mkdir(UPLOAD_DIR, { recursive: true });
     await fs.writeFile(path.join(UPLOAD_DIR, name), buf);
     await db.mediaAsset.create({ data: asset });
