@@ -97,7 +97,7 @@ export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
             autoRotate={0.09}
             paused={flipped !== null}
             cardWidth="var(--team-card)"
-            cardAspect={4 / 3}
+            cardAspect={1.5}
             rotate={40}
             showNavigation
             onSelectedChange={onSelectedChange}

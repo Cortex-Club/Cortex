@@ -104,26 +104,13 @@
 .team-dir { font-size: 0.9rem; }
 .team-foot p { margin: 0; }
 
-/* Profile card: tilt wrapper > flipper > two faces. --rx/--ry/--gx/--gy/--glare are set from pointer moves. */
-.pc { width: 100%; height: 100%; perspective: 900px; transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .25s var(--ease-out-expo); }
-.pc-flip { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .7s var(--ease-out-expo); }
+/* Profile card: flipper > React Bits card (front, in flow, sizes the card) + About side (back, laid over it). */
+.pc { width: 100%; }
+.pc-flip { position: relative; transform-style: preserve-3d; transition: transform .7s var(--ease-out-expo); }
 .pc-flip.is-flipped { transform: rotateY(180deg); }
-.pc-face { position: absolute; inset: 0; overflow: hidden; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent); backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 24px 60px -20px rgb(0 0 0 / .7); }
-.pc-front { display: block; padding: 0; background: #141416; color: #eeede9; text-align: left; cursor: pointer; }
-.pc-front img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-.pc-shade { position: absolute; inset: 0; background: linear-gradient(to top, rgb(9 9 10 / .92) 0%, rgb(9 9 10 / .55) 32%, transparent 58%); }
-.pc-glare { position: absolute; inset: 0; opacity: calc(var(--glare, 0) * .9); transition: opacity .3s; mix-blend-mode: soft-light;
-  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / .55), transparent 45%),
-    linear-gradient(115deg, transparent 30%, color-mix(in srgb, var(--accent) 45%, transparent) 50%, transparent 70%); }
-.pc-status { position: absolute; top: 12px; left: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgb(9 9 10 / .6); backdrop-filter: blur(6px); font: 500 0.68rem var(--font-mono); letter-spacing: .02em; }
-.pc-status i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-.pc-info { position: absolute; inset: auto 0 0; display: flex; flex-direction: column; gap: 4px; padding: 16px; }
-.pc-name { font: 600 clamp(1.05rem, 1.5vw, 1.35rem)/1.05 var(--font-display); letter-spacing: -0.03em; }
+.pc-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .pc-title { margin: 0; font: 400 0.7rem var(--font-mono); color: var(--accent); }
-.pc-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding: 6px 6px 6px 12px; border-radius: 999px; background: rgb(255 255 255 / .08); border: 1px solid rgb(255 255 255 / .1); }
-.pc-handle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 0.7rem var(--font-mono); color: rgb(238 237 233 / .75); }
-.pc-cta { flex: none; padding: 4px 10px; border-radius: 999px; background: #eeede9; color: #09090a; font-size: 0.72rem; font-weight: 600; }
-.pc-back { display: flex; flex-direction: column; gap: 10px; padding: 18px; background: var(--surface); color: var(--fg); transform: rotateY(180deg); }
+.pc-back { position: absolute; inset: 0; overflow: hidden; border-radius: 26px; border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent); box-shadow: 0 22px 44px -20px rgb(0 0 0 / .8); cursor: pointer; display: flex; flex-direction: column; gap: 10px; padding: 18px; background: var(--surface); color: var(--fg); transform: rotateY(180deg); }
 .pc-back-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .pc-back-top p { margin: 0; }
 .pc-back-name { font: 600 1.2rem/1.1 var(--font-display); letter-spacing: -0.03em; margin-top: 2px !important; }
