@@ -39,7 +39,7 @@ Public leadership entries can link to an existing public profile using its profi
 
 ## Local setup
 
-Requirements: Node.js 22.12+ and npm. For local development, SQLite is selected by `DATABASE_URL=file:./dev.db`.
+Requirements: Node.js 24 and npm. For local development, SQLite is selected by `DATABASE_URL=file:./dev.db`.
 
 ```powershell
 npm ci
