@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import type { Viewer } from "@/lib/auth";
 import { parseJson, parseList } from "@/lib/utils";

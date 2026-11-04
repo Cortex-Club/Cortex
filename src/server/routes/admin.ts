@@ -1,7 +1,7 @@
 import { z } from "zod";
 import fs from "node:fs/promises";
 import path from "node:path";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { HttpError, grantRole, revokeRole } from "@/lib/auth";
 import { audit } from "@/lib/audit";
