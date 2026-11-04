@@ -45,20 +45,8 @@ input, textarea, select, [contenteditable]:not([contenteditable="false"]), .allo
 html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 12px); -webkit-text-size-adjust: 100%; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 @view-transition { navigation: auto; }
-html:not(.theme-wipe)::view-transition-old(root) { animation: cortex-route-exit 180ms ease-in both; }
-html:not(.theme-wipe)::view-transition-new(root) { animation: cortex-route-enter 220ms ease-out both; }
-html.theme-wipe::view-transition-new(root) { z-index: 2; filter: drop-shadow(0 0 2px rgba(214, 0, 47, .7)); }
-html.theme-wipe-dark::view-transition-new(root) { animation: theme-wipe-left-to-right 760ms cubic-bezier(.2,.75,.2,1) both; }
-html.theme-wipe-light::view-transition-new(root) { animation: theme-wipe-right-to-left 760ms cubic-bezier(.2,.75,.2,1) both; }
-html.theme-wipe::view-transition-old(root) { z-index: 1; }
-@keyframes theme-wipe-left-to-right {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0 0 0 0); }
-}
-@keyframes theme-wipe-right-to-left {
-  from { clip-path: inset(0 0 0 100%); }
-  to { clip-path: inset(0 0 0 0); }
-}
+::view-transition-old(root) { animation: cortex-route-exit 180ms ease-in both; }
+::view-transition-new(root) { animation: cortex-route-enter 220ms ease-out both; }
 @keyframes cortex-route-exit { to { opacity: .78; transform: translateY(-5px); } }
 @keyframes cortex-route-enter { from { opacity: .78; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; } }
@@ -1316,4 +1304,153 @@ button:not(.team-gallery-card):not(.team-gallery-select):not(.team-card-details)
 @media (prefers-reduced-motion: reduce) {
   .team-gallery { scroll-behavior: auto; }
   .team-gallery-arrow { transition: none !important; }
+}
+
+/* Theme-aware precision cursor; all visuals are pointer-transparent. */
+.cortex-cursor, .cortex-cursor-trail { display: none; pointer-events: none; position: fixed; top: 0; left: 0; z-index: 10002; }
+html.has-cortex-cursor, html.has-cortex-cursor body, html.has-cortex-cursor body * { cursor: none !important; }
+html.has-cortex-cursor input, html.has-cortex-cursor textarea, html.has-cortex-cursor select, html.has-cortex-cursor [contenteditable="true"] { cursor: text !important; }
+html.has-cortex-cursor [draggable="true"] { cursor: grab !important; }
+html.has-cortex-cursor .cortex-cursor, html.has-cortex-cursor .cortex-cursor-trail { display: block; }
+.cortex-cursor {
+  --cursor-x: -100px; --cursor-y: -100px;
+  width: 10px; height: 10px; border: 1px solid rgba(255, 255, 255, .92); border-radius: 50%;
+  background: rgba(255, 255, 255, .88); box-shadow: 0 0 14px rgba(255, 42, 76, .5), 0 0 34px rgba(214, 0, 47, .24);
+  transform: translate3d(var(--cursor-x), var(--cursor-y), 0) translate(-50%, -50%);
+  transition: width .18s var(--ease), height .18s var(--ease), border-color .18s ease, background-color .18s ease, opacity .18s ease;
+}
+.cortex-cursor > span { position: absolute; inset: -7px; border: 1px solid rgba(255, 255, 255, .32); border-radius: 50%; transition: inset .18s var(--ease), border-color .18s ease; }
+.cortex-cursor-trail {
+  --cursor-x: -100px; --cursor-y: -100px;
+  width: 34px; height: 34px; z-index: 10001; border: 1px solid rgba(255, 70, 95, .16); border-radius: 50%;
+  background: radial-gradient(circle, rgba(214, 0, 47, .12), rgba(214, 0, 47, .025) 56%, transparent 74%);
+  box-shadow: 0 0 30px rgba(214, 0, 47, .14);
+  transform: translate3d(var(--cursor-x), var(--cursor-y), 0) translate(-50%, -50%);
+  transition: opacity .2s ease, border-color .18s ease, width .2s var(--ease), height .2s var(--ease);
+}
+.cortex-cursor.is-away, .cortex-cursor-trail.is-away { opacity: 0; }
+.cortex-cursor[data-context="link"] { width: 13px; height: 13px; background: rgba(255, 255, 255, .5); border-color: var(--accent-2); }
+.cortex-cursor[data-context="link"] > span { inset: -8px; border-color: color-mix(in srgb, var(--accent) 74%, transparent); }
+.cortex-cursor[data-context="interactive"] { width: 15px; height: 15px; background: rgba(255, 255, 255, .66); }
+.cortex-cursor[data-context="interactive"] > span { inset: -9px; border-color: color-mix(in srgb, var(--accent-2) 68%, transparent); }
+.cortex-cursor[data-context="glass"] { width: 18px; height: 18px; background: rgba(255, 255, 255, .46); border-color: rgba(255, 255, 255, .88); }
+.cortex-cursor[data-context="glass"] > span { inset: -10px; border-color: rgba(255, 74, 101, .76); }
+.cortex-cursor[data-context="card"] { width: 12px; height: 12px; }
+:root:not([data-theme="dark"]) .cortex-cursor { background: rgba(16, 17, 20, .9); border-color: rgba(22, 22, 24, .85); box-shadow: 0 0 13px rgba(214, 0, 47, .3), 0 0 28px rgba(20, 20, 24, .12); }
+:root:not([data-theme="dark"]) .cortex-cursor > span { border-color: rgba(25, 25, 30, .28); }
+:root:not([data-theme="dark"]) .cortex-cursor[data-context="link"], :root:not([data-theme="dark"]) .cortex-cursor[data-context="interactive"], :root:not([data-theme="dark"]) .cortex-cursor[data-context="glass"] { background: rgba(25, 25, 30, .58); }
+
+/* A small masked refraction follows the pointer over selected frosted controls. */
+.glass-lens-active { position: relative; isolation: isolate; }
+.glass-lens-active::after {
+  content: ""; position: absolute; z-index: 0; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(circle 66px at var(--glass-lens-x, 50%) var(--glass-lens-y, 50%), rgba(255,255,255,.2), rgba(255,255,255,.075) 42%, transparent 76%);
+  -webkit-backdrop-filter: blur(1.2px) saturate(1.25) contrast(1.04);
+  backdrop-filter: blur(1.2px) saturate(1.25) contrast(1.04);
+  -webkit-mask-image: radial-gradient(circle 58px at var(--glass-lens-x, 50%) var(--glass-lens-y, 50%), #000 0 58%, transparent 100%);
+  mask-image: radial-gradient(circle 58px at var(--glass-lens-x, 50%) var(--glass-lens-y, 50%), #000 0 58%, transparent 100%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.19), inset 0 0 18px rgba(255,255,255,.08);
+}
+.glass-lens-active > * { position: relative; z-index: 1; }
+
+/* Homepage header: a darker tint keeps the hero legible while its artwork stays diffused behind glass. */
+body:has(.home-intro) .site-header {
+  background: rgba(247, 247, 250, .76);
+  border-bottom: 1px solid rgba(17, 17, 22, .1);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.52), 0 8px 24px -24px rgba(0,0,0,.5);
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+}
+:root[data-theme="dark"] body:has(.home-intro) .site-header {
+  background: rgba(10, 12, 17, .7);
+  border-bottom-color: rgba(255,255,255,.1);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 8px 24px -24px rgba(0,0,0,.75);
+}
+html.is-scrolled body:has(.home-intro) .site-header { background: rgba(247, 247, 250, .84); }
+html.is-scrolled[data-theme="dark"] body:has(.home-intro) .site-header { background: rgba(10, 12, 17, .82); }
+
+/* Soft, localized robot lighting with two independent, slow breathing cycles. */
+.home-intro-art::before {
+  background:
+    radial-gradient(ellipse 34% 27% at var(--hero-aura-x, 68%) var(--hero-aura-y, 42%), rgba(255, 42, 76, .3), rgba(174, 0, 38, .16) 43%, transparent 77%),
+    radial-gradient(ellipse 23% 19% at 68% 30%, rgba(255, 38, 72, .19), transparent 74%),
+    radial-gradient(ellipse 39% 45% at 68% 44%, rgba(112, 0, 25, .4), transparent 75%),
+    radial-gradient(ellipse 28% 32% at 54% 72%, rgba(172, 0, 37, .2), transparent 76%);
+  filter: blur(34px); opacity: .68; transform: scale(.99);
+  animation: heroAuraBreathe 7.4s ease-in-out infinite;
+}
+.home-intro-art::after {
+  content: ""; position: absolute; z-index: 0; inset: 11% 3% 18% 17%; pointer-events: none;
+  background:
+    radial-gradient(ellipse 18% 12% at 70% 31%, rgba(255, 83, 108, .2), transparent 76%),
+    radial-gradient(ellipse 22% 25% at 77% 63%, rgba(220, 0, 48, .13), transparent 78%);
+  filter: blur(20px); opacity: .42; transform: scale(.99);
+  animation: heroEdgeBreath 9.1s ease-in-out infinite;
+  transition: opacity .4s ease, transform .4s var(--ease);
+}
+.home-intro-art .robot { transform: perspective(1200px) translate3d(var(--hero-robot-x, 0px), var(--hero-robot-y, 0px), 0) scale(1); }
+.home-intro-art .robot .robot-art { filter: drop-shadow(0 16px 34px rgba(152, 0, 35, .14)); transition: filter .38s ease; }
+.home-intro-art.is-pointer-active::before { opacity: .88; filter: blur(42px); transform: scale(1.045); }
+.home-intro-art.is-pointer-active::after { opacity: .66; transform: scale(1.025); }
+.home-intro-art.is-pointer-active .robot { transform: perspective(1200px) translate3d(var(--hero-robot-x, 0px), var(--hero-robot-y, 0px), 0) scale(1.035); }
+.home-intro-art.is-pointer-active .robot .robot-art { filter: brightness(1.055) drop-shadow(0 0 25px rgba(255, 22, 59, .26)); }
+@keyframes heroAuraBreathe {
+  0%, 100% { opacity: .61; transform: scale(.99); }
+  36% { opacity: .7; transform: scale(1.01); }
+  72% { opacity: .76; transform: scale(1.025); }
+}
+@keyframes heroEdgeBreath {
+  0%, 100% { opacity: .34; transform: scale(.99); }
+  44% { opacity: .48; transform: scale(1.015); }
+  78% { opacity: .4; transform: scale(1.005); }
+}
+
+/* Full-viewport glass fractures sit above the newly applied theme and never intercept input. */
+.theme-shatter {
+  position: fixed; z-index: 10000; inset: 0; overflow: hidden; pointer-events: none; perspective: 1000px;
+  animation: theme-shatter-fade .94s ease-out both;
+}
+.theme-shatter-glass { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.theme-shard { fill: rgba(255,255,255,.085); stroke: rgba(255,255,255,.18); stroke-width: .14; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; animation: glass-shard-out .82s cubic-bezier(.22,.72,.22,1) both; }
+.theme-shatter[data-from-theme="light"] .theme-shard { fill: rgba(37,39,47,.1); stroke: rgba(31,32,38,.18); }
+.theme-shard.shard-a { --shard-x: -5vw; --shard-y: -10vh; --shard-r: -8deg; animation-delay: .08s; }
+.theme-shard.shard-b { --shard-x: -2vw; --shard-y: -13vh; --shard-r: 7deg; animation-delay: .13s; }
+.theme-shard.shard-c { --shard-x: 6vw; --shard-y: -9vh; --shard-r: 9deg; animation-delay: .06s; }
+.theme-shard.shard-d { --shard-x: -7vw; --shard-y: 1vh; --shard-r: -11deg; animation-delay: .16s; }
+.theme-shard.shard-e { --shard-x: 2vw; --shard-y: 5vh; --shard-r: 5deg; animation-delay: .03s; }
+.theme-shard.shard-f { --shard-x: 8vw; --shard-y: 2vh; --shard-r: 11deg; animation-delay: .12s; }
+.theme-shard.shard-g { --shard-x: -5vw; --shard-y: 11vh; --shard-r: -7deg; animation-delay: .11s; }
+.theme-shard.shard-h { --shard-x: 1vw; --shard-y: 13vh; --shard-r: 8deg; animation-delay: .18s; }
+.theme-shard.shard-i { --shard-x: 7vw; --shard-y: 10vh; --shard-r: 10deg; animation-delay: .09s; }
+.theme-cracks { stroke: rgba(255,255,255,.76); stroke-width: .22; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 3px rgba(255,54,84,.58)); }
+.theme-shatter[data-from-theme="light"] .theme-cracks { stroke: rgba(36,37,42,.64); filter: drop-shadow(0 0 3px rgba(214,0,47,.44)); }
+.theme-cracks path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: theme-crack-draw .38s ease-out both; }
+.theme-cracks path:nth-child(2) { animation-delay: .035s; }
+.theme-cracks path:nth-child(3) { animation-delay: .07s; }
+.theme-cracks path:nth-child(4) { animation-delay: .1s; }
+.theme-cracks path:nth-child(5) { animation-delay: .13s; }
+.theme-shatter-flash { position: absolute; inset: -20% auto -20% -35%; width: 22%; transform: skewX(-18deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.2), rgba(255,55,84,.13), transparent); filter: blur(8px); animation: theme-glass-flash .7s ease-out .08s both; }
+.theme-shatter.is-reduced { background: rgba(255,255,255,.1); animation: theme-fade-reveal .2s ease-out both; }
+.theme-shatter.is-reduced[data-from-theme="light"] { background: rgba(20,20,24,.1); }
+@keyframes glass-shard-out { 0% { opacity: .9; transform: translate3d(0,0,0) rotate(0); } 24% { opacity: 1; } 100% { opacity: 0; transform: translate3d(var(--shard-x),var(--shard-y),0) rotate(var(--shard-r)); } }
+@keyframes theme-crack-draw { to { stroke-dashoffset: 0; } }
+@keyframes theme-glass-flash { 0% { opacity: 0; transform: translateX(0) skewX(-18deg); } 35% { opacity: .85; } 100% { opacity: 0; transform: translateX(620%) skewX(-18deg); } }
+@keyframes theme-shatter-fade { 0%, 76% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes theme-fade-reveal { from { opacity: .38; } to { opacity: 0; } }
+
+@media (max-width: 860px) {
+  .home-intro-art.is-pointer-active .robot { transform: perspective(1200px) translate3d(var(--hero-robot-x, 0px), var(--hero-robot-y, 0px), 0) scale(1.02); }
+}
+@media (hover: none), (pointer: coarse) {
+  .cortex-cursor, .cortex-cursor-trail { display: none !important; }
+  .glass-lens-active::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cortex-cursor, .cortex-cursor-trail { display: none !important; }
+  .glass-lens-active::after { display: none; }
+  .home-intro-art::before, .home-intro-art::after { animation: none !important; transition: none !important; }
+  .home-intro-art .robot, .home-intro-art .robot .robot-art { animation: none !important; transition: none !important; transform: none !important; filter: none !important; }
+  .home-intro-art::before { opacity: .66; transform: none; }
+  .home-intro-art::after { opacity: .42; transform: none; }
+  .theme-shatter, .theme-shard, .theme-cracks path, .theme-shatter-flash { animation-duration: .01ms !important; animation-delay: 0ms !important; }
 }

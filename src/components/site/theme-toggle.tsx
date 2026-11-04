@@ -19,6 +19,11 @@ export function ThemeToggle() {
   function toggle() {
     const next = theme === "dark" ? "light" : "dark";
     const root = document.documentElement;
+    if (root.classList.contains("cortex-theme-transitioning")) return;
+    const from = root.dataset.theme === "dark" ? "dark" : "light";
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    root.classList.add("cortex-theme-transitioning");
+    window.dispatchEvent(new CustomEvent("cortex-theme-transition", { detail: { from, reduced: reduceMotion } }));
     const applyTheme = () => {
       root.dataset.theme = next;
       const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
@@ -26,27 +31,8 @@ export function ThemeToggle() {
       try { localStorage.setItem("cortex-theme", next); } catch {}
       window.dispatchEvent(new Event("cortex-theme-change"));
     };
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const startViewTransition = (document as Document & {
-      startViewTransition?: (callback: () => void) => { finished: Promise<void> };
-    }).startViewTransition;
-
-    if (!reduceMotion && startViewTransition) {
-      const directionClass = `theme-wipe-${next}`;
-      root.classList.add("theme-wipe", directionClass);
-      const clearTransition = () => {
-        root.classList.remove("theme-wipe", "theme-wipe-dark", "theme-wipe-light");
-      };
-      try {
-        const transition = startViewTransition.call(document, applyTheme);
-        void transition.finished.then(clearTransition, clearTransition);
-      } catch {
-        clearTransition();
-        applyTheme();
-      }
-    } else {
-      applyTheme();
-    }
+    applyTheme();
+    window.setTimeout(() => root.classList.remove("cortex-theme-transitioning"), reduceMotion ? 220 : 980);
   }
 
   return (
