@@ -1,14 +1,14 @@
 import { z } from "zod";
 import fs from "node:fs/promises";
 import path from "node:path";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { HttpError, grantRole, revokeRole } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { notifyUser, sendTemplate } from "@/lib/email";
 import { parseList, toList, uniqueSlug } from "@/lib/utils";
 import { body, need, ok, router } from "../core";
-import { decideApplication, appAnswers } from "./membership";
+import { decideApplication, appAnswers } from "../membership";
 import { UPLOAD_DIR } from "../media";
 import { SETTING_DEFAULTS } from "../site";
 import { ADMIN_ROLE_KEYS, DIVISION_LEAD_ROLE_KEYS, MANAGEABLE_ROLE_KEYS } from "@/lib/permissions";
@@ -583,7 +583,7 @@ admin.delete("/media/:id", async (c) => {
   const m = await db.mediaAsset.findUnique({ where: { id: c.req.param("id") }, select: { id: true, filename: true } });
   if (!m) throw new HttpError(404, "Asset not found.");
   await db.mediaAsset.delete({ where: { id: m.id } });
-  await fs.rm(path.join(UPLOAD_DIR, path.basename(m.filename)), { force: true });
+  await fs.rm(path.join(/*turbopackIgnore: true*/ UPLOAD_DIR, path.basename(m.filename)), { force: true });
   await audit(v.id, "media.upload", { type: "media", id: m.filename }, { op: "delete" });
   return ok(c);
 });

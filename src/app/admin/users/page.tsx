@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Act } from "@/components/ui/act";

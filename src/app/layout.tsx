@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import "@fontsource/orbitron/500.css";
 import "@fontsource/orbitron/600.css";
 import "@fontsource/orbitron/700.css";
@@ -36,10 +37,11 @@ if(!rm&&!skip){d.setAttribute('data-intro','1')}}catch(e){}})();`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [latest] = await getAnnouncements(1).catch(() => []);
+  const nonce = (await headers()).get("x-nonce") ?? undefined; // set by src/proxy.ts in production
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning>
+    <html lang="en" data-theme="light" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: bootstrap() }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: bootstrap() }} />
       </head>
       <body>
         <Intro />
@@ -56,7 +58,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <ScrollParallax />
         <main id="main">{children}</main>
         <SiteFooter />
-        <CookieConsent analyticsId={process.env.GOOGLE_ANALYTICS_ID ?? ""} />
+        <CookieConsent analyticsId={process.env.GOOGLE_ANALYTICS_ID ?? ""} nonce={nonce} />
         <Analytics />
       </body>
     </html>

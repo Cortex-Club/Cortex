@@ -11,3 +11,4 @@ storage/uploads/*
 .next/
 .next-codex-check/
 .vercel
+src/generated/

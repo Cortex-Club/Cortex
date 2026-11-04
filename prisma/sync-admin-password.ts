@@ -1,8 +1,7 @@
-import { PrismaClient } from "@prisma/client";
+import { db } from "../src/lib/db";
 import bcrypt from "bcryptjs";
 import { DEFAULT_ROLES, PERMISSIONS } from "../src/lib/permissions";
 
-const db = new PrismaClient();
 
 async function main() {
   const isProductionVercelBuild = process.env.VERCEL === "1" && process.env.VERCEL_ENV === "production";
