@@ -8,7 +8,7 @@ import { DEFAULT_ROLES, PERMISSIONS } from "@/lib/permissions";
 import { hasAdminAccess } from "@/lib/access";
 import { Hono } from "hono";
 import { z } from "zod";
-import { body, errorHandler, type Env } from "@/server/core";
+import { body, errorHandler, originGuard, type Env } from "@/server/core";
 
 const viewer = (over: Omit<Partial<Viewer>, "perms"> & { perms?: string[] } = {}): Viewer => ({
   id: "u1", email: "v@example.com", name: "V", slug: "v", avatarUrl: null, emailVerified: true, suspended: false, membership: "approved",
@@ -141,6 +141,22 @@ describe("bounded JSON request bodies", () => {
     const oversized = JSON.stringify({ name: "x".repeat(1024 * 1024) });
     const response = await app.request("/", { method: "POST", headers: { "content-type": "application/json" }, body: oversized });
     expect(response.status).toBe(413);
+  });
+});
+
+describe("cross-site origin guard", () => {
+  const app = new Hono<Env>();
+  app.onError(errorHandler);
+  app.use("*", originGuard);
+  app.post("/", (c) => c.json({ ok: true }));
+  const post = (origin?: string) => app.request("http://cortex.test/", { method: "POST", headers: { host: "cortex.test", ...(origin ? { origin } : {}) } });
+
+  it("allows same-origin and origin-less requests, blocks foreign, null and malformed origins with 403", async () => {
+    expect((await post("http://cortex.test")).status).toBe(200);
+    expect((await post()).status).toBe(200);
+    expect((await post("https://evil.example")).status).toBe(403);
+    expect((await post("null")).status).toBe(403);
+    expect((await post("::not a url")).status).toBe(403);
   });
 });
 

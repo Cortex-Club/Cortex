@@ -52,6 +52,8 @@ auth.post("/register", async (c) => {
 
 auth.post("/login", async (c) => {
   const d = await body(c, z.object({ email, password: z.string().min(1).max(128) }));
+  // Per-IP cap stops one address spraying passwords across many accounts; per-account cap stops targeted guessing.
+  await rateLimit(`login-ip:${clientIp(c)}`, 50, 15 * 60_000, "Too many sign-in attempts. Try again in a few minutes.");
   await rateLimit(`login:${clientIp(c)}:${d.email}`, 8, 15 * 60_000, "Too many sign-in attempts. Try again in a few minutes.");
   const user = await db.user.findUnique({ where: { email: d.email }, include: { profile: { select: { slug: true } } } });
   // Constant-ish work either way so response timing does not reveal whether the account exists.
