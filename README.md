@@ -5,7 +5,10 @@ Next.js App Router, React, Hono API, Prisma, and PostgreSQL (Supabase in product
 ## Admin access
 
 - Production website: `https://cortex-club-website.vercel.app`
-- Admin console: sign in to the website, then open `/admin`.
+- GitHub repository: `Cortex-Club/Cortex`; production deploys from `main`.
+- Vercel production project: `cortex_club`. The production URL above is its live domain alias.
+- Supabase production project: `Cortex_Website_project's` (project reference `vyqivfgexmqztveggrje`). The project reference is an identifier, not a database password or API key.
+- Admin console: sign in at `https://cortex-club-website.vercel.app/login?next=/admin`, then open `/admin`. The console checks the signed-in account's server-side permissions.
 - Production credentials are held in Vercel Project Settings → Environment Variables. The bootstrap command reads `ADMIN_EMAIL` and `ADMIN_PASSWORD` (or the `SEED_ADMIN_*` fallback). Never put actual credentials in this file, source code, Git, screenshots, or support messages.
 - Rotate credentials by updating both production variables, then run `npm run admin:sync:production` from a trusted machine with a private `.env.production` containing the matching production `DATABASE_URL` and admin variables. A changed password revokes that account's existing sessions. Do not run this during ordinary builds or deployments.
 - `npm run build` deliberately does not synchronize, create, or reset admin accounts.
@@ -16,13 +19,21 @@ The backend checks permissions on every protected API route. Hiding a dashboard 
 
 | Role | Access |
 | --- | --- |
-| Administrator, President, Vice President, Faculty Coordinator | Full platform administration. These are platform roles, not just display titles. |
+| Administrator, President, Vice President, Faculty Coordinator | Full platform administration when the matching account role is assigned. These are platform roles, not just display titles. |
 | Division Lead / Community Team Lead | Member capabilities plus roadmaps for the assigned division. |
 | Treasurer | Event registration lists and waitlist management. |
 | Community Member / Associate | Member features such as profile, teams, writing, challenges, and contact details members choose to share. |
 | Learner | Basic signed-in profile, directory, discussions, saves, and learning progress. |
 
 An administrator with `role.assign` can grant/revoke roles at `/admin/users`. `site.manage` controls homepage content, divisions, leadership entries, and media at `/admin/website`, `/admin/leadership`, and `/admin/media`. Membership applications are reviewed at `/admin/applications`; events and signups at `/admin/events`; users at `/admin/users`; moderation at `/admin/moderation`; team/project records at `/admin/teams`; Problem Lab at `/admin/problems`; taxonomy at `/admin/taxonomy`; research resources at `/admin/research`; settings at `/admin/settings`; and audit records at `/admin/audit`. Available navigation depends on the signed-in account's permissions.
+
+### Routine content updates
+
+- Homepage, About, Join copy, contact location, and the membership-window toggle: `/admin/website`.
+- Leadership and team-page titles, vacant positions, and links to existing profiles: `/admin/leadership`. A display title such as **Junior President** or **Junior Vice President** does not create a user, profile, or platform permission. Assign any account access separately at `/admin/users`.
+- Research Radar: `/admin/research`; roadmaps: `/learn/manage`; Problem Lab review and approval: `/admin/problems`.
+- Insights can be drafted by eligible Community members at `/insights/write`; administrators with moderation access review public posts through `/admin/moderation`.
+- CORTEX membership is a separate, selective pathway for interested students from every branch. Applications should remain closed except when a session ends and current third-year members move into fourth year, or when a Community position is vacant. The administrator opens the window in `/admin/website`; selection includes auditions. Do not publish a speculative opening date.
 
 Public leadership entries can link to an existing public profile using its profile slug. Profile images, social URLs, and interests are taken from the member's own profile when available. Do not create placeholder people or publish a private login email as profile contact information.
 
