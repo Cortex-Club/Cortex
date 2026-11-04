@@ -192,6 +192,7 @@ html.is-scrolled .site-header { background: color-mix(in srgb, var(--bg) 96%, tr
 .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
 .theme-btn { gap: 8px; width: auto; padding: 0 12px; font: 600 0.66rem/1 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; display: inline-flex; align-items: center; }
 .menu-btn { display: none; }
+.nav-backdrop { display: none; }
 .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--line-strong); display: inline-grid; place-items: center; font: 700 0.72rem var(--font-display); overflow: hidden; flex: none; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 .avatar.lg { width: 96px; height: 96px; font-size: 1.4rem; }
@@ -204,6 +205,7 @@ html.is-scrolled .site-header { background: color-mix(in srgb, var(--bg) 96%, tr
 .user-menu .pop a:hover, .user-menu .pop button:hover { background: var(--surface-2); color: var(--fg); }
 @media (max-width: 1279px) { .theme-btn span.lbl { display: none; } .theme-btn { width: 40px; padding: 0; justify-content: center; } }
 @media (max-width: 1080px) {
+  .nav-backdrop { display: block; }
   .menu-btn { display: grid; }
   .nav { position: fixed; inset: var(--header-h) 0 auto 0; background: color-mix(in srgb, var(--bg) 96%, transparent); border-bottom: 0; box-shadow: 0 16px 30px -28px var(--fg); flex-direction: column; align-items: stretch; padding: 12px 16px 20px; gap: 0; transform: translateY(-8px); opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; max-height: calc(100vh - var(--header-h)); overflow: auto; }
   .nav.open { opacity: 1; transform: none; pointer-events: auto; }
@@ -1257,21 +1259,26 @@ button:not(.team-gallery-card):not(.btn.primary):not(.btn.danger) { backdrop-fil
 }
 
 /* Curved leadership gallery: the President starts in front; selecting another profile only changes focus. */
+.section#team { overflow-x: hidden; overflow-x: clip; }
 .team-gallery {
   position: relative;
   display: block;
   min-height: 650px;
   margin: 16px 0 0;
   padding: 0;
+  overflow: hidden;
   overflow: clip;
   isolation: isolate;
   border-radius: 26px;
   outline-offset: 5px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   background:
     radial-gradient(ellipse 45% 62% at 50% 40%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 100%),
     linear-gradient(90deg, transparent 49.9%, color-mix(in srgb, var(--fg) 5%, transparent) 50%, transparent 50.1%);
   touch-action: pan-y;
 }
+.team-gallery::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .team-gallery::before, .team-gallery::after { content: ""; position: absolute; z-index: -1; pointer-events: none; }
 .team-gallery::before { inset: 0; background: radial-gradient(ellipse 42% 38% at 50% 8%, color-mix(in srgb, var(--fg) 5%, transparent), transparent 100%); }
 .team-gallery::after { width: 1px; height: 76%; top: 8%; left: 50%; background: linear-gradient(transparent, color-mix(in srgb, var(--accent) 28%, transparent), transparent); opacity: .42; }
