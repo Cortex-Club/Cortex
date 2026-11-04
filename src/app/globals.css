@@ -42,7 +42,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body, body * { -webkit-user-select: none; user-select: none; }
 input, textarea, select, [contenteditable]:not([contenteditable="false"]), .allow-copy { -webkit-user-select: text; user-select: text; }
-html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 12px); -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 12px); -webkit-text-size-adjust: 100%; overflow-x: clip; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 @view-transition { navigation: auto; }
 ::view-transition-old(root) { animation: cortex-route-exit 180ms ease-in both; }
