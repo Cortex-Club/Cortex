@@ -42,7 +42,7 @@ export default async function Home() {
   const rows = slugs.length ? await db.profile.findMany({ where: { slug: { in: slugs }, isPublic: true, user: { accountStatus: "active", emailVerifiedAt: { not: null } } }, include: profileInclude }) : [];
   const profiles = new Map(rows.map((p) => [p.slug, serializeProfile(p, null)]));
   const team: TeamShowcaseMember[] = leadership
-    .filter((p) => (p.profileSlug ? profiles.has(p.profileSlug) : p.name.trim() && p.name.toLowerCase() !== "to be announced"))
+    .filter((p) => (p.profileSlug ? profiles.has(p.profileSlug) : p.name.trim()))
     .map((p) => {
       const pr = p.profileSlug ? profiles.get(p.profileSlug) : undefined;
       return {

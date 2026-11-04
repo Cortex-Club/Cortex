@@ -24,6 +24,7 @@ function initialsCard(name: string) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#141416"/><circle cx="330" cy="70" r="140" fill="#ef2b47" opacity=".14"/><text x="200" y="228" text-anchor="middle" font-family="system-ui,sans-serif" font-size="120" font-weight="600" letter-spacing="-6" fill="#eeede9">${esc}</text></svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
+const isOpenSeat = (m: TeamShowcaseMember) => m.name.trim().toLowerCase() === "to be announced";
 // The ring needs enough cards to read as a ring; a small team repeats around it.
 const MIN_CARDS = 8;
 
@@ -41,7 +42,9 @@ export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
     if (!ordered.length) return [];
     return Array.from({ length: Math.max(MIN_CARDS, ordered.length) }, (_, i) => {
       const m = ordered[i % ordered.length];
-      return { src: m.photoUrl || initialsCard(m.name), alt: `${m.name}, ${m.title}`, label: m.name };
+      // An open seat shows its role instead of a person: initials of the title, labelled with the title.
+      const open = isOpenSeat(m);
+      return { src: m.photoUrl || initialsCard(open ? m.title.replace(/[^\p{L}\s]/gu, "") : m.name), alt: open ? `${m.title}, to be announced` : `${m.name}, ${m.title}`, label: open ? m.title : m.name };
     });
   }, [ordered]);
 
@@ -64,7 +67,7 @@ export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
         <p className="div-tagline">{m.title}</p>
         <h3>{m.name}</h3>
         {m.division && <p className="muted">{m.division}</p>}
-        <button type="button" className="link" onClick={() => setOpen(m)}>Open profile <ArrowUpRight size={14} /></button>
+        {isOpenSeat(m) ? <p className="muted small">Announcement coming soon.</p> : <button type="button" className="link" onClick={() => setOpen(m)}>Open profile <ArrowUpRight size={14} /></button>}
       </div>
       <dialog ref={dialog} className="sheet" aria-labelledby="team-sheet-name" onClose={() => setOpen(null)} onClick={(e) => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
         {open && (
