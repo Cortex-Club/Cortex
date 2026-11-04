@@ -132,13 +132,13 @@ export function CoverflowCarousel({
       const t = introRef.current;
       if (t < 1) {
         // Half wheel: the hub sits low in the stage, so only the upper half shows (the stage clips the rest).
-        // Cards ride it upright like Ferris-wheel cars for exactly one lap (first card ends at 12 o'clock),
+        // Cards ride it upright like Ferris-wheel cars for exactly half a turn (first card ends at 12 o'clock),
         // then over the second half grow and slide out into the row.
         const lap = Math.min(1, t / 0.6);
-        const a = (offset / count) * 2 * Math.PI - 2 * Math.PI * (1 - lap * lap * (3 - 2 * lap));
+        const a = (offset / count) * 2 * Math.PI - Math.PI * (1 - lap * lap * (3 - 2 * lap));
         const s = 0.55;
-        // Cards spaced about half a card apart; the hub sits low so the upper half turns under the title.
-        const r = (count * s * width * 1.5) / (2 * Math.PI);
+        // Neighbouring cards overlap slightly; the hub sits low so the upper half turns under the title.
+        const r = (count * s * width * 0.88) / (2 * Math.PI);
         const hub = r - s * width * 0.3;
         const m = t < 0.6 ? 0 : ((t - 0.6) / 0.4) ** 2 * (3 - 2 * ((t - 0.6) / 0.4));
         const cx = r * Math.sin(a), cy = hub - r * Math.cos(a);

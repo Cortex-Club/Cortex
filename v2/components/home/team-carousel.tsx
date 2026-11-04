@@ -27,7 +27,7 @@ function initialsCard(name: string) {
 }
 const isOpenSeat = (m: TeamShowcaseMember) => m.name.trim().toLowerCase() === "to be announced";
 // The ring needs enough cards to read as a ring; a small team repeats around it.
-const MIN_CARDS = 8;
+const MIN_CARDS = 16;
 
 /**
  * Leadership, pinned while you scroll: the cards ride the upper half of a wheel under the title for one slow
