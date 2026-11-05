@@ -40,6 +40,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     p("site.manage") ? { href: "/admin/media", label: "Media" } : null,
     { group: "System" },
     p("settings.manage") ? { href: "/admin/settings", label: "Platform settings" } : null,
+    p("settings.manage") ? { href: "/admin/emails", label: "Email outbox" } : null,
     p("audit.view") ? { href: "/admin/audit", label: "Audit log" } : null,
   ];
   // Drop empty groups
