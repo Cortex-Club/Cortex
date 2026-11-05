@@ -2,6 +2,17 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import { decryptField, encryptField } from "./crypto";
 
+/** A row that cannot be decrypted (corrupt, or written under another key) is logged and read as empty, so one bad
+ *  value cannot take down a whole list page. */
+function readField<T extends string | null>(stored: T): T {
+  try {
+    return decryptField(stored);
+  } catch {
+    console.error("[db] could not decrypt a stored field; returning it empty");
+    return (stored === null ? null : "") as T;
+  }
+}
+
 // Next.js loads .env itself; standalone scripts (seeds, tests) need it loaded here since Prisma 7 stopped doing it.
 if (!process.env.DATABASE_URL) try { process.loadEnvFile(); } catch {}
 
@@ -36,7 +47,7 @@ const encryptWrites = (fields: readonly string[]) => ({
     return query(args);
   },
 });
-const decryptRead = <F extends string>(field: F) => ({ needs: { [field]: true } as { [K in F]: true }, compute: (r: { [K in F]: string | null }) => decryptField(r[field]) });
+const decryptRead = <F extends string>(field: F) => ({ needs: { [field]: true } as { [K in F]: true }, compute: (r: { [K in F]: string | null }) => readField(r[field]) });
 
 function withFieldEncryption(client: PrismaClient) {
   return client.$extends({
@@ -50,10 +61,10 @@ function withFieldEncryption(client: PrismaClient) {
       membershipApplication: {
         collegeEmail: decryptRead("collegeEmail"),
         experience: decryptRead("experience"),
-        motivation: { needs: { motivation: true }, compute: (r: { motivation: string }) => decryptField(r.motivation) },
-        answers: { needs: { answers: true }, compute: (r: { answers: string }) => decryptField(r.answers) },
+        motivation: { needs: { motivation: true }, compute: (r: { motivation: string }) => readField(r.motivation) },
+        answers: { needs: { answers: true }, compute: (r: { answers: string }) => readField(r.answers) },
       },
-      eventRegistration: { answers: { needs: { answers: true }, compute: (r: { answers: string }) => decryptField(r.answers) } },
+      eventRegistration: { answers: { needs: { answers: true }, compute: (r: { answers: string }) => readField(r.answers) } },
     },
   });
 }

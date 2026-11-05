@@ -253,8 +253,9 @@ describe("field encryption", () => {
     expect(a).not.toBe(b); // random IV
     expect(a).not.toContain("98765");
     expect(decryptField(a)).toBe("+91 98765 43210");
-    expect(encryptField(a)).toBe(a); // never double-encrypts
-    const tampered = a.slice(0, -2) + (a.endsWith("A") ? "B" : "A") + a.slice(-1);
+    expect(decryptField(encryptField("enc:v1:not-really"))).toBe("enc:v1:not-really"); // input can't pose as ciphertext
+    const i = a.length - 2;
+    const tampered = a.slice(0, i) + (a[i] === "A" ? "B" : "A") + a.slice(i + 1);
     expect(() => decryptField(tampered)).toThrow();
   });
 

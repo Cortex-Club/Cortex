@@ -608,6 +608,10 @@ d("CORTEX API", () => {
       expect(raw!.contactPhone).not.toContain("98765");
       const mine = await u.c.get("/api/me/profile");
       expect(mine.data.raw).toMatchObject({ contactEmail: "cipher@example.com", contactPhone: "+91 98765 43210" });
+      // Text shaped like ciphertext is stored encrypted like anything else and reads back unchanged.
+      await u.c.patch("/api/me/profile", { contactPhone: "enc:v1:a.b.c" });
+      expect((await u.c.get("/api/me/profile")).data.raw.contactPhone).toBe("enc:v1:a.b.c");
+      expect((await new Client().get(`/api/members/${u.slug}`)).status).toBe(200);
 
       const applied = await u.c.post("/api/membership", { fullName: "Cipher User", branch: "CSE", academicYear: "2nd year", collegeEmail: "cipher@college.edu", interests: ["nlp"], skills: ["python"], motivation: "Motivation text that should never sit in the database as plaintext." });
       expect(applied.status).toBe(200);

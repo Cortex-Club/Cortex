@@ -30,8 +30,8 @@ function fieldKey(): Buffer {
 
 export const isEncrypted = (v: string) => v.startsWith(PREFIX);
 
+/** Always encrypts, even text that happens to start with the prefix, so user input can never pose as ciphertext. */
 export function encryptField(plain: string): string {
-  if (isEncrypted(plain)) return plain;
   const iv = crypto.randomBytes(12);
   const c = crypto.createCipheriv("aes-256-gcm", fieldKey(), iv);
   const ct = Buffer.concat([c.update(plain, "utf8"), c.final()]);
