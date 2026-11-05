@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { PostEditor } from "@/components/post-editor";
-import { PageHead } from "@/components/ui/misc";
+import { PageHead } from "@/components/ui/page-head";
 import { getSetting } from "@/server/site";
 
 export const metadata: Metadata = { title: "Write an article", robots: { index: false, follow: false } };

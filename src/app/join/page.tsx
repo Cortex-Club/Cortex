@@ -6,7 +6,8 @@ import { ACADEMIC_YEARS, BRANCHES } from "@/lib/constants";
 import { parseList } from "@/lib/utils";
 import { getSetting } from "@/server/site";
 import { AutoForm, type FieldDef } from "@/components/ui/auto-form";
-import { PageHead, fmtDate } from "@/components/ui/misc";
+import { fmtDate } from "@/components/ui/misc";
+import { PageHead } from "@/components/ui/page-head";
 
 export const metadata: Metadata = { title: "Join CORTEX", description: "CORTEX welcomes interested students from every branch. Learn how Community membership auditions work and when applications open." };
 export const dynamic = "force-dynamic";

@@ -1,4 +1,4 @@
-/* Site chrome: backdrop, opening sequence, header, menus, footer, wordmark, robot. Layers (z-index):
+/* Site chrome: backdrop, opening sequence, header, menus, footer, wordmark. Layers (z-index):
    0 backdrop · 1 content · 40 header · 45 mobile menu · 60 dialogs/cookie · 70 grain · 90 loader. */
 
 .scene-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
@@ -111,11 +111,3 @@ html.menu-open { overflow: hidden; }
 .cookie-consent-copy p { margin: 0; color: var(--muted); }
 .cookie-consent-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
-/* ── Robot artwork (shared Robot + RobotDepth) ── */
-.robot { position: absolute; inset: 0; pointer-events: none; }
-.robot .robot-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
-:root[data-theme="dark"] .robot .robot-art-light, :root:not([data-theme="dark"]) .robot .robot-art-dark { display: none; }
-.robot-depth { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .7s; }
-.robot-depth.is-ready { opacity: 1; }
-.robot-eye-glow { position: absolute; z-index: 1; left: 25%; top: 25%; width: 18%; height: 10%; border-radius: 50%; background: radial-gradient(ellipse, rgb(255 18 57 / .44), rgb(214 0 47 / .16) 42%, transparent 74%); filter: blur(8px); animation: eye-pulse 4.4s ease-in-out infinite; }
-@keyframes eye-pulse { 0%, 100% { opacity: .58; } 48% { opacity: .96; } 52% { opacity: .72; } }

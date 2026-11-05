@@ -4,7 +4,7 @@ import { canManageRoadmap, getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getRoadmap } from "@/server/roadmaps";
 import { RoadmapEditor, type RoadmapDraft } from "@/components/roadmap-editor";
-import { PageHead } from "@/components/ui/misc";
+import { PageHead } from "@/components/ui/page-head";
 
 export const metadata: Metadata = { title: "Edit roadmap" };
 export const dynamic = "force-dynamic";

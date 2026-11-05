@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { getViewer } from "@/lib/auth";
 import { parseJson } from "@/lib/utils";
 import { EventRegistrationForm } from "@/components/events/event-registration-form";
-import { PageHead } from "@/components/ui/misc";
+import { PageHead } from "@/components/ui/page-head";
 
 export const dynamic = "force-dynamic";
 

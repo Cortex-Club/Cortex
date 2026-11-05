@@ -3,7 +3,8 @@ import Link from "next/link";
 import { getViewer } from "@/lib/auth";
 import { TEAM_STATUS } from "@/lib/constants";
 import { listTeams } from "@/server/teams";
-import { Empty, FilterForm, PageHead, Pagination } from "@/components/ui/misc";
+import { Empty, FilterForm, Pagination } from "@/components/ui/misc";
+import { PageHead } from "@/components/ui/page-head";
 
 export const metadata: Metadata = { title: "Teams", description: "Find CORTEX project teams, see what they are building and discover open roles." };
 export const dynamic = "force-dynamic";

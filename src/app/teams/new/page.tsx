@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { AutoForm } from "@/components/ui/auto-form";
-import { PageHead } from "@/components/ui/misc";
+import { PageHead } from "@/components/ui/page-head";
 
 export const metadata: Metadata = { title: "Create a team", description: "Start a CORTEX project team around a challenge or idea.", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";

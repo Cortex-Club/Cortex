@@ -4,7 +4,8 @@ import { getViewer } from "@/lib/auth";
 import { DIFFICULTY } from "@/lib/constants";
 import { listResources, resourceTopics } from "@/server/resources";
 import { ResourceCard } from "@/components/cards";
-import { Empty, FilterForm, PageHead, Pagination } from "@/components/ui/misc";
+import { Empty, FilterForm, Pagination } from "@/components/ui/misc";
+import { PageHead } from "@/components/ui/page-head";
 
 export const metadata: Metadata = { title: "Research Radar", description: "Curated external research and technical reading, linked to original sources." };
 export const dynamic = "force-dynamic";

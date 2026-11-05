@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import { DIFFICULTY } from "@/lib/constants";
 import { AutoForm } from "@/components/ui/auto-form";
-import { PageHead } from "@/components/ui/misc";
+import { PageHead } from "@/components/ui/page-head";
 
 export const metadata: Metadata = { title: "Suggest a challenge" };
 export const dynamic = "force-dynamic";

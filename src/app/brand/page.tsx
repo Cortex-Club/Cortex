@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { MazeC, Wordmark } from "@/components/brand/logo";
-import { PageHead } from "@/components/ui/misc";
+import { PageHead } from "@/components/ui/page-head";
 
 export const metadata: Metadata = { title: "Brand", description: "CORTEX identity, visual system and brand assets." };
 

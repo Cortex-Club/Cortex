@@ -6,7 +6,7 @@ import { ACADEMIC_YEARS, BRANCHES, DEFAULT_EMAIL_PREFS } from "@/lib/constants";
 import { parseJson, parseList } from "@/lib/utils";
 import { AutoForm } from "@/components/ui/auto-form";
 import { InterestPicker } from "@/components/profile/interest-picker";
-import { PageHead } from "@/components/ui/misc";
+import { PageHead } from "@/components/ui/page-head";
 
 export const metadata: Metadata = { title: "Settings", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";

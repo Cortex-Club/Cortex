@@ -54,7 +54,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     nav.push(it);
   });
   return (
-    <div className="container admin-shell">
+    <div className="container admin-shell" data-scene="quiet">
       <AdminNav items={nav} />
       <div style={{ minWidth: 0 }}>{children}</div>
     </div>

@@ -1,53 +1,44 @@
 import Link from "next/link";
 import { getSetting } from "@/server/site";
-import { Wordmark } from "../brand/logo";
-import { CookieSettingsButton } from "./cookie-consent";
+import { CookieSettingsButton } from "@/components/site/cookie-consent";
+import { MazeC } from "@/components/brand/logo";
+import { FooterMark } from "./footer-mark";
+
+const COLUMNS = [
+  { title: "Society", links: [["About", "/#about"], ["Divisions", "/#divisions"], ["Team", "/#team"], ["Events", "/events"], ["Join", "/join"]] },
+  { title: "Platform", links: [["Insights", "/insights"], ["Research Radar", "/research"], ["Learning Hub", "/learn"], ["Problem Lab", "/problems"], ["Teams", "/teams"], ["Members", "/members"]] },
+] as const;
 
 export async function SiteFooter() {
   const c = await getSetting("contact");
   return (
-    <footer className="site-footer" id="contact">
+    <footer className="site-footer" id="contact" data-scene="quiet">
       <div className="container">
-        <div className="footer-grid">
-          <div>
-            <Wordmark />
-            <p className="muted small" style={{ maxWidth: "34ch" }}>CORTEX — a college-wide community for AI, software, data and technology at Dronacharya College of Engineering.</p>
-            <p style={{ fontFamily: "var(--font-display)", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--accent)", fontSize: "0.7rem" }}>Beyond the obvious.</p>
+        <div className="footer-top">
+          <div className="footer-lede">
+            <MazeC className="footer-c" />
+            <p>A college-wide community for AI, software, data and technology at Dronacharya College of Engineering.</p>
           </div>
+          {COLUMNS.map((col) => (
+            <nav key={col.title} aria-label={col.title}>
+              <h4>{col.title}</h4>
+              <ul>{col.links.map(([label, href]) => <li key={href}><Link href={href}>{label}</Link></li>)}</ul>
+            </nav>
+          ))}
           <div>
-            <h4>Explore</h4>
-            <ul>
-              <li><Link href="/#about">About</Link></li>
-              <li><Link href="/#divisions">Divisions</Link></li>
-              <li><Link href="/#team">Team</Link></li>
-              <li><Link href="/members">Member directory</Link></li>
-            </ul>
-          </div>
-          <div>
-            <h4>Community</h4>
-            <ul>
-              <li><Link href="/insights">Insights</Link></li>
-              <li><Link href="/research">Research Radar</Link></li>
-              <li><Link href="/learn">Learning Hub</Link></li>
-              <li><Link href="/problems">Problem Lab</Link></li>
-              <li><Link href="/teams">Teams</Link></li>
-            </ul>
-          </div>
-          <div>
-            <h4>Connect</h4>
+            <h4>Contact</h4>
             <ul>
               {c.email && <li><a href={`mailto:${c.email}`}>{c.email}</a></li>}
               {c.github && <li><a href={c.github} rel="noopener noreferrer" target="_blank">GitHub</a></li>}
               {c.x && <li><a href={c.x} rel="noopener noreferrer" target="_blank">X</a></li>}
               <li className="muted">{c.location}</li>
-              <li><Link href="/join">Join CORTEX</Link></li>
             </ul>
           </div>
         </div>
+        <FooterMark />
         <div className="footer-base">
-          <span>© {new Date().getFullYear()} CORTEX — College-wide AI &amp; technology community. All rights reserved.</span>
-          <span className="footer-legal"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><CookieSettingsButton /></span>
-          <span>Dronacharya College of Engineering · Gurugram University</span>
+          <span>© {new Date().getFullYear()} CORTEX. All rights reserved.</span>
+          <span className="footer-legal"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/brand">Brand</Link><CookieSettingsButton /></span>
         </div>
       </div>
     </footer>

@@ -6,7 +6,8 @@ import { PROBLEM_STAGES, STAGE_LABEL } from "@/lib/constants";
 import { getProblem } from "@/server/problems";
 import { Act, Toggle } from "@/components/ui/act";
 import { AutoForm } from "@/components/ui/auto-form";
-import { DifficultyChip, PageHead, fmtDate } from "@/components/ui/misc";
+import { DifficultyChip, fmtDate } from "@/components/ui/misc";
+import { PageHead } from "@/components/ui/page-head";
 import { getSetting } from "@/server/site";
 
 export const dynamic = "force-dynamic";

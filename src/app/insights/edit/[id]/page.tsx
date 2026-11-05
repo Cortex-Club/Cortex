@@ -4,7 +4,7 @@ import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { parseJson } from "@/lib/utils";
 import { PostEditor } from "@/components/post-editor";
-import { PageHead } from "@/components/ui/misc";
+import { PageHead } from "@/components/ui/page-head";
 
 export const metadata: Metadata = { title: "Edit article", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
