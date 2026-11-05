@@ -1,0 +1,85 @@
+import { test, expect, api, sql, emailFor, oauthAs, signedInUser, uniq, PASSWORD } from "./fixtures";
+
+const userByEmail = async (email: string) => (await sql<{ id: string; passwordHash: string | null }>(`SELECT id, "passwordHash" FROM "User" WHERE email = $1`, email))[0]!;
+const providersOf = async (userId: string) => (await sql<{ provider: string }>(`SELECT provider FROM "OAuthAccount" WHERE "userId" = $1 ORDER BY provider`, userId)).map((r) => r.provider);
+
+const me = async (page: import("@playwright/test").Page) => (await page.request.get("/api/auth/me").then((r) => r.json())).user;
+
+test("Continue with Google creates a verified, password-less account", async ({ page, baseURL }) => {
+  const email = emailFor("Google New");
+  await oauthAs(page, baseURL!, { id: `g-${uniq()}`, email, verified: true, name: "Google Newcomer" });
+  await page.goto("/register");
+  await page.getByRole("link", { name: "Sign up with Google" }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  const user = await me(page);
+  expect(user).toMatchObject({ email, name: "Google Newcomer", emailVerified: true });
+  expect((await userByEmail(email)).passwordHash).toBeNull();
+
+  await page.goto("/dashboard/settings");
+  await expect(page.getByRole("heading", { name: "Set a password" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Disconnect" })).toBeVisible(); // Google is connected
+  await expect(page.getByRole("link", { name: "Connect" })).toBeVisible(); // GitHub is not
+});
+
+test("GitHub sign-in links to the existing account with the same verified email", async ({ page, browser, baseURL }) => {
+  const owner = await browser.newContext({ baseURL });
+  const ownerPage = await owner.newPage();
+  const existing = await signedInUser(ownerPage, baseURL!, "Linked Owner");
+  await owner.close();
+
+  await oauthAs(page, baseURL!, { id: `${Date.now()}`, email: existing.email, verified: true, name: "Linked Owner" });
+  await page.goto("/login");
+  await page.getByRole("link", { name: "Continue with GitHub" }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  expect((await me(page)).id).toBe(existing.id);
+  expect(await providersOf(existing.id)).toEqual(["github"]);
+  // The password still works too.
+  expect((await api(page.request, baseURL!, "/api/auth/login", { email: existing.email, password: PASSWORD })).status).toBe(200);
+});
+
+test("a squatter who registered someone else's email loses the account when the owner signs in", async ({ page, browser, baseURL }) => {
+  const victimEmail = emailFor("Real Owner");
+  const squat = await browser.newContext({ baseURL });
+  const squatPage = await squat.newPage();
+  expect((await api(squat.request, baseURL!, "/api/auth/register", { name: "Squatter", email: victimEmail, password: PASSWORD })).status).toBe(200);
+  // Unverified, so it cannot attach its own GitHub login in advance.
+  await oauthAs(squatPage, baseURL!, { id: `${Date.now()}`, email: `squatter-${uniq()}@e2e.cortex`, verified: true, name: "Squatter" });
+  await squatPage.goto("/api/auth/oauth/github/start");
+  await squatPage.waitForLoadState();
+  expect(await providersOf((await userByEmail(victimEmail)).id)).toEqual([]);
+
+  await oauthAs(page, baseURL!, { id: `g-${uniq()}`, email: victimEmail, verified: true, name: "Real Owner" });
+  await page.goto("/login");
+  await page.getByRole("link", { name: "Continue with Google" }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+
+  const user = await userByEmail(victimEmail);
+  expect(user.passwordHash).toBeNull(); // squatter's password is gone
+  expect(await providersOf(user.id)).toEqual(["google"]);
+  expect((await squat.request.get("/api/auth/me").then((r) => r.json())).user).toBeNull(); // and their session
+  expect((await api(squat.request, baseURL!, "/api/auth/login", { email: victimEmail, password: PASSWORD })).status).toBe(401);
+  await squat.close();
+});
+
+test("a provider email that is not verified is refused", async ({ page, baseURL }) => {
+  await oauthAs(page, baseURL!, { id: `g-${uniq()}`, email: emailFor("Unverified"), verified: false, name: "Unverified" });
+  await page.goto("/login");
+  await page.getByRole("link", { name: "Continue with Google" }).click();
+  await expect(page).toHaveURL(/\/login\?oauth_error=unverified/);
+  await expect(page.locator("p.alert")).toContainText("isn't verified");
+});
+
+test("connect and disconnect from Settings", async ({ page, baseURL }) => {
+  const u = await signedInUser(page, baseURL!, "Settings Linker");
+  await oauthAs(page, baseURL!, { id: `g-${uniq()}`, email: u.email, verified: true, name: "Settings Linker" });
+  await page.goto("/dashboard/settings");
+  const google = page.locator(".connected li", { hasText: "Google" });
+  await google.getByRole("link", { name: "Connect" }).click();
+  await expect(page).toHaveURL(/oauth_linked=google/);
+  await expect(page.locator(".connected li", { hasText: "Google" }).getByRole("button", { name: "Disconnect" })).toBeVisible();
+
+  page.once("dialog", (d) => d.accept());
+  await page.locator(".connected li", { hasText: "Google" }).getByRole("button", { name: "Disconnect" }).click();
+  await expect(page.locator(".connected li", { hasText: "Google" }).getByRole("link", { name: "Connect" })).toBeVisible();
+  expect(await providersOf(u.id)).toEqual([]);
+});

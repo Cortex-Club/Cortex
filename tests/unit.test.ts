@@ -32,8 +32,13 @@ describe("utils", () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("APP_URL", "not a URL");
     expect(appUrl()).toBe("https://cortex-club-website.vercel.app");
-    vi.stubEnv("APP_URL", "http://localhost:3000");
+    vi.stubEnv("APP_URL", "http://example.com");
     expect(appUrl()).toBe("https://cortex-club-website.vercel.app");
+    vi.stubEnv("APP_URL", "http://localhost:3000");
+    vi.stubEnv("VERCEL", "1");
+    expect(appUrl()).toBe("https://cortex-club-website.vercel.app");
+    vi.stubEnv("VERCEL", "");
+    expect(appUrl()).toBe("http://localhost:3000"); // a local production build (e2e)
   });
   it("slugifies safely", () => {
     expect(slugify("Hello, World! — ML 101")).toBe("hello-world-ml-101");

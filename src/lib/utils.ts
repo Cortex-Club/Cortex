@@ -5,7 +5,9 @@ export function appUrl() {
     const configured = process.env.APP_URL?.trim();
     if (!configured) return fallback;
     const url = new URL(configured);
-    if ((url.protocol !== "https:" && production) || !["http:", "https:"].includes(url.protocol)) return fallback;
+    // Plain http only for a production build run on this machine (the e2e suite); never on Vercel.
+    const local = !process.env.VERCEL && ["localhost", "127.0.0.1"].includes(url.hostname);
+    if ((url.protocol !== "https:" && production && !local) || !["http:", "https:"].includes(url.protocol)) return fallback;
     return url.origin;
   } catch {
     return fallback;
