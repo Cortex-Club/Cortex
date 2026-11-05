@@ -6,6 +6,7 @@
  *   npm run db:encrypt:production   # production (.env.production must hold DATABASE_URL and DATA_ENCRYPTION_KEY)
  */
 import { db, ENCRYPTED_FIELDS } from "../src/lib/db";
+import { isEncrypted } from "../src/lib/crypto";
 
 const TABLE: Record<keyof typeof ENCRYPTED_FIELDS, string> = {
   profile: "Profile",
@@ -25,7 +26,8 @@ async function main() {
     const pending = fields.map((f) => `("${f}" IS NOT NULL AND "${f}" NOT LIKE 'enc:v1:%')`).join(" OR ");
     const rows = await db.$queryRawUnsafe<Record<string, string | null>[]>(`SELECT "id", ${cols} FROM "${TABLE[model]}" WHERE ${pending}`);
     for (const row of rows) {
-      const data = Object.fromEntries(fields.filter((f) => row[f] != null).map((f) => [f, row[f]]));
+      // Only columns still in plaintext: writes always encrypt, so passing an encrypted column would double-encrypt it.
+      const data = Object.fromEntries(fields.filter((f) => row[f] != null && !isEncrypted(row[f]!)).map((f) => [f, row[f]]));
       // The client's write hook encrypts these on the way in.
       await (db[model] as unknown as { update: (a: object) => Promise<unknown> }).update({ where: { id: row.id }, data });
     }
