@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowUUpLeft, ArrowUpRight, GithubLogo, LinkedinLogo, XLogo } from "@phosphor-icons/react";
 import ReactBitsProfileCard from "./react-bits-profile-card";
+import { useSiteTheme } from "../site/use-site-theme";
 
 /*
  * Flip card: the React Bits ProfileCard is the front; clicking it (or its button) turns the card over to an About
@@ -29,6 +30,7 @@ export function ProfileCard({ data, flipped, onFlip }: {
   flipped: boolean;
   onFlip: (next: boolean) => void;
 }) {
+  const theme = useSiteTheme();
   const socials = [
     data.githubUrl && { href: data.githubUrl, label: "GitHub", Icon: GithubLogo },
     data.xUrl && { href: data.xUrl, label: "X", Icon: XLogo },
@@ -45,6 +47,7 @@ export function ProfileCard({ data, flipped, onFlip }: {
             avatarUrl={data.avatarUrl}
             iconUrl="/cortex-pattern.svg"
             showUserInfo={false}
+            theme={theme}
             onCardClick={() => onFlip(true)}
           />
         </div>

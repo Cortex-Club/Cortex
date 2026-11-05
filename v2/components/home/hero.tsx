@@ -6,6 +6,7 @@ import { ArrowDownRight, ArrowUpRight, CalendarBlank } from "@phosphor-icons/rea
 import { gsap, useGSAP, reducedMotion } from "../motion/gsap";
 import { LOADER_DONE } from "../site/loader";
 import GradientASCII from "../ui/gradient-ascii";
+import { useSiteTheme } from "../site/use-site-theme";
 
 type NextEvent = { title: string; slug: string; startsAt: string } | null;
 
@@ -15,21 +16,12 @@ const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" })
 const DARK = ["#3a0710", "#a50e26", "#ef2b47", "#ff8a98", "#ffe6ea"];
 const LIGHT = ["#f6c9cf", "#ef2b47", "#c8102e", "#6e0a19"];
 
-/** Follows the site theme (data-theme on <html>) and resolves the mono font's real family name for the canvas. */
+/** Site theme plus the mono font's real family name for the canvas. */
 function useCanvasTheme() {
-  const [state, setState] = useState({ light: false, font: "ui-monospace, monospace" });
-  useEffect(() => {
-    const root = document.documentElement;
-    const read = () => setState({
-      light: root.dataset.theme === "light",
-      font: getComputedStyle(root).getPropertyValue("--font-mono").trim() || "ui-monospace, monospace",
-    });
-    read();
-    const mo = new MutationObserver(read);
-    mo.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-    return () => mo.disconnect();
-  }, []);
-  return state;
+  const light = useSiteTheme() === "light";
+  const [font, setFont] = useState("ui-monospace, monospace");
+  useEffect(() => setFont(getComputedStyle(document.documentElement).getPropertyValue("--font-mono").trim() || "ui-monospace, monospace"), []);
+  return { light, font };
 }
 
 /**
