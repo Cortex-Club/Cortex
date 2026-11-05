@@ -1,7 +1,11 @@
 import { test, expect, api, emailFor, tokenFromEmail, PASSWORD, formReady } from "./fixtures";
 
+// These tests are about the forms, not the backdrop. With reduced motion the WebGL light draws once and stops,
+// instead of redrawing every frame in software rendering and starving the 2-core CI runner.
+test.use({ reducedMotion: "reduce" });
+
 test("sign up, verify email, sign out, sign back in, reset the password", async ({ page, baseURL }) => {
-  test.setTimeout(90_000); // six auth pages in a row, each drawing the WebGL backdrop in software rendering
+  test.setTimeout(90_000); // six auth pages in a row
   const email = emailFor("Ui Signup");
 
   await page.goto("/register");
