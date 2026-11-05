@@ -86,7 +86,13 @@ export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
     <div ref={track} className="team-track">
       <motion.div className="team-stage" style={{ ["--m" as string]: still ? 1 : unfold }}>
         <div className="team-ring">
-          <h2 id="team-h" className="team-title">The people behind it</h2>
+          <div className="team-head">
+            <p className="team-kicker"><span className="hero-dot" aria-hidden="true" />Leadership · {ordered.length} roles</p>
+            <h2 id="team-h" className="team-title">
+              <span className="team-title-a">The people</span>
+              <span className="team-title-b">behind <em>it.</em></span>
+            </h2>
+          </div>
           <CoverflowCarousel
             slides={slides}
             label="CORTEX leadership"
