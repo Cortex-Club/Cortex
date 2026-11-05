@@ -1,9 +1,21 @@
-import { test, expect } from "./fixtures";
+import { test, expect, adminSession } from "./fixtures";
 
 const PUBLIC = ["/", "/events", "/insights", "/learn", "/research", "/problems", "/teams", "/members", "/join", "/login", "/register", "/forgot-password", "/privacy", "/terms", "/brand"];
 
 // Noise from the environment rather than the page: Vercel's analytics scripts only exist on Vercel.
 const ignorable = (text: string) => /_vercel\/(insights|speed-insights)|Failed to load resource: the server responded with a status of 404/.test(text);
+
+async function checkPage(page: import("@playwright/test").Page, path: string) {
+  const errors: string[] = [];
+  page.on("console", (m) => { if (m.type() === "error" && !ignorable(m.text())) errors.push(m.text()); });
+  page.on("pageerror", (e) => errors.push(e.message));
+  const res = await page.goto(path);
+  expect(res?.status(), `${path} status`).toBeLessThan(400);
+  await page.waitForLoadState("networkidle").catch(() => {});
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow, `${path} scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
+  expect(errors, `${path} console errors`).toEqual([]);
+}
 
 for (const theme of ["dark", "light"] as const) {
   test.describe(`${theme} theme`, () => {
@@ -44,4 +56,16 @@ test("every response carries a nonce-based CSP", async ({ page }) => {
   const res = await page.goto("/");
   const csp = res?.headers()["content-security-policy"] ?? "";
   expect(csp).toMatch(/script-src[^;]*'nonce-/);
+});
+
+const SIGNED_IN = ["/dashboard", "/dashboard/settings", "/insights/write", "/teams/new", "/learn/manage", "/admin", "/admin/applications", "/admin/users", "/admin/events", "/admin/moderation", "/admin/taxonomy", "/admin/research", "/admin/problems", "/admin/teams", "/admin/website", "/admin/chapters", "/admin/leadership", "/admin/announcements", "/admin/media", "/admin/settings", "/admin/emails", "/admin/audit"];
+
+test("signed-in and admin pages fit the screen without errors", async ({ browser, baseURL }, info) => {
+  test.setTimeout(120_000);
+  const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = info.project.use;
+  const ctx = await adminSession(browser, baseURL!, { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => { try { sessionStorage.setItem("cortex-v2-loader", "1"); localStorage.setItem("cortex-cookie-choice", "rejected"); } catch {} });
+  for (const path of SIGNED_IN) await test.step(path, () => checkPage(page, path));
+  await ctx.close();
 });

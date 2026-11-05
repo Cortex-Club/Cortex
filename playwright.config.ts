@@ -33,12 +33,14 @@ export default defineConfig({
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 768 } } },
-    { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /smoke\.spec\.ts/ },
+    { name: "mobile", use: { ...devices["Pixel 7"], viewport: { width: 375, height: 740 } }, testMatch: /smoke\.spec\.ts/ }, // narrowest common phone
+    { name: "tablet", use: { ...devices["Desktop Chrome"], viewport: { width: 768, height: 1024 } }, testMatch: /smoke\.spec\.ts/ },
   ],
   webServer: {
     command: `npm run build && npx next start -p ${PORT}`,
     url: `${BASE_URL}/api/health`,
-    reuseExistingServer: !process.env.CI,
+    // Always our own server: a reused one may lack the test settings below (stub, keys) and fail confusingly.
+    reuseExistingServer: false,
     timeout: 300_000,
     env: {
       DATABASE_URL: db,

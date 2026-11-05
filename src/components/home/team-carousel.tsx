@@ -38,16 +38,6 @@ function toCard(m: TeamShowcaseMember): ProfileCardData {
 }
 
 
-// Dev-only test card (photo, bio, socials) so the card design can be checked before real profiles exist.
-// Never rendered in production builds. Delete once real members have photos.
-const SAMPLE: TeamShowcaseMember = {
-  id: "sample", name: "Aarav Mehta", title: "President", sortOrder: -1,
-  bio: "Sample profile for testing. Leads CORTEX, works on applied ML and keeps the projects shipping.",
-  photoUrl: "/demo/person.webp",
-  githubUrl: "https://github.com", xUrl: "https://x.com", linkedinUrl: "https://linkedin.com",
-  profileSlug: null, interests: ["Machine learning", "Robotics", "Open source"],
-  division: "Core team", branch: "CSE", academicYear: "3rd year",
-};
 
 /**
  * Leadership, pinned while you scroll: profile cards ride the upper half of a wheel under the title for half a
@@ -65,8 +55,7 @@ export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
   // Same window the carousel uses to unfold (0.6 to 1), so the footer and cards move together.
   const unfold = useTransform(scrollYProgress, [0.6, 1], [0, 1]);
   const ordered = useMemo(
-    // In dev the sample takes over its open seat instead of appearing next to it.
-    () => (process.env.NODE_ENV === "development" ? [SAMPLE, ...members.filter((m) => !(isOpenSeat(m) && m.title === SAMPLE.title))] : [...members]).sort((a, b) => titleRank(a.title) - titleRank(b.title) || a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)),
+    () => [...members].sort((a, b) => titleRank(a.title) - titleRank(b.title) || a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)),
     [members],
   );
   const cards = useMemo(() => ordered.map(toCard), [ordered]);
