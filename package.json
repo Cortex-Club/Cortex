@@ -12,6 +12,8 @@
     "test:prepare": "tsx tests/prepare-api.ts",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:migrate:status": "prisma migrate status",
+    "db:encrypt": "tsx prisma/encrypt-backfill.ts",
+    "db:encrypt:production": "node --env-file=.env.production --import tsx prisma/encrypt-backfill.ts",
     "db:seed": "tsx prisma/seed.ts",
     "db:seed:roles": "tsx prisma/seed-roles.ts",
     "db:reset": "prisma migrate reset --force && tsx prisma/seed.ts",

@@ -52,11 +52,11 @@ export const templates = {
       cta: { label: d.approved ? "Open your dashboard" : "View your application", url: `${appUrl()}${d.approved ? "/dashboard" : "/join"}` },
     }),
   }),
-  eventRegistration: (d: { name: string; event: string; startsAt: string; code: string; waitlisted: boolean; url: string }): Rendered => ({
+  eventRegistration: (d: { name: string; event: string; startsAt: string; code: string; waitlisted: boolean; url: string; meetingUrl?: string | null }): Rendered => ({
     subject: `${d.waitlisted ? "Waitlist" : "Registration confirmed"}: ${d.event}`,
     ...layout({
       title: d.waitlisted ? "You are on the event waitlist" : "Your event place is confirmed",
-      paragraphs: [`Hi ${esc(d.name)},`, `Your ${d.waitlisted ? "waitlist request" : "registration"} for <strong>${esc(d.event)}</strong> is recorded.`, `When: ${esc(d.startsAt)}`, `Reference code: <strong>${esc(d.code)}</strong>`],
+      paragraphs: [`Hi ${esc(d.name)},`, `Your ${d.waitlisted ? "waitlist request" : "registration"} for <strong>${esc(d.event)}</strong> is recorded.`, `When: ${esc(d.startsAt)}`, ...(d.meetingUrl ? [`Join online: <a href="${esc(d.meetingUrl)}">${esc(d.meetingUrl)}</a>`] : []), `Reference code: <strong>${esc(d.code)}</strong>`],
       cta: { label: "View event details", url: d.url },
       footnote: "You registered for this event on CORTEX. Keep your reference code for check-in.",
     }),

@@ -12,7 +12,7 @@ export const SETTING_DEFAULTS = {
 export type SettingKey = keyof typeof SETTING_DEFAULTS;
 
 export async function getSetting<K extends SettingKey>(key: K): Promise<(typeof SETTING_DEFAULTS)[K]> {
-  const row = await db.siteSetting.findUnique({ where: { key } });
+  const row = await db.siteSetting.findUnique({ where: { key: key as string } });
   return { ...SETTING_DEFAULTS[key], ...parseJson<object>(row?.value, {}) } as (typeof SETTING_DEFAULTS)[K];
 }
 

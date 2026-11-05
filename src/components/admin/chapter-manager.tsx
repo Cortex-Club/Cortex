@@ -95,7 +95,7 @@ export function ChapterManager({ initialChapters, accounts }: { initialChapters:
             {!available.length && <span className="small muted">No matching verified accounts in the current list.</span>}
             {available.slice(0, 80).map((account) => {
               const checked = selected.includes(account.id);
-              return <label className="chapter-account" key={account.id}><input type="checkbox" checked={checked} onChange={(e) => setSelected((items) => e.target.checked ? [...items, account.id] : items.filter((id) => id !== account.id))} /><span><b>{account.name}</b><small>{account.email} · {account.membershipStatus === "approved" ? "Community member" : "Learner"}</small></span></label>;
+              return <label className="chapter-account" key={account.id}><input type="checkbox" checked={checked} onChange={(e) => setSelected((items) => e.target.checked ? [...items, account.id] : items.filter((id) => id !== account.id))} /><span><b>{account.name}</b><small>{[account.email, account.membershipStatus === "approved" ? "Community member" : "Learner"].filter(Boolean).join(" · ")}</small></span></label>;
             })}
             {available.length > 80 && <span className="small muted">Showing the first 80 matches. Refine the search to find other accounts.</span>}
           </div>
@@ -111,7 +111,7 @@ export function ChapterManager({ initialChapters, accounts }: { initialChapters:
           <div className="inner stack">
             {chapter.description && <p className="small muted">{chapter.description}</p>}
             <div className="row"><button type="button" className="btn sm" onClick={() => void toggleChapter(chapter)} disabled={busy}>{chapter.status === "active" ? "Archive chapter" : "Reactivate chapter"}</button></div>
-            {chapter.members.length ? <div className="chapter-member-list">{chapter.members.map((member) => <div className="chapter-member" key={member.id}><div><b>{member.name}</b><div className="small muted">{member.email} · {member.role === "team_lead" ? "Chapter Team Lead" : "Associate"}</div></div><button type="button" className="btn sm danger" onClick={() => void removeMember(chapter, member)} disabled={busy}>Remove from chapter</button></div>)}</div> : <p className="small muted">No active associates in this batch.</p>}
+            {chapter.members.length ? <div className="chapter-member-list">{chapter.members.map((member) => <div className="chapter-member" key={member.id}><div><b>{member.name}</b><div className="small muted">{[member.email, member.role === "team_lead" ? "Chapter Team Lead" : "Associate"].filter(Boolean).join(" · ")}</div></div><button type="button" className="btn sm danger" onClick={() => void removeMember(chapter, member)} disabled={busy}>Remove from chapter</button></div>)}</div> : <p className="small muted">No active associates in this batch.</p>}
           </div>
         </details>)}
       </section>

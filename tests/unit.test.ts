@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { appUrl, slugify, parseList, toList, excerptOf, readingMinutes, safePath } from "@/lib/utils";
 import { authUrl, enabledProviders, pkceChallenge } from "@/lib/oauth";
-import { safeEqual } from "@/lib/crypto";
+import { decryptField, encryptField, safeEqual } from "@/lib/crypto";
 import { canManageRoadmap, type Viewer } from "@/lib/auth";
 import { serializeProfile } from "@/server/profiles";
 import { rateLimit, rejectDuplicate } from "@/lib/rate-limit";
@@ -242,5 +242,26 @@ describe("oauth", () => {
     expect(safeEqual("abc", "abc")).toBe(true);
     expect(safeEqual("abc", "abd")).toBe(false);
     expect(safeEqual("abc", "abcd")).toBe(false);
+  });
+});
+
+describe("field encryption", () => {
+  it("round-trips, randomises ciphertext, and rejects tampering", () => {
+    const a = encryptField("+91 98765 43210");
+    const b = encryptField("+91 98765 43210");
+    expect(a).toMatch(/^enc:v1:/);
+    expect(a).not.toBe(b); // random IV
+    expect(a).not.toContain("98765");
+    expect(decryptField(a)).toBe("+91 98765 43210");
+    expect(encryptField(a)).toBe(a); // never double-encrypts
+    const tampered = a.slice(0, -2) + (a.endsWith("A") ? "B" : "A") + a.slice(-1);
+    expect(() => decryptField(tampered)).toThrow();
+  });
+
+  it("passes legacy plaintext and empty values through", () => {
+    expect(decryptField("plain old value")).toBe("plain old value");
+    expect(decryptField(null)).toBeNull();
+    expect(decryptField(undefined)).toBeUndefined();
+    expect(decryptField(encryptField(""))).toBe("");
   });
 });

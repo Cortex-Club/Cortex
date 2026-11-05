@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { getViewer } from "@/lib/auth";
+import { can, getViewer } from "@/lib/auth";
 import { parseJson } from "@/lib/utils";
 import { EventRegistrationForm } from "@/components/events/event-registration-form";
 import { PageHead } from "@/components/ui/page-head";
@@ -45,7 +45,9 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         <p><b>Starts</b><br /><time dateTime={event.startsAt.toISOString()}>{new Intl.DateTimeFormat("en-IN", { timeZone: event.timezone, dateStyle: "full", timeStyle: "short" }).format(event.startsAt)}</time><br /><span className="small muted">{event.timezone}</span></p>
         {event.endsAt && <p><b>Ends</b><br /><time dateTime={event.endsAt.toISOString()}>{new Intl.DateTimeFormat("en-IN", { timeZone: event.timezone, dateStyle: "medium", timeStyle: "short" }).format(event.endsAt)}</time></p>}
         {event.venue && <p><b>Venue</b><br />{event.venue}</p>}
-        {event.meetingUrl && <p><b>Online access</b><br /><a className="link" href={event.meetingUrl} rel="noreferrer">Open meeting link ↗</a></p>}
+        {event.meetingUrl && (existing?.status === "confirmed" || can(viewer, "event.manage")
+          ? <p><b>Online access</b><br /><a className="link" href={event.meetingUrl} rel="noreferrer">Open meeting link ↗</a></p>
+          : <p><b>Online access</b><br /><span className="small muted">The meeting link appears here and in your confirmation email once your place is confirmed.</span></p>)}
         {event.showAttendeeCount && <p className="small muted">{event._count.registrations} confirmed attendees{event.capacity ? ` · ${event.capacity} seats` : ""}</p>}
         <hr />
         {existing && existing.status !== "cancelled" ? <div className="alert ok">You’re already {existing.status === "waitlisted" ? "on the waitlist" : "registered"}. Reference: <strong className="mono">{existing.code}</strong></div> : canRegister ? <>

@@ -130,12 +130,14 @@ admin.post("/users/:id/membership/revoke", async (c) => {
 
 // ───────────── Chapters / member batches ─────────────
 admin.get("/chapters", async (c) => {
-  need(c, "site.manage");
+  const v = need(c, "site.manage");
+  // Login emails are account data: shown only to people who may also manage users.
+  const showEmail = v.perms.has("user.manage");
   const rows = await db.chapter.findMany({
     orderBy: [{ status: "asc" }, { createdAt: "desc" }],
     include: { members: { where: { status: "active" }, orderBy: { joinedAt: "asc" }, include: { user: { select: { id: true, email: true, profile: { select: { displayName: true } } } } } } },
   });
-  return c.json({ items: rows.map((chapter) => ({ ...chapter, members: chapter.members.map((m) => ({ id: m.id, userId: m.user.id, name: m.user.profile?.displayName ?? m.user.email, email: m.user.email, role: m.role, joinedAt: m.joinedAt })) })) });
+  return c.json({ items: rows.map((chapter) => ({ ...chapter, members: chapter.members.map((m) => ({ id: m.id, userId: m.user.id, name: m.user.profile?.displayName ?? (showEmail ? m.user.email : "Member"), email: showEmail ? m.user.email : "", role: m.role, joinedAt: m.joinedAt })) })) });
 });
 
 const chapterInput = z.object({ name: z.string().trim().min(2).max(80), batch: z.string().trim().min(2).max(80), description: z.string().trim().max(1000).optional() });

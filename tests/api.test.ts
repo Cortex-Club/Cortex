@@ -37,7 +37,7 @@ d("CORTEX API", () => {
     });
 
     it("rejects cross-site mutations", async () => {
-      const res = await fetch("http://localhost:3000/api/auth/logout", { method: "POST", headers: { Origin: "https://evil.example" } });
+      const res = await fetch(`${BASE}/api/auth/logout`, { method: "POST", headers: { Origin: "https://evil.example" } });
       expect(res.status).toBe(403);
     });
   });
@@ -556,6 +556,71 @@ d("CORTEX API", () => {
     });
   });
 
+  describe("data isolation & encryption", () => {
+    it("never lets one user read or change another user's private data", async () => {
+      const a = await makeMember(admin, "Iso Alice");
+      const b = await makeMember(admin, "Iso Bob");
+
+      // Drafts: only the author can open, edit or delete them.
+      const draft = await a.c.post("/api/posts", { title: `Private draft ${uniq()}`, content: "Not published yet.", status: "draft" });
+      expect(draft.status).toBe(200);
+      for (const r of [await b.c.get(`/api/posts/${draft.data.id}/edit`), await b.c.patch(`/api/posts/${draft.data.id}`, { title: "Hijacked draft" }), await b.c.del(`/api/posts/${draft.data.id}`)]) expect([403, 404]).toContain(r.status);
+      expect((await a.c.get(`/api/posts/${draft.data.id}/edit`)).status).toBe(200);
+
+      // Own-only endpoints return the caller's data, never the other user's.
+      await a.c.patch("/api/me/profile", { contactPhone: "+91 90000 00001", showPhone: false });
+      const bSettings = await b.c.get("/api/me/profile");
+      expect(bSettings.data.raw.contactPhone ?? null).not.toBe("+91 90000 00001");
+      expect(JSON.stringify((await b.c.get(`/api/members/${a.slug}`)).data)).not.toContain("90000 00001");
+      expect(JSON.stringify((await b.c.get("/api/membership")).data)).not.toContain("Iso Alice");
+
+      // Team settings belong to the team lead.
+      const team = await a.c.post("/api/teams", { name: `Iso Team ${uniq()}`, description: "A team that only its lead may edit." });
+      expect(team.status).toBe(200);
+      expect((await b.c.patch(`/api/teams/${team.data.id}`, { name: "Hijacked team" })).status).toBe(403);
+      // ...and even the lead cannot attach a challenge that was never approved.
+      const pending = await b.c.post("/api/problems", { title: `Unapproved challenge ${uniq()}`, description: "Still waiting for moderator approval before anyone can use it.", difficulty: "beginner" });
+      expect((await a.c.patch(`/api/teams/${team.data.id}`, { problemId: pending.data.id })).status).toBe(422);
+    });
+
+    it("hides event meeting links and stops registering someone else's account email", async () => {
+      const startsAt = new Date(Date.now() + 7 * 86400_000).toISOString();
+      const ev = await admin.post("/api/admin/events", { title: `Isolation meetup ${uniq()}`, summary: "An online meetup for isolation tests.", description: "We meet online to test who can see the link.", startsAt, meetingUrl: "https://meet.example.com/secret-room", published: true });
+      expect(ev.status).toBe(201);
+      const anon = await new Client().get(`/api/events/${ev.data.slug}`);
+      expect(anon.data.event.meetingUrl).toBeNull();
+      expect(anon.data.event.online).toBe(true);
+      expect(anon.data.event.createdById).toBeUndefined();
+      expect(JSON.stringify((await new Client().get("/api/events")).data)).not.toContain("secret-room");
+
+      const owner = await registerVerified("Event Owner");
+      expect((await new Client().post(`/api/events/${ev.data.slug}/register`, { name: "Impostor", email: owner.email, consent: true })).status).toBe(409);
+      expect((await owner.c.post(`/api/events/${ev.data.slug}/register`, { name: "Event Owner", email: owner.email, consent: true })).status).toBe(201);
+      expect((await owner.c.get(`/api/events/${ev.data.slug}`)).data.event.meetingUrl).toBe("https://meet.example.com/secret-room");
+    });
+
+    it("stores private fields encrypted and returns them decrypted to their owner", async () => {
+      const u = await registerVerified("Cipher User");
+      await u.c.patch("/api/me/profile", { contactEmail: "cipher@example.com", contactPhone: "+91 98765 43210" });
+      const [raw] = await db.$queryRaw<{ contactEmail: string; contactPhone: string }[]>`SELECT "contactEmail", "contactPhone" FROM "Profile" WHERE "userId" = ${u.id}`;
+      expect(raw!.contactPhone).toMatch(/^enc:v1:/);
+      expect(raw!.contactEmail).toMatch(/^enc:v1:/);
+      expect(raw!.contactPhone).not.toContain("98765");
+      const mine = await u.c.get("/api/me/profile");
+      expect(mine.data.raw).toMatchObject({ contactEmail: "cipher@example.com", contactPhone: "+91 98765 43210" });
+
+      const applied = await u.c.post("/api/membership", { fullName: "Cipher User", branch: "CSE", academicYear: "2nd year", collegeEmail: "cipher@college.edu", interests: ["nlp"], skills: ["python"], motivation: "Motivation text that should never sit in the database as plaintext." });
+      expect(applied.status).toBe(200);
+      const [app] = await db.$queryRaw<{ motivation: string; collegeEmail: string }[]>`SELECT "motivation", "collegeEmail" FROM "MembershipApplication" WHERE "userId" = ${u.id}`;
+      expect(app!.motivation).toMatch(/^enc:v1:/);
+      expect(app!.collegeEmail).toMatch(/^enc:v1:/);
+      // Reads through the app's client come back decrypted (what admins see on /admin/applications).
+      const viaApp = await db.membershipApplication.findFirstOrThrow({ where: { userId: u.id } });
+      expect(viaApp.motivation).toBe("Motivation text that should never sit in the database as plaintext.");
+      expect(viaApp.collegeEmail).toBe("cipher@college.edu");
+    });
+  });
+
   describe("uploads", () => {
     it("accepts images by content and rejects everything else", async () => {
       const u = await registerVerified("Up Loader");
@@ -563,13 +628,13 @@ d("CORTEX API", () => {
       const send = async (bytes: Buffer, name: string, type: string) => {
         const form = new FormData();
         form.append("file", new File([new Uint8Array(bytes)], name, { type }));
-        const res = await fetch("http://localhost:3000/api/me/upload", { method: "POST", headers: { Cookie: u.c.cookie, Origin: "http://localhost:3000" }, body: form });
+        const res = await fetch(`${BASE}/api/me/upload`, { method: "POST", headers: { Cookie: u.c.cookie, Origin: BASE }, body: form });
         return { status: res.status, data: await res.json() };
       };
       const ok = await send(png, "a.png", "image/png");
       expect(ok.status).toBe(200);
       expect(ok.data.url).toMatch(/^\/media\/[\w-]+\.png$/);
-      expect((await fetch(`http://localhost:3000${ok.data.url}`)).status).toBe(200);
+      expect((await fetch(`${BASE}${ok.data.url}`)).status).toBe(200);
       expect((await send(Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"), "x.png", "image/png")).status).toBe(415);
       expect((await send(Buffer.from("<?php echo 1;"), "x.jpg", "image/jpeg")).status).toBe(415);
     });

@@ -21,7 +21,7 @@ const fields: FieldDef[] = [
   { name: "endsAt", label: "End date and time", type: "datetime-local", timezoneField: "timezone" },
   { name: "timezone", label: "Event timezone", required: true, placeholder: "Asia/Kolkata", help: "Choose the event timezone before entering its date and time." },
   { name: "venue", label: "Venue / room", help: "For an online-only event, leave blank and add a meeting link." },
-  { name: "meetingUrl", label: "Online meeting URL", type: "url", help: "HTTPS only. The link is shown only on the event page." },
+  { name: "meetingUrl", label: "Online meeting URL", type: "url", help: "HTTPS only. Shown only to confirmed attendees (on the event page and in their confirmation email)." },
   { name: "agenda", label: "Agenda items", type: "list", full: true, help: "Comma-separated; each item appears in order." },
   { name: "capacity", label: "Seat capacity", type: "number", help: "Leave blank for unlimited registration." },
   { name: "registrationOpensAt", label: "Registration opens", type: "datetime-local", timezoneField: "timezone" },
