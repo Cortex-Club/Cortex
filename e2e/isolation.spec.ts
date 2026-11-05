@@ -1,4 +1,4 @@
-import { test, expect, api, makeMember, signedInUser } from "./fixtures";
+import { test, expect, api, adminSession, makeMember, signedInUser } from "./fixtures";
 
 test("another user cannot open someone's draft or its editor", async ({ page, browser, baseURL }) => {
   await makeMember(page, browser, baseURL!, "Draft Author");
@@ -37,4 +37,17 @@ test("settings show only your own contact details", async ({ page, browser, base
   await otherPage.goto("/dashboard/settings");
   await expect(otherPage.getByText("98765 43210")).toHaveCount(0);
   await other.close();
+});
+
+test("the email outbox is admin-only and never shows sign-in links", async ({ page, browser, baseURL }) => {
+  const u = await signedInUser(page, baseURL!, "Outbox Check"); // sends a verification email
+  await page.goto("/admin/emails");
+  await expect(page.getByRole("heading", { name: "This page isn’t here." })).toBeVisible();
+
+  const admin = await adminSession(browser, baseURL!);
+  const adminPage = await admin.newPage();
+  await adminPage.goto(`/admin/emails?to=${encodeURIComponent(u.email)}`);
+  await expect(adminPage.getByRole("cell", { name: u.email })).toBeVisible();
+  expect(await adminPage.content()).not.toContain("token=");
+  await admin.close();
 });

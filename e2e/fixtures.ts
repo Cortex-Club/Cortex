@@ -1,4 +1,4 @@
-import { test as base, expect, type APIRequestContext, type Browser, type Page } from "@playwright/test";
+import { test as base, expect, type APIRequestContext, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
 import { Pool } from "pg";
 
 export { expect };
@@ -61,8 +61,8 @@ export async function signedInUser(page: Page, baseURL: string, name: string) {
 }
 
 /** A separate browser session signed in as the seeded admin. */
-export async function adminSession(browser: Browser, baseURL: string) {
-  const ctx = await browser.newContext({ baseURL, extraHTTPHeaders: { "X-Forwarded-For": randomIp() } });
+export async function adminSession(browser: Browser, baseURL: string, device: BrowserContextOptions = {}) {
+  const ctx = await browser.newContext({ ...device, baseURL, extraHTTPHeaders: { "X-Forwarded-For": randomIp() } });
   const r = await api(ctx.request, baseURL, "/api/auth/login", { email: process.env.SEED_ADMIN_EMAIL ?? "admin@cortex.local", password: process.env.SEED_ADMIN_PASSWORD ?? "ChangeMe!12345" });
   expect(r.status, "seed admin login").toBe(200);
   return ctx;
