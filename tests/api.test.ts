@@ -88,11 +88,18 @@ d("CORTEX API", () => {
       await db.oAuthAccount.create({ data: { userId: u.id, provider: "google", providerAccountId: `g-${uniq()}`, email: u.email } });
 
       expect((await new Client().post("/api/auth/login", { email: u.email, password: PASSWORD })).status).toBe(401);
+      // The internal timing-only dummy password must never open a password-less account.
+      expect((await new Client().post("/api/auth/login", { email: u.email, password: "not-a-real-password-0" })).status).toBe(401);
       expect((await u.c.del("/api/me/oauth/github")).status).toBe(404); // not connected
       expect((await u.c.del("/api/me/oauth/google")).status).toBe(409); // last way in
-      expect((await u.c.post("/api/auth/change-password", { next: "Fresh-passw0rd" })).status).toBe(200); // no current password needed
-      expect((await u.c.post("/api/auth/change-password", { next: "Other-passw0rd" })).status).toBe(422); // now it is
-      expect((await u.c.del("/api/me/oauth/google")).status).toBe(200);
+      // A session alone cannot add a password; the first one comes through the emailed link.
+      expect((await u.c.post("/api/auth/change-password", { current: "x", next: "Fresh-passw0rd" })).status).toBe(422);
+      expect((await u.c.post("/api/auth/forgot-password", { email: u.email })).status).toBe(200);
+      const token = await tokenFromEmail(u.email, "resetPassword");
+      expect((await u.c.post("/api/auth/reset-password", { token, password: "Fresh-passw0rd" })).status).toBe(200);
+      const back = new Client();
+      expect((await back.post("/api/auth/login", { email: u.email, password: "Fresh-passw0rd" })).status).toBe(200);
+      expect((await back.del("/api/me/oauth/google")).status).toBe(200);
       expect(await db.oAuthAccount.count({ where: { userId: u.id } })).toBe(0);
       expect((await new Client().post("/api/auth/login", { email: u.email, password: "Fresh-passw0rd" })).status).toBe(200);
     });

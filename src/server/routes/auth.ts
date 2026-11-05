@@ -58,7 +58,8 @@ auth.post("/login", async (c) => {
   await rateLimit(`login:${clientIp(c)}:${d.email}`, 8, 15 * 60_000, "Too many sign-in attempts. Try again in a few minutes.");
   const user = await db.user.findUnique({ where: { email: d.email }, include: { profile: { select: { slug: true } } } });
   // Constant-ish work either way so response timing does not reveal whether the account exists.
-  const valid = await verifyPassword(d.password, user?.passwordHash ?? (await dummyHash()));
+  // An account without a password (Google/GitHub only) never matches; the dummy compare only evens out timing.
+  const valid = user?.passwordHash ? await verifyPassword(d.password, user.passwordHash) : (await verifyPassword(d.password, await dummyHash()), false);
   if (!user || !valid) throw new HttpError(401, "Incorrect email or password.");
   if (user.accountStatus !== "active") throw new HttpError(403, "This account has been restricted. Contact the society if you think this is a mistake.");
   await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
@@ -124,10 +125,11 @@ auth.post("/reset-password", async (c) => {
 
 auth.post("/change-password", async (c) => {
   const v = needUser(c);
-  const d = await body(c, z.object({ current: z.string().max(128).default(""), next: password }));
+  const d = await body(c, z.object({ current: z.string().min(1), next: password }));
   const user = await db.user.findUniqueOrThrow({ where: { id: v.id } });
-  // Accounts created through Google/GitHub have no password yet; they set one here without a current password.
-  if (user.passwordHash && !(await verifyPassword(d.current, user.passwordHash))) throw new HttpError(422, "Your current password is incorrect.", { current: "Incorrect password." });
+  // Google/GitHub-only accounts have no password: they set their first one through the emailed reset link, so a
+  // stolen session alone cannot add a password.
+  if (!user.passwordHash || !(await verifyPassword(d.current, user.passwordHash))) throw new HttpError(422, "Your current password is incorrect.", { current: "Incorrect password." });
   const keep = getCookie(c, SESSION_COOKIE);
   await db.user.update({ where: { id: v.id }, data: { passwordHash: await hashPassword(d.next) } });
   await db.session.deleteMany({ where: { userId: v.id, ...(keep ? { NOT: { tokenHash: sha256(keep) } } : {}) } });
@@ -170,6 +172,7 @@ async function resolveUser(p: Provider, id: Identity): Promise<{ userId: string 
       ...(existing.emailVerifiedAt ? [] : [
         db.user.update({ where: { id: existing.id }, data: { emailVerifiedAt: new Date(), passwordHash: null } }),
         db.session.deleteMany({ where: { userId: existing.id } }),
+        db.oAuthAccount.deleteMany({ where: { userId: existing.id, NOT: { provider: p } } }),
       ]),
     ]);
     await audit(existing.id, "auth.oauth_link", { type: "user", id: existing.id }, { provider: p, auto: true });
@@ -208,7 +211,9 @@ auth.get("/oauth/:provider/callback", async (c) => {
   try { id = await fetchIdentity(p, code, st.v); } catch { return back("failed"); }
 
   if (v) {
-    // Already signed in: this is "Connect" from Settings.
+    // Already signed in: this is "Connect" from Settings. Only a verified account may attach logins, so a
+    // squatter on an unverified address cannot plant one before the real owner arrives.
+    if (!v.emailVerified) return back("unverified_account");
     const linked = await db.oAuthAccount.findUnique({ where: { provider_providerAccountId: { provider: p, providerAccountId: id.id } } });
     if (linked && linked.userId !== v.id) return back("taken");
     if (!linked) {

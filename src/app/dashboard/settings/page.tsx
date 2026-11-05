@@ -126,17 +126,30 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
           <section className="card" aria-labelledby="s-pw">
             <h2 id="s-pw" style={{ fontSize: "1rem" }}>{hasPassword ? "Password" : "Set a password"}</h2>
-            {!hasPassword && <p className="muted small">You sign in with a connected account. Add a password to also sign in with your email.</p>}
+            {hasPassword ? (
             <AutoForm
               url="/api/auth/change-password"
-              submitLabel={hasPassword ? "Change password" : "Set password"}
+              submitLabel="Change password"
               reset
-              successMessage={hasPassword ? "Password changed. Other devices were signed out." : "Password set."}
+              successMessage="Password changed. Other devices were signed out."
               fields={[
-                ...(hasPassword ? [{ name: "current", label: "Current password", type: "password" as const, autoComplete: "current-password" }] : []),
+                { name: "current", label: "Current password", type: "password", autoComplete: "current-password" },
                 { name: "next", label: "New password", type: "password", autoComplete: "new-password", help: "At least 10 characters, with a letter and a number." },
               ]}
             />
+            ) : (
+              <>
+                <p className="muted small">You sign in with a connected account. To also sign in with your email, we&apos;ll send a link to {user.email} where you can choose a password.</p>
+                <AutoForm
+                  url="/api/auth/forgot-password"
+                  extra={{ email: user.email }}
+                  fields={[]}
+                  submitLabel="Email me a link"
+                  successMessage="Check your inbox for the link."
+                  refresh={false}
+                />
+              </>
+            )}
           </section>
         </div>
       </div>
