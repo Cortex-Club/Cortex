@@ -55,7 +55,7 @@ export function Hero({ kicker, title, highlight, intro, cta, members, divisions,
     else play();
 
     gsap.timeline({ scrollTrigger: { trigger: root.current, start: "top top", end: "bottom top", scrub: 0.5 } })
-      .to(q(".hero-field"), { yPercent: 18, opacity: 0.3, ease: "none" }, 0)
+      .to(q(".hero-field"), { opacity: 0.3, ease: "none" }, 0)
       .to(q(".hero-copy, .hero-stats"), { yPercent: -30, opacity: 0, ease: "none" }, 0);
     return () => window.removeEventListener(LOADER_DONE, play);
   }, { scope: root });
@@ -71,8 +71,8 @@ export function Hero({ kicker, title, highlight, intro, cta, members, divisions,
           characters=" .:-=+*x#%@"
           cellSize={16}
           density={0.85}
-          scale={1.6}
-          glow={0.5}
+          scale={2.1}
+          glow={0.6}
           flow={0.6}
           speed={0.8}
           gradientOpacity={0.9}

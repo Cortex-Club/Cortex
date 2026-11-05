@@ -107,6 +107,10 @@ function Shader() {
     uMouse: { value: new THREE.Vector2() },
     uTone: { value: new THREE.Vector4(...SCENES.page) },
   }), []);
+  // Built here (not as a JSX <shaderMaterial>) so the material holds this exact uniforms object: React props
+  // gave it a copy, which froze time, scroll and the theme at their first values.
+  const material = useMemo(() => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, depthWrite: false, depthTest: false }), [uniforms]);
+  useEffect(() => () => material.dispose(), [material]);
 
   useEffect(() => {
     const dpr = gl.getPixelRatio();
@@ -161,9 +165,8 @@ function Shader() {
   });
 
   return (
-    <mesh frustumCulled={false}>
+    <mesh frustumCulled={false} material={material}>
       <planeGeometry args={[2, 2]} />
-      <shaderMaterial vertexShader={VERT} fragmentShader={FRAG} uniforms={uniforms} depthWrite={false} depthTest={false} />
     </mesh>
   );
 }

@@ -6,8 +6,12 @@
 
 /* ── Hero ── */
 /* Hero: ASCII light rising from the bottom edge; headline centred in the dark above it, numbers in the glow. */
-.hero { position: relative; min-height: 100dvh; overflow: clip; margin-top: calc(-1 * var(--header-h)); }
-.hero-field { position: absolute; inset: 0; will-change: transform, opacity; }
+.hero { position: relative; z-index: 0; min-height: 100dvh; overflow-x: clip; margin-top: calc(-1 * var(--header-h)); }
+.hero-field { position: absolute; inset: 0 0 -22vh; pointer-events: none; will-change: opacity;
+  /* The glow runs past the hero and eases out into the next section, so there is no edge between them. */
+  --hero-fade: linear-gradient(180deg, #000 66%, rgb(0 0 0 / .8) 74%, rgb(0 0 0 / .48) 82%, rgb(0 0 0 / .2) 89%, rgb(0 0 0 / .05) 95%, transparent 100%);
+  -webkit-mask-image: var(--hero-fade); mask-image: var(--hero-fade); }
+.hero-field canvas { pointer-events: auto; }
 .hero-inner { position: relative; z-index: 2; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 48px;
   padding-top: calc(var(--header-h) + clamp(40px, 9vh, 104px)); padding-bottom: clamp(28px, 5vh, 48px); text-align: center; pointer-events: none; }
 .hero-inner a, .hero-inner button { pointer-events: auto; }
@@ -38,14 +42,14 @@
 .hero-ghost:hover { border-color: var(--fg); background: color-mix(in srgb, var(--bg) 70%, transparent); }
 .hero-cta:focus-visible, .hero-ghost:focus-visible, .hero-next-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 /* Numbers sit in the glow, so they get a frosted bar to stay readable. */
-.hero-stats { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 0; margin: 0; width: min(760px, 100%); text-align: left;
+.hero-stats { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 0; margin: 0; width: min(560px, 100%); text-align: left;
   border: 1px solid var(--line-strong); border-radius: 20px; background: color-mix(in srgb, var(--bg) 62%, transparent); backdrop-filter: blur(14px) saturate(1.3);
   will-change: transform, opacity; pointer-events: auto; }
 .hero-stats > div { padding: 18px 26px; }
 .hero-stats > div + div { border-left: 1px solid var(--line); }
 .hero-stats dt { margin-bottom: 8px; font: 500 0.68rem/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 .hero-stats dd { margin: 0; font: 700 clamp(1.6rem, 2.2vw, 2rem)/1 var(--font-display); letter-spacing: -0.04em; }
-.hero-next { min-width: 0; }
+.hero-next { min-width: 0; grid-column: 1 / -1; border-left: 0 !important; border-top: 1px solid var(--line); }
 .hero-next dd { font: 500 1rem/1.3 var(--font-sans); letter-spacing: 0; }
 .hero-next-link { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; color: var(--fg); transition: color .2s; }
 .hero-next-link time { flex: none; padding: 5px 9px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font: 500 0.75rem/1 var(--font-mono); }
@@ -56,9 +60,7 @@
 .hero-next-none { color: var(--muted); }
 @media (max-width: 767px) {
   .hero-cta, .hero-ghost { height: 52px; }
-  .hero-stats { grid-template-columns: 1fr 1fr; }
   .hero-stats > div { padding: 14px 18px; }
-  .hero-next { grid-column: 1 / -1; border-left: 0 !important; border-top: 1px solid var(--line); }
 }
 @media (prefers-reduced-motion: reduce) { .hero-dot::after { animation: none; } }
 
