@@ -3,7 +3,8 @@ import Link from "next/link";
 import { getViewer } from "@/lib/auth";
 import { categoriesWithCounts, listPosts, popularTags } from "@/server/posts";
 import { PostCard } from "@/components/cards";
-import { Empty, FilterForm, PageHead, Pagination } from "@/components/ui/misc";
+import { Empty, FilterForm, Pagination } from "@/components/ui/misc";
+import { PageHead } from "@/components/ui/page-head";
 
 export const metadata: Metadata = { title: "Insights", description: "Technical articles from CORTEX members on AI, machine learning and systems." };
 export const dynamic = "force-dynamic";

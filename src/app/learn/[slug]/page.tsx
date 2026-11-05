@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import { getRoadmap } from "@/server/roadmaps";
-import { DifficultyChip, PageHead } from "@/components/ui/misc";
+import { DifficultyChip } from "@/components/ui/misc";
+import { PageHead } from "@/components/ui/page-head";
 import { RoadmapView } from "./roadmap-view";
 
 export const dynamic = "force-dynamic";

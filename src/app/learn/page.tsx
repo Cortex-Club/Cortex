@@ -3,7 +3,8 @@ import Link from "next/link";
 import { getViewer } from "@/lib/auth";
 import { listRoadmaps } from "@/server/roadmaps";
 import { RoadmapCard } from "@/components/cards";
-import { Empty, PageHead } from "@/components/ui/misc";
+import { Empty } from "@/components/ui/misc";
+import { PageHead } from "@/components/ui/page-head";
 
 export const metadata: Metadata = { title: "Learning Hub", description: "Structured learning roadmaps for AI and machine learning." };
 export const dynamic = "force-dynamic";

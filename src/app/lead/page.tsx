@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { Avatar, PageHead, fmtDate } from "@/components/ui/misc";
+import { Avatar, fmtDate } from "@/components/ui/misc";
+import { PageHead } from "@/components/ui/page-head";
 
 export const metadata: Metadata = { title: "Division lead", robots: { index: false } };
 export const dynamic = "force-dynamic";

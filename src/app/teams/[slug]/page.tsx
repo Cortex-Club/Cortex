@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import { getTeam } from "@/server/teams";
-import { Avatar, PageHead } from "@/components/ui/misc";
+import { Avatar } from "@/components/ui/misc";
+import { PageHead } from "@/components/ui/page-head";
 import { TeamPanel } from "./team-panel";
 import { getSetting } from "@/server/site";
 

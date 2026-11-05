@@ -4,7 +4,8 @@ import { getViewer } from "@/lib/auth";
 import { DIFFICULTY, PROBLEM_STAGES, STAGE_LABEL } from "@/lib/constants";
 import { listProblems } from "@/server/problems";
 import { ProblemCard } from "@/components/cards";
-import { Empty, FilterForm, PageHead, Pagination } from "@/components/ui/misc";
+import { Empty, FilterForm, Pagination } from "@/components/ui/misc";
+import { PageHead } from "@/components/ui/page-head";
 
 export const metadata: Metadata = { title: "Problem Lab", description: "Member-proposed AI and ML challenges you can take on, alone or in a team." };
 export const dynamic = "force-dynamic";

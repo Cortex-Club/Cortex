@@ -1,5 +1,6 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import Image from "next/image";
+import { ArrowRight, ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
 import { db } from "@/lib/db";
 import { getViewer } from "@/lib/auth";
 import { listPosts } from "@/server/posts";
@@ -7,32 +8,21 @@ import { listResources } from "@/server/resources";
 import { listRoadmaps } from "@/server/roadmaps";
 import { listProblems } from "@/server/problems";
 import { getDivisions, getLeadership, getSetting } from "@/server/site";
-import { Robot } from "@/components/brand/robot";
-import { HeroArt } from "@/components/site/hero-art";
-import { PostCard, ProblemCard, ResourceCard, RoadmapCard } from "@/components/cards";
-import { Arrow, Empty } from "@/components/ui/misc";
-import { EventPopup } from "@/components/events/event-popup";
-import { TeamShowcase, type TeamShowcaseMember } from "@/components/site/team-showcase";
 import { profileInclude, serializeProfile } from "@/server/profiles";
+import type { TeamShowcaseMember } from "@/components/site/team-showcase";
+import { Hero } from "@/components/home/hero";
+import { Tagline } from "@/components/home/tagline";
+import { Divisions } from "@/components/home/divisions";
+import { TeamCarousel } from "@/components/home/team-carousel";
+import { Reveal, SplitTitle } from "@/components/motion/reveal";
+import { EventRow } from "@/components/ui/event-row";
 
 export const dynamic = "force-dynamic";
 
-function SectionHead({ id, eyebrow, title, blurb, href, cta }: { id?: string; eyebrow: string; title: string; blurb?: string; href?: string; cta?: string }) {
-  return (
-    <div className="section-head" data-parallax="0.04">
-      <div>
-        <span className="eyebrow">{eyebrow}</span>
-        <h2 id={id} style={{ margin: 0 }}>{title}</h2>
-        {blurb && <p style={{ marginTop: 12 }}>{blurb}</p>}
-      </div>
-      {href && <Link href={href} className="link">{cta} <Arrow /></Link>}
-    </div>
-  );
-}
 
 export default async function Home() {
   const viewer = await getViewer();
-  const [hero, about, join, divisionSection, divisions, leadership, posts, featuredRes, roadmaps, problems, memberCount, upcomingEvents] = await Promise.all([
+  const [hero, about, join, divisionSection, divisions, leadership, posts, resources, roadmaps, problems, memberCount, events] = await Promise.all([
     getSetting("hero"),
     getSetting("about"),
     getSetting("join"),
@@ -44,193 +34,170 @@ export default async function Home() {
     listRoadmaps(viewer, { take: 3 }),
     listProblems(viewer, { take: 3 }),
     db.user.count({ where: { membershipStatus: "approved" } }),
-    db.event.findMany({ where: { published: true, archived: false, startsAt: { gte: new Date() } }, orderBy: [{ featured: "desc" }, { startsAt: "asc" }], take: 3, include: { _count: { select: { registrations: { where: { status: "confirmed" } } } } } }),
+    db.event.findMany({ where: { published: true, archived: false, startsAt: { gte: new Date() } }, orderBy: [{ featured: "desc" }, { startsAt: "asc" }], take: 4 }),
   ]);
-  const profileSlugs = [...new Set(leadership.map((person) => person.profileSlug).filter((slug): slug is string => !!slug))];
-  const profileRows = profileSlugs.length ? await db.profile.findMany({
-    where: { slug: { in: profileSlugs }, isPublic: true, user: { accountStatus: "active", emailVerifiedAt: { not: null } } },
-    include: profileInclude,
-  }) : [];
-  const publicProfiles = new Map(profileRows.map((profile) => [profile.slug, serializeProfile(profile, null)]));
-  const teamMembers: TeamShowcaseMember[] = leadership
-    .filter((person) => (person.profileSlug ? publicProfiles.has(person.profileSlug) : person.name.trim() && person.name.toLowerCase() !== "to be announced"))
-    .map((person) => {
-      const profile = person.profileSlug ? publicProfiles.get(person.profileSlug) : undefined;
+
+  const slugs = [...new Set(leadership.map((p) => p.profileSlug).filter((s): s is string => !!s))];
+  const rows = slugs.length ? await db.profile.findMany({ where: { slug: { in: slugs }, isPublic: true, user: { accountStatus: "active", emailVerifiedAt: { not: null } } }, include: profileInclude }) : [];
+  const profiles = new Map(rows.map((p) => [p.slug, serializeProfile(p, null)]));
+  const team: TeamShowcaseMember[] = leadership
+    .filter((p) => (p.profileSlug ? profiles.has(p.profileSlug) : p.name.trim()))
+    .map((p) => {
+      const pr = p.profileSlug ? profiles.get(p.profileSlug) : undefined;
       return {
-        id: person.id,
-        name: profile?.name ?? person.name,
-        title: person.title,
-        sortOrder: person.sortOrder,
-        bio: profile?.bio ?? person.bio,
-        photoUrl: profile?.avatarUrl ?? person.photoUrl,
-        githubUrl: profile?.githubUrl ?? person.githubUrl,
-        xUrl: profile?.xUrl ?? person.xUrl,
-        linkedinUrl: person.linkedinUrl,
-        profileSlug: profile ? person.profileSlug : null,
-        interests: profile?.interests ?? [],
-        division: profile?.division?.name ?? person.division?.name ?? null,
-        branch: profile?.branch ?? null,
-        academicYear: profile?.academicYear ?? null,
+        id: p.id, name: pr?.name ?? p.name, title: p.title, sortOrder: p.sortOrder, bio: pr?.bio ?? p.bio,
+        photoUrl: pr?.avatarUrl ?? p.photoUrl, githubUrl: pr?.githubUrl ?? p.githubUrl, xUrl: pr?.xUrl ?? p.xUrl, linkedinUrl: p.linkedinUrl,
+        profileSlug: pr ? p.profileSlug : null, interests: pr?.interests ?? [], division: pr?.division?.name ?? p.division?.name ?? null,
+        branch: pr?.branch ?? null, academicYear: pr?.academicYear ?? null,
       };
     });
 
+  const post = posts.items[0];
+  const resource = resources.items[0];
+  const roadmap = roadmaps[0];
+  const problem = problems.items[0];
+
   return (
     <>
-      <div className="home-intro">
-        <HeroArt><Robot /></HeroArt>
-        {/* ───────── Hero ───────── */}
-        <section className="hero" id="top" aria-labelledby="hero-title">
-          <div className="hero-bg" data-parallax="0.25" />
-          <div className="hero-slash" data-parallax="0.3" />
-          <div className="hero-slash thin" data-parallax="0.42" />
-          <div className="hero-tags" aria-hidden="true" data-parallax="0.2">{hero.tags.map((t) => <span key={t}>{t}</span>)}</div>
-          <div className="container">
-            <div className="hero-copy" data-parallax="-0.07">
-              <span className="eyebrow hero-kicker">{hero.kicker}</span>
-              <h1 id="hero-title" className="hero-title">
-                {hero.title}<span className="red">{hero.highlight}</span>
-              </h1>
-              <p className="hero-lead">{hero.intro}</p>
-              <div className="hero-cta">
-                <Link href="/#about" className="btn primary">{hero.ctaLabel} <Arrow /></Link>
-              </div>
-              <div className="hero-pillars" aria-hidden="true"><span>Think</span>/<b>Explore</b>/<span>Build</span></div>
-            </div>
-          </div>
-        </section>
+      <Hero
+        kicker={hero.kicker} title={hero.title} highlight={hero.highlight} intro={hero.intro} cta={hero.ctaLabel}
+        members={memberCount} divisions={divisions.length}
+        nextEvent={events[0] ? { title: events[0].title, slug: events[0].slug, startsAt: events[0].startsAt.toISOString() } : null}
+      />
 
-        {/* ───────── About ───────── */}
-        <section className="section" id="about" aria-labelledby="about-h" data-parallax-var="0.14">
-          <div className="container about-grid" data-reveal>
-            <div>
-              <span className="eyebrow">The society</span>
-              <h2 id="about-h">{about.heading}</h2>
-              <p className="muted" style={{ fontSize: "1.05rem" }}>{about.purpose}</p>
-              <ul className="stack" style={{ padding: 0, listStyle: "none", marginTop: 28 }}>
-                {about.activities.map((a) => (
-                  <li key={a} className="row" style={{ gap: 12 }}><span style={{ width: 18, height: 2, background: "var(--accent)", flex: "none" }} />{a}</li>
-                ))}
-              </ul>
-              <div className="row" style={{ marginTop: 28 }}>
-                <div className="stat"><b>{memberCount}</b><span>Community members</span></div>
-                <div className="stat"><b>{divisions.length}</b><span>Divisions</span></div>
-              </div>
-            </div>
-            <div>
-              {[["Mission", about.mission], ["Vision", about.vision], ["Philosophy", about.philosophy]].map(([k, v]) => (
-                <div className="principle" key={k}><h3>{k}</h3><p>{v}</p></div>
-              ))}
-            </div>
-          </div>
-        </section>
-      </div>
+      <Tagline words={["Think.", "Explore.", "Build."]} final="Beyond the obvious." />
 
-      {/* ───────── Divisions ───────── */}
-      <section className="section alt" id="divisions" aria-labelledby="div-h">
-        <div className="container">
-          <SectionHead id="div-h" eyebrow="Structure" title={divisionSection.title} blurb={divisionSection.blurb} />
-          <div className="grid c3">
-            {divisions.map((d, i) => (
-              <article key={d.id} className="card hover division-card" data-reveal>
-              <div className="division-icon" aria-hidden="true"><DivisionGlyph index={i % 3} /></div>
-                <div className="division-copy">
-                  <div className="idx">0{i + 1}</div>
-                  <h3>{d.name}</h3>
-                  {d.tagline && <p className="division-tagline small">{d.tagline}</p>}
-                  <p className="muted small division-description">{d.description}</p>
-                  <Link className="link division-link" href={`/members?division=${d.slug}`}>View members <Arrow /></Link>
-                </div>
-              </article>
+      {/* About: sticky statement on the left, principles scroll past on the right. */}
+      <section className="section about" id="about" data-scene="about" aria-labelledby="about-h">
+        <div className="container about-grid">
+          <div className="about-sticky">
+            <SplitTitle id="about-h" text={about.heading} />
+            <Reveal><p className="about-purpose">{about.purpose}</p></Reveal>
+            <Reveal delay={0.1}>
+              <dl className="about-stats">
+                <div><dt>Community members</dt><dd>{memberCount}</dd></div>
+                <div><dt>Divisions</dt><dd>{divisions.length}</dd></div>
+              </dl>
+            </Reveal>
+          </div>
+          <div className="about-principles">
+            {([["Mission", about.mission], ["Vision", about.vision], ["Philosophy", about.philosophy]] as const).map(([k, v], i) => (
+              <Reveal key={k} delay={i * 0.05} className="principle">
+                <h3>{k}</h3>
+                <p>{v}</p>
+              </Reveal>
             ))}
+            <Reveal className="principle">
+              <h3>What we do</h3>
+              <ul className="about-activities">{about.activities.map((a) => <li key={a}>{a}</li>)}</ul>
+            </Reveal>
           </div>
         </div>
       </section>
 
-      {/* ───────── Events ───────── */}
-      <section className="section" id="events" aria-labelledby="events-h">
+      <Divisions title={divisionSection.title} blurb={divisionSection.blurb} divisions={divisions} />
+
+      {/* Events: an editorial calendar, the date set large. */}
+      <section className="section" id="events" data-scene="events" aria-labelledby="events-h">
         <div className="container">
-          <div className="section-head" data-parallax="0.04">
-            <div><span className="eyebrow">CORTEX calendar</span><h2 id="events-h">Upcoming events</h2><p>Talks, workshops and society sessions. Register directly on the CORTEX website.</p></div>
-            <div className="row"><EventPopup items={upcomingEvents.map((event) => ({ ...event, startsAt: event.startsAt.toISOString() }))} /><Link href="/events" className="link">All events <Arrow /></Link></div>
+          <div className="section-top">
+            <SplitTitle id="events-h" text="On the calendar" />
+            <Link href="/events" className="link">All events <ArrowRight size={14} /></Link>
           </div>
-          {upcomingEvents.length ? <div className="grid c3 event-grid">{upcomingEvents.map((event) => <article className="card event-card" key={event.slug} style={{ "--event-accent": event.accentColor } as CSSProperties}>
-            <span className="chip on">{event.category}</span><h3><Link href={`/events/${event.slug}`}>{event.title}</Link></h3>
-            <time className="small muted" dateTime={event.startsAt.toISOString()}>{new Intl.DateTimeFormat("en-IN", { timeZone: event.timezone, dateStyle: "medium", timeStyle: "short" }).format(event.startsAt)} · {event.timezone}</time>
-            <p className="small muted">{event.summary}</p>{event.showAttendeeCount && <p className="small muted">{event._count.registrations} confirmed attendees</p>}<Link className="link" href={`/events/${event.slug}`}>{event.buttonLabel} →</Link>
-          </article>)}</div> : <Empty>New event dates will appear here once published. <Link className="link" href="/events">View the event calendar</Link></Empty>}
+          {events.length ? (
+            <ol className="event-list">
+              {events.map((e, i) => (
+                <Reveal as="li" key={e.slug} delay={i * 0.05}>
+                  <EventRow e={e} />
+                </Reveal>
+              ))}
+            </ol>
+          ) : (
+            <Reveal className="empty-cal">
+              <p>No dates are published yet. Talks, workshops and society sessions appear here as soon as they are scheduled.</p>
+              <Link className="btn sm" href="/events">See past events</Link>
+            </Reveal>
+          )}
         </div>
       </section>
 
-      {/* ───────── Team ───────── */}
-      <section className="section" id="team" aria-labelledby="team-h">
+      <section className="team" id="team" data-scene="team" aria-labelledby="team-h">
+        <TeamCarousel members={team} />
+      </section>
+
+      {/* The platform: four tools, each showing its latest real item. */}
+      <section className="section" id="explore" data-scene="explore" aria-labelledby="explore-h">
         <div className="container">
-          <SectionHead id="team-h" eyebrow="People" title="Leadership & team" blurb="Meet the people helping shape CORTEX and explore the interests they choose to share." href="/members" cta="Member directory" />
-          <TeamShowcase members={teamMembers} />
+          <SplitTitle id="explore-h" text="A society that ships" className="explore-title" />
+          <div className="bento">
+            <Reveal className="bento-cell bento-insights">
+              <Link href={post ? `/insights/${post.slug}` : "/insights"} className="bento-link">
+                <div className="bento-media">
+                  {post?.coverUrl ? <Image src={post.coverUrl} alt="" fill sizes="(max-width: 768px) 100vw, 55vw" /> : <span className="bento-media-fallback" />}
+                </div>
+                <div className="bento-copy">
+                  <span className="label-mono">Insights</span>
+                  <h3>{post?.title ?? "Writing from members"}</h3>
+                  <p className="muted small">{post?.excerpt ?? "Technical articles, with questions and answers in the open."}</p>
+                </div>
+              </Link>
+            </Reveal>
+            <Reveal delay={0.05} className="bento-cell bento-research">
+              <Link href="/research" className="bento-link">
+                <span className="label-mono">Research Radar</span>
+                <h3>{resource?.title ?? "Curated papers and engineering write-ups"}</h3>
+                {resource && <p className="muted small">{resource.publisher}</p>}
+                <span className="bento-go">Browse the radar <ArrowUpRight size={14} /></span>
+              </Link>
+            </Reveal>
+            <Reveal delay={0.1} className="bento-cell bento-learn">
+              <Link href={roadmap ? `/learn/${roadmap.slug}` : "/learn"} className="bento-link">
+                <span className="label-mono">Learning Hub</span>
+                <h3>{roadmap?.title ?? "Structured roadmaps"}</h3>
+                {roadmap && <p className="bento-figure"><b>{roadmap.stages}</b> stages <b>{roadmap.topics}</b> topics</p>}
+                <span className="bento-go">Start learning <ArrowUpRight size={14} /></span>
+              </Link>
+            </Reveal>
+            <Reveal delay={0.15} className="bento-cell bento-problems">
+              <Link href={problem ? `/problems/${problem.slug}` : "/problems"} className="bento-link">
+                <span className="label-mono">Problem Lab</span>
+                <h3>{problem?.title ?? "Challenges worth solving"}</h3>
+                {problem && <p className="muted small">{problem.interested} interested, {problem.teams} {problem.teams === 1 ? "team" : "teams"}</p>}
+                <span className="bento-go">Pick a challenge <ArrowUpRight size={14} /></span>
+              </Link>
+            </Reveal>
+          </div>
         </div>
       </section>
 
-      {/* ───────── Insights ───────── */}
-      <section className="section alt" id="insights" aria-labelledby="ins-h">
-        <div className="container">
-          <SectionHead id="ins-h" eyebrow="CORTEX Insights" title="Writing from members" blurb="Technical articles, with questions and answers in the open." href="/insights" cta="All articles" />
-          {posts.items.length ? <div className="grid c3">{posts.items.map((p) => <PostCard key={p.id} post={p} />)}</div> : <Empty>The first articles are on their way.</Empty>}
+      {/* Join */}
+      <section className="join" id="join" data-scene="join" aria-labelledby="join-h">
+        <div className="marquee" aria-hidden="true">
+          <div className="marquee-track">{Array.from({ length: 2 }, (_, k) => <span key={k}>Think <i>/</i> Explore <i>/</i> Build <i>/</i> Think <i>/</i> Explore <i>/</i> Build <i>/</i>&nbsp;</span>)}</div>
         </div>
-      </section>
-
-      {/* ───────── Research Radar ───────── */}
-      <section className="section" id="research" aria-labelledby="res-h">
-        <div className="container">
-          <SectionHead id="res-h" eyebrow="Research Radar" title="Worth your reading" blurb="Curated papers and engineering write-ups, linked to their original sources with our own summaries." href="/research" cta="Browse Radar" />
-          {featuredRes.items.length ? <div className="grid c3">{featuredRes.items.map((r) => <ResourceCard key={r.id} r={r} viewer={viewer} />)}</div> : <Empty>Curated reading will appear here.</Empty>}
-        </div>
-      </section>
-
-      {/* ───────── Learning Hub ───────── */}
-      <section className="section alt" id="learn" aria-labelledby="learn-h">
-        <div className="container">
-          <SectionHead id="learn-h" eyebrow="Learning Hub" title="Structured roadmaps" blurb="Ordered stages, curated materials and personal progress tracking. Free to read; sign in to track your own progress." href="/learn" cta="All roadmaps" />
-          {roadmaps.length ? <div className="grid c3">{roadmaps.map((r) => <RoadmapCard key={r.id} r={r} />)}</div> : <Empty>Roadmaps are being prepared.</Empty>}
-        </div>
-      </section>
-
-      {/* ───────── Problem Lab ───────── */}
-      <section className="section" id="problems" aria-labelledby="prob-h">
-        <div className="container">
-          <SectionHead id="prob-h" eyebrow="Problem Lab" title="Challenges worth solving" blurb="Member-proposed problems, reviewed by the society. Express interest, form a team and ship something real." href="/problems" cta="All challenges" />
-          {problems.items.length ? <div className="grid c3">{problems.items.map((p) => <ProblemCard key={p.id} p={p} />)}</div> : <Empty>No challenges have been approved yet.</Empty>}
-        </div>
-      </section>
-
-      {/* ───────── Join ───────── */}
-      <section className="section alt" id="join" aria-labelledby="join-h">
-        <div className="container grid c2" style={{ gap: 56, alignItems: "start" }}>
+        <div className="container join-grid">
           <div>
-            <span className="eyebrow">Join CORTEX</span>
-            <h2 id="join-h">{join.heading}</h2>
-            <p className="muted">{join.intro}</p>
-            <div className="row" style={{ marginTop: 24 }}>
-              {join.applicationsOpen ? <Link href="/join" className="btn primary">{viewer?.membership === "approved" ? "You are a member" : "Apply for membership"} <Arrow /></Link> : <span className="small muted admissions-note">Applications open after a session ends as third-year members move into fourth year, or when a Community position becomes vacant. Selection includes auditions.</span>}
+            <SplitTitle id="join-h" text={join.heading} />
+            <Reveal><p className="muted join-intro">{join.intro}</p></Reveal>
+            <Reveal delay={0.1} className="row" >
+              {join.applicationsOpen
+                ? <Link href="/join" className="btn primary">{viewer?.membership === "approved" ? "You are a member" : "Apply for membership"} <ArrowRight className="btn-arrow" size={16} /></Link>
+                : <p className="small muted join-closed">Applications open after a session ends, or when a Community position becomes vacant. Selection includes auditions.</p>}
               {!viewer && <Link href="/register" className="btn">Create account</Link>}
-            </div>
+            </Reveal>
           </div>
-          <div className="stack">
-            <div className="card">
+          <div className="join-lists">
+            <Reveal>
               <h3>Membership benefits</h3>
-              <ul className="stack small" style={{ paddingLeft: 18, margin: 0 }}>{join.benefits.map((b) => <li key={b}>{b}</li>)}</ul>
-            </div>
-            <div className="card">
+              <ul>{join.benefits.map((b) => <li key={b}>{b}</li>)}</ul>
+            </Reveal>
+            <Reveal delay={0.08}>
               <h3>How it works</h3>
-              <ol className="stack small" style={{ paddingLeft: 18, margin: 0 }}>{join.process.map((b) => <li key={b}>{b}</li>)}</ol>
-            </div>
+              <ol>{join.process.map((b) => <li key={b}>{b}</li>)}</ol>
+            </Reveal>
           </div>
         </div>
       </section>
     </>
   );
-}
-
-function DivisionGlyph({ index }: { index: number }) {
-  if (index === 0) return <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="7" y="7" width="18" height="18" rx="2" /><path d="M12 12h8v8h-8zM16 3v4m0 18v4M3 16h4m18 0h4M9 5l2 2m10 18 2 2m4-18-2 2M7 21l-2 2" /></svg>;
-  if (index === 1) return <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="m16 3 12 7v12l-12 7-12-7V10zM4 10l12 7 12-7M16 17v12" /></svg>;
-  return <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m11 9-7 7 7 7m10-14 7 7-7 7m-4-19-4 18" /></svg>;
 }

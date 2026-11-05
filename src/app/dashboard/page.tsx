@@ -7,7 +7,8 @@ import { STAGE_LABEL } from "@/lib/constants";
 import { profileCompletion } from "@/server/profiles";
 import { getSetting } from "@/server/site";
 import { Act } from "@/components/ui/act";
-import { PageHead, fmtDate } from "@/components/ui/misc";
+import { fmtDate } from "@/components/ui/misc";
+import { PageHead } from "@/components/ui/page-head";
 
 export const metadata: Metadata = { title: "Dashboard", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";

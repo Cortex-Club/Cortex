@@ -6,6 +6,7 @@ import { rateLimit, rejectDuplicate } from "@/lib/rate-limit";
 import { templates, esc } from "@/lib/email/templates";
 import { DEFAULT_ROLES, PERMISSIONS } from "@/lib/permissions";
 import { hasAdminAccess } from "@/lib/access";
+import { LEADERSHIP_POSTS, titleRank } from "@/lib/leadership";
 import { Hono } from "hono";
 import { z } from "zod";
 import { body, errorHandler, originGuard, type Env } from "@/server/core";
@@ -190,5 +191,13 @@ describe("email templates", () => {
       expect(r.html).toContain("CORTEX");
       expect(r.text.length).toBeGreaterThan(10);
     }
+  });
+});
+
+describe("titleRank", () => {
+  it("orders posts as listed, case-insensitively, with unknown titles last", () => {
+    const shuffled = ["DSA Lead", "junior vice president", "President", "Member", "Junior President", "Vice President"];
+    expect(shuffled.sort((a, b) => titleRank(a) - titleRank(b))).toEqual(["President", "Vice President", "Junior President", "junior vice president", "DSA Lead", "Member"]);
+    expect(titleRank("Lead, Division One")).toBe(LEADERSHIP_POSTS.length);
   });
 });

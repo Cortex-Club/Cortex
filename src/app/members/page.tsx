@@ -3,7 +3,8 @@ import Link from "next/link";
 import { getViewer } from "@/lib/auth";
 import { PROFILE_INTERESTS } from "@/lib/constants";
 import { listMembers } from "@/server/profiles";
-import { Avatar, Empty, FilterForm, PageHead, Pagination } from "@/components/ui/misc";
+import { Avatar, Empty, FilterForm, Pagination } from "@/components/ui/misc";
+import { PageHead } from "@/components/ui/page-head";
 
 export const metadata: Metadata = { title: "Member directory", description: "Meet CORTEX community members working across AI, machine learning and related fields." };
 export const dynamic = "force-dynamic";
