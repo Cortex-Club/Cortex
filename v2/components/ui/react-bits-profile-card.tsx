@@ -17,30 +17,32 @@ const THEMES: Record<"dark" | "light", Vars> = {
     "--pc-frame-edge": "rgba(255, 255, 255, 0.08)",
     "--pc-frame-highlight": "rgba(255, 255, 255, 0.07)",
     "--pc-frame-shadow": "0 22px 44px -20px rgba(0, 0, 0, 0.8), 0 6px 16px -8px rgba(0, 0, 0, 0.5)",
-    "--pc-tile": "linear-gradient(180deg, #3a3644 0%, #27242f 100%)",
+    "--pc-tile": "radial-gradient(130% 62% at 50% 112%, rgba(239, 43, 71, 0.55) 0%, rgba(165, 14, 38, 0.22) 45%, transparent 75%), linear-gradient(180deg, #19171c 0%, #0e0d10 100%)",
     "--pc-tile-edge": "rgba(255, 255, 255, 0.07)",
     "--pc-tile-highlight": "rgba(255, 255, 255, 0.12)",
-    "--pc-tile-shadow": "0 4px 10px -4px rgba(0, 0, 0, 0.7)",
+    "--pc-tile-shadow": "inset 0 0 0 1px rgba(255, 255, 255, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 10px -4px rgba(0, 0, 0, 0.7)",
     "--pc-ink": "#f4f4f5",
     "--pc-muted": "rgba(244, 244, 245, 0.6)",
     "--pc-hover": "brightness(1.12)",
     "--pc-press": "brightness(0.8)",
     "--pc-shade": "rgba(0, 0, 0, 0.4)",
+    "--pc-name-shade": "0 0 0",
   },
   light: {
     "--pc-frame": "rgba(240, 240, 243, 0.8)",
     "--pc-frame-edge": "rgba(24, 24, 27, 0.07)",
     "--pc-frame-highlight": "rgba(255, 255, 255, 0.95)",
     "--pc-frame-shadow": "0 22px 44px -22px rgba(24, 24, 27, 0.3), 0 6px 16px -10px rgba(24, 24, 27, 0.16)",
-    "--pc-tile": "linear-gradient(180deg, #ffffff 0%, #f6f6f8 100%)",
+    "--pc-tile": "radial-gradient(130% 62% at 50% 112%, rgba(200, 16, 46, 0.22) 0%, rgba(239, 43, 71, 0.08) 45%, transparent 75%), linear-gradient(180deg, #ffffff 0%, #f4f2ef 100%)",
     "--pc-tile-edge": "rgba(24, 24, 27, 0.08)",
     "--pc-tile-highlight": "rgba(255, 255, 255, 1)",
-    "--pc-tile-shadow": "0 4px 10px -5px rgba(24, 24, 27, 0.25)",
+    "--pc-tile-shadow": "inset 0 0 0 1px rgba(24, 24, 27, 0.07), 0 4px 10px -5px rgba(24, 24, 27, 0.25)",
     "--pc-ink": "#27272a",
     "--pc-muted": "rgba(39, 39, 42, 0.6)",
     "--pc-hover": "brightness(0.97)",
     "--pc-press": "brightness(0.92)",
     "--pc-shade": "rgba(24, 24, 27, 0.14)",
+    "--pc-name-shade": "96 8 24",
   },
 };
 
@@ -111,7 +113,7 @@ const PHOTO_STYLE: CSSProperties = {
 };
 
 const SCRIM_STYLE: CSSProperties = {
-  background: "linear-gradient(to top, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.57) 6%, rgba(0, 0, 0, 0.5) 12%, rgba(0, 0, 0, 0.4) 19%, rgba(0, 0, 0, 0.28) 26%, rgba(0, 0, 0, 0.16) 33%, rgba(0, 0, 0, 0.07) 40%, rgba(0, 0, 0, 0.02) 46%, rgba(0, 0, 0, 0) 52%)",
+  background: "linear-gradient(to top, rgb(var(--pc-name-shade) / 0.6) 0%, rgb(var(--pc-name-shade) / 0.57) 6%, rgb(var(--pc-name-shade) / 0.5) 12%, rgb(var(--pc-name-shade) / 0.4) 19%, rgb(var(--pc-name-shade) / 0.28) 26%, rgb(var(--pc-name-shade) / 0.16) 33%, rgb(var(--pc-name-shade) / 0.07) 40%, rgb(var(--pc-name-shade) / 0.02) 46%, rgb(var(--pc-name-shade) / 0) 52%)",
 };
 
 const GLARE_STYLE: CSSProperties = {
