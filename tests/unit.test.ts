@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { appUrl, slugify, parseList, toList, excerptOf, readingMinutes, safePath } from "@/lib/utils";
 import { authUrl, enabledProviders, pkceChallenge } from "@/lib/oauth";
-import { safeEqual } from "@/lib/crypto";
+import { decryptField, encryptField, safeEqual } from "@/lib/crypto";
 import { canManageRoadmap, type Viewer } from "@/lib/auth";
 import { serializeProfile } from "@/server/profiles";
 import { rateLimit, rejectDuplicate } from "@/lib/rate-limit";
@@ -32,8 +32,13 @@ describe("utils", () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("APP_URL", "not a URL");
     expect(appUrl()).toBe("https://cortex-club-website.vercel.app");
-    vi.stubEnv("APP_URL", "http://localhost:3000");
+    vi.stubEnv("APP_URL", "http://example.com");
     expect(appUrl()).toBe("https://cortex-club-website.vercel.app");
+    vi.stubEnv("APP_URL", "http://localhost:3000");
+    vi.stubEnv("VERCEL", "1");
+    expect(appUrl()).toBe("https://cortex-club-website.vercel.app");
+    vi.stubEnv("VERCEL", "");
+    expect(appUrl()).toBe("http://localhost:3000"); // a local production build (e2e)
   });
   it("slugifies safely", () => {
     expect(slugify("Hello, World! — ML 101")).toBe("hello-world-ml-101");
@@ -242,5 +247,27 @@ describe("oauth", () => {
     expect(safeEqual("abc", "abc")).toBe(true);
     expect(safeEqual("abc", "abd")).toBe(false);
     expect(safeEqual("abc", "abcd")).toBe(false);
+  });
+});
+
+describe("field encryption", () => {
+  it("round-trips, randomises ciphertext, and rejects tampering", () => {
+    const a = encryptField("+91 98765 43210");
+    const b = encryptField("+91 98765 43210");
+    expect(a).toMatch(/^enc:v1:/);
+    expect(a).not.toBe(b); // random IV
+    expect(a).not.toContain("98765");
+    expect(decryptField(a)).toBe("+91 98765 43210");
+    expect(decryptField(encryptField("enc:v1:not-really"))).toBe("enc:v1:not-really"); // input can't pose as ciphertext
+    const i = a.length - 2;
+    const tampered = a.slice(0, i) + (a[i] === "A" ? "B" : "A") + a.slice(i + 1);
+    expect(() => decryptField(tampered)).toThrow();
+  });
+
+  it("passes legacy plaintext and empty values through", () => {
+    expect(decryptField("plain old value")).toBe("plain old value");
+    expect(decryptField(null)).toBeNull();
+    expect(decryptField(undefined)).toBeUndefined();
+    expect(decryptField(encryptField(""))).toBe("");
   });
 });

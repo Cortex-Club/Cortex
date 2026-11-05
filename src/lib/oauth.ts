@@ -12,9 +12,25 @@ export type Provider = (typeof PROVIDERS)[number];
 export type Identity = { id: string; email: string | null; emailVerified: boolean; name: string | null };
 
 const CONFIG = {
-  google: { authorize: "https://accounts.google.com/o/oauth2/v2/auth", token: "https://oauth2.googleapis.com/token", scope: "openid email profile", env: "GOOGLE" },
-  github: { authorize: "https://github.com/login/oauth/authorize", token: "https://github.com/login/oauth/access_token", scope: "read:user user:email", env: "GITHUB" },
+  google: { authorize: "https://accounts.google.com/o/oauth2/v2/auth", token: "https://oauth2.googleapis.com/token", api: "https://openidconnect.googleapis.com", scope: "openid email profile", env: "GOOGLE" },
+  github: { authorize: "https://github.com/login/oauth/authorize", token: "https://github.com/login/oauth/access_token", api: "https://api.github.com", scope: "read:user user:email", env: "GITHUB" },
 } as const;
+
+/**
+ * End-to-end tests swap the real providers for the fake one in src/server/routes/oauth-stub.ts. It needs
+ * OAUTH_TEST_STUB=1 *and* a localhost APP_URL, so it can never switch on for the deployed site.
+ */
+export function oauthStubEnabled(): boolean {
+  if (process.env.OAUTH_TEST_STUB !== "1") return false;
+  // Same origin the redirect URIs use, so the stub can only ever point at this local machine.
+  return ["localhost", "127.0.0.1"].includes(new URL(appUrl()).hostname);
+}
+
+function endpoints(p: Provider) {
+  if (!oauthStubEnabled()) return CONFIG[p];
+  const base = `${appUrl()}/api/test/oauth/${p}`;
+  return { ...CONFIG[p], authorize: `${base}/authorize`, token: `${base}/token`, api: base };
+}
 
 export const isProvider = (p: string): p is Provider => (PROVIDERS as readonly string[]).includes(p);
 
@@ -31,7 +47,7 @@ export const pkceChallenge = (verifier: string) => crypto.createHash("sha256").u
 export function authUrl(p: Provider, state: string, verifier: string): string {
   const c = creds(p);
   if (!c) throw new HttpError(404, "This sign-in method is not available.");
-  const u = new URL(CONFIG[p].authorize);
+  const u = new URL(endpoints(p).authorize);
   u.search = new URLSearchParams({
     client_id: c.id,
     redirect_uri: redirectUri(p),
@@ -53,7 +69,8 @@ async function json<T>(res: Response): Promise<T> {
 export async function fetchIdentity(p: Provider, code: string, verifier: string): Promise<Identity> {
   const c = creds(p);
   if (!c) throw new HttpError(404, "This sign-in method is not available.");
-  const tok = await json<{ access_token?: string }>(await fetch(CONFIG[p].token, {
+  const ep = endpoints(p);
+  const tok = await json<{ access_token?: string }>(await fetch(ep.token, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
     body: new URLSearchParams({ client_id: c.id, client_secret: c.secret, code, redirect_uri: redirectUri(p), grant_type: "authorization_code", code_verifier: verifier }),
@@ -64,12 +81,12 @@ export async function fetchIdentity(p: Provider, code: string, verifier: string)
   const get = <T>(url: string) => fetch(url, { headers: auth, signal: AbortSignal.timeout(10_000) }).then((r) => json<T>(r));
 
   if (p === "google") {
-    const u = await get<{ sub: string; email?: string; email_verified?: boolean; name?: string }>("https://openidconnect.googleapis.com/v1/userinfo");
+    const u = await get<{ sub: string; email?: string; email_verified?: boolean; name?: string }>(`${ep.api}/v1/userinfo`);
     return { id: u.sub, email: u.email?.toLowerCase() ?? null, emailVerified: u.email_verified === true, name: u.name ?? null };
   }
   const [u, emails] = await Promise.all([
-    get<{ id: number; login: string; name: string | null }>("https://api.github.com/user"),
-    get<{ email: string; primary: boolean; verified: boolean }[]>("https://api.github.com/user/emails"),
+    get<{ id: number; login: string; name: string | null }>(`${ep.api}/user`),
+    get<{ email: string; primary: boolean; verified: boolean }[]>(`${ep.api}/user/emails`),
   ]);
   const primary = emails.find((e) => e.primary && e.verified) ?? emails.find((e) => e.verified);
   return { id: String(u.id), email: primary?.email.toLowerCase() ?? null, emailVerified: !!primary, name: u.name || u.login };

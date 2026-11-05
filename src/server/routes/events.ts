@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { HttpError } from "@/lib/auth";
+import { HttpError, can, type Viewer } from "@/lib/auth";
 import { randomToken } from "@/lib/crypto";
 import { audit } from "@/lib/audit";
 import { sendTemplate } from "@/lib/email";
@@ -51,8 +51,17 @@ function fieldsFromLines(raw: string): RegistrationField[] {
   return raw.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && line.replace(/\s*\*$/, "").trim()).slice(0, 10).map((line, i) => ({ key: `q${i + 1}`, label: line.replace(/\s*\*$/, "").slice(0, 100), required: /\*$/.test(line) }));
 }
 
-function serializeEvent(event: Awaited<ReturnType<typeof db.event.findFirstOrThrow>>) {
-  return { ...event, agenda: parseJson<string[]>(event.agenda, []), registrationFields: parseJson<RegistrationField[]>(event.registrationFields, []) };
+type EventRow = Awaited<ReturnType<typeof db.event.findFirstOrThrow>>;
+/** Public shape: no creator id, and the meeting link only for people allowed to join (see canSeeMeeting). */
+function serializeEvent({ createdById: _creator, meetingUrl, ...event }: EventRow, showMeeting = false) {
+  return { ...event, meetingUrl: showMeeting ? meetingUrl : null, online: !!meetingUrl, agenda: parseJson<string[]>(event.agenda, []), registrationFields: parseJson<RegistrationField[]>(event.registrationFields, []) };
+}
+
+/** The meeting link is for confirmed attendees and event managers; everyone else gets it by email on registering. */
+export async function canSeeMeeting(viewer: Viewer | null, eventId: string) {
+  if (!viewer) return false;
+  if (can(viewer, "event.manage")) return true;
+  return !!(await db.eventRegistration.findFirst({ where: { eventId, userId: viewer.id, status: "confirmed" }, select: { id: true } }));
 }
 
 export const events = router();
@@ -67,7 +76,7 @@ events.get("/", async (c) => {
 events.get("/:slug", async (c) => {
   const e = await db.event.findFirst({ where: { slug: c.req.param("slug"), published: true, archived: false }, include: { _count: { select: { registrations: { where: { status: "confirmed" } } } } } });
   if (!e) throw new HttpError(404, "Event not found.");
-  return c.json({ event: { ...serializeEvent(e), registrationCount: e._count.registrations } });
+  return c.json({ event: { ...serializeEvent(e, await canSeeMeeting(c.get("viewer"), e.id)), registrationCount: e._count.registrations } });
 });
 
 events.post("/:slug/register", async (c) => {
@@ -78,6 +87,12 @@ events.post("/:slug/register", async (c) => {
   const associatedUser = viewer?.emailVerified && !viewer.suspended ? viewer : null;
   if (associatedUser && d.email !== associatedUser.email.toLowerCase()) throw new HttpError(422, "Use the verified email address on your CORTEX account.", { email: "Use your account email." });
   await rateLimit(`event-register:${e.id}:${clientIp(c)}`, 20, 60 * 60_000, "Too many registration attempts. Please try again later.");
+  // An address that a verified CORTEX account owns can only be registered by that account, signed in. (Whether an
+  // email has an account is already visible from sign-up, so this message reveals nothing new.)
+  if (!associatedUser) {
+    const owner = await db.user.findFirst({ where: { email: d.email, emailVerifiedAt: { not: null } }, select: { id: true } });
+    if (owner && owner.id !== viewer?.id) throw new HttpError(409, "This email belongs to a CORTEX account. Sign in to register with it.", { email: "Sign in to use this email." });
+  }
   const now = new Date();
   if (!e.registrationOpen || e.startsAt <= now || (e.registrationOpensAt && e.registrationOpensAt > now) || (e.registrationClosesAt && e.registrationClosesAt <= now)) throw new HttpError(409, "Registration is not open for this event.");
 
@@ -98,12 +113,13 @@ events.post("/:slug/register", async (c) => {
       const current = await tx.eventRegistration.count({ where: { eventId: e.id, status: "confirmed" } });
       const full = e.capacity !== null && current >= e.capacity;
       if (full && !e.allowWaitlist) throw new HttpError(409, "This event has reached capacity.");
-      const data = { userId: associatedUser?.id ?? null, name: d.name, email: d.email, answers: JSON.stringify(answers), code: randomToken(9), status: full ? "waitlisted" : "confirmed" };
+      // Re-registering after a cancellation never detaches the registration from its account.
+      const data = { userId: associatedUser?.id ?? previous?.userId ?? null, name: d.name, email: d.email, answers: JSON.stringify(answers), code: randomToken(9), status: full ? "waitlisted" : "confirmed" };
       return previous
         ? tx.eventRegistration.update({ where: { id: previous.id }, data })
         : tx.eventRegistration.create({ data: { ...data, eventId: e.id } });
     });
-    sendTemplate(d.email, "eventRegistration", { name: d.name, event: e.title, startsAt: e.startsAt.toLocaleString("en-IN", { timeZone: e.timezone, dateStyle: "long", timeStyle: "short" }), code: registration.code, waitlisted: registration.status === "waitlisted", url: `${appUrl()}/events/${e.slug}` }, `event-registration:${registration.id}:${registration.code}`);
+    sendTemplate(d.email, "eventRegistration", { name: d.name, event: e.title, startsAt: e.startsAt.toLocaleString("en-IN", { timeZone: e.timezone, dateStyle: "long", timeStyle: "short" }), code: registration.code, waitlisted: registration.status === "waitlisted", url: `${appUrl()}/events/${e.slug}`, meetingUrl: registration.status === "confirmed" ? e.meetingUrl : null }, `event-registration:${registration.id}:${registration.code}`);
     return c.json({ ok: true, code: registration.code, status: registration.status, emailDeliveryConfigured: !!process.env.SMTP_HOST }, 201);
   } catch (err) {
     if (err instanceof HttpError) throw err;
@@ -116,7 +132,7 @@ adminEvents.get("/", async (c) => {
   const v = c.get("viewer");
   if (!v?.perms.has("event.manage") && !v?.perms.has("event.registrations.view")) throw new HttpError(403, "You do not have permission to view events.");
   const rows = await db.event.findMany({ where: { archived: false }, orderBy: [{ startsAt: "desc" }], include: { _count: { select: { registrations: true } } } });
-  return c.json({ items: rows.map((e) => ({ ...serializeEvent(e), registrations: e._count.registrations })) });
+  return c.json({ items: rows.map((e) => ({ ...serializeEvent(e, true), registrations: e._count.registrations })) });
 });
 
 adminEvents.get("/:id/registrations", async (c) => {

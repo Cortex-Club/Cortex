@@ -16,3 +16,7 @@ src/generated/
 # Local browser-automation output
 .playwright-cli/
 .playwright-mcp/
+
+# Playwright
+test-results/
+playwright-report/

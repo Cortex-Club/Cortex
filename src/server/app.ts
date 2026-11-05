@@ -14,6 +14,7 @@ import { teams, teamRequests, adminTeams } from "./routes/teams";
 import { admin } from "./routes/admin";
 import { adminEvents, events } from "./routes/events";
 import { listMembers, getMember } from "./profiles";
+import { oauthStub } from "./routes/oauth-stub";
 
 export const app = new Hono<Env>().basePath("/api");
 
@@ -28,6 +29,7 @@ app.get("/health", async (c) => {
 });
 
 app.route("/auth", auth);
+app.route("/test/oauth", oauthStub); // 404 unless the e2e OAuth stub is switched on (never in production)
 app.route("/me", me);
 app.route("/membership", membership);
 app.route("/posts", posts);

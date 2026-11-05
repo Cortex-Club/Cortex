@@ -55,6 +55,8 @@ teams.patch("/:id", async (c) => {
   const team = await leadOf(c.req.param("id"), v);
   const d = await body(c, teamSchema.partial().extend({ status: z.enum(TEAM_STATUS).optional() }));
   const { skills, problemId, ...rest } = d;
+  // Same rule as creating a team: only an approved challenge can be linked.
+  if (problemId && !(await db.problem.findFirst({ where: { id: problemId, approval: "approved" } }))) throw new HttpError(422, "That challenge does not exist.", { problemId: "Choose an approved challenge." });
   await db.team.update({ where: { id: team.id }, data: { ...rest, ...(skills ? { skills: toList(skills) } : {}), ...(problemId !== undefined ? { problemId } : {}) } });
   if (d.status && d.status !== team.status) {
     const url = `${appUrl()}/teams/${team.slug}`;

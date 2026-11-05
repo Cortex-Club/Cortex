@@ -12,13 +12,17 @@
     "test:prepare": "tsx tests/prepare-api.ts",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:migrate:status": "prisma migrate status",
+    "db:encrypt": "tsx prisma/encrypt-backfill.ts",
+    "db:encrypt:production": "node --env-file=.env.production --import tsx prisma/encrypt-backfill.ts",
     "db:seed": "tsx prisma/seed.ts",
     "db:seed:roles": "tsx prisma/seed-roles.ts",
     "db:reset": "prisma migrate reset --force && tsx prisma/seed.ts",
     "admin:sync": "tsx prisma/sync-admin-password.ts",
     "admin:sync:production": "node --env-file=.env.production --import tsx prisma/sync-admin-password.ts --force",
     "setup": "prisma generate && prisma migrate deploy && tsx prisma/seed.ts",
-    "db:up": "docker compose up -d --wait"
+    "db:up": "docker compose up -d --wait",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
@@ -44,12 +48,15 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.64.1",
     "@tailwindcss/postcss": "^4.3.4",
     "@types/node": "^24.19.2",
     "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
+    "pg": "^8.23.1",
     "prisma": "^7.10.1",
     "tailwindcss": "^4.3.4",
     "tsx": "^4.20.0",
