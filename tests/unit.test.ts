@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { appUrl, slugify, parseList, toList, excerptOf, readingMinutes } from "@/lib/utils";
+import { appUrl, slugify, parseList, toList, excerptOf, readingMinutes, safePath } from "@/lib/utils";
+import { authUrl, enabledProviders, pkceChallenge } from "@/lib/oauth";
+import { safeEqual } from "@/lib/crypto";
 import { canManageRoadmap, type Viewer } from "@/lib/auth";
 import { serializeProfile } from "@/server/profiles";
 import { rateLimit, rejectDuplicate } from "@/lib/rate-limit";
@@ -199,5 +201,46 @@ describe("titleRank", () => {
     const shuffled = ["DSA Lead", "junior vice president", "President", "Member", "Junior President", "Vice President"];
     expect(shuffled.sort((a, b) => titleRank(a) - titleRank(b))).toEqual(["President", "Vice President", "Junior President", "junior vice president", "DSA Lead", "Member"]);
     expect(titleRank("Lead, Division One")).toBe(LEADERSHIP_POSTS.length);
+  });
+});
+
+describe("safePath", () => {
+  it("keeps same-site paths and rejects everything that could leave the site", () => {
+    expect(safePath("/dashboard?tab=1")).toBe("/dashboard?tab=1");
+    for (const bad of ["//evil.com", "/\\evil.com", "https://evil.com", "dashboard", "/x{profileSlug}", "/a\u0000b", "", null, undefined]) expect(safePath(bad)).toBeNull();
+  });
+});
+
+describe("oauth", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("offers a provider only when both its client id and secret are set", () => {
+    vi.stubEnv("GOOGLE_CLIENT_ID", "gid");
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", "");
+    vi.stubEnv("GITHUB_CLIENT_ID", "hid");
+    vi.stubEnv("GITHUB_CLIENT_SECRET", "hsecret");
+    expect(enabledProviders()).toEqual(["github"]);
+    expect(() => authUrl("google", "s", "v")).toThrow();
+  });
+
+  it("builds an authorize URL with state, S256 PKCE and the callback on this site", () => {
+    vi.stubEnv("GOOGLE_CLIENT_ID", "gid");
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", "gsecret");
+    vi.stubEnv("APP_URL", "http://localhost:3000");
+    const verifier = "a".repeat(64);
+    const u = new URL(authUrl("google", "the-state", verifier));
+    expect(u.origin).toBe("https://accounts.google.com");
+    expect(u.searchParams.get("state")).toBe("the-state");
+    expect(u.searchParams.get("code_challenge_method")).toBe("S256");
+    expect(u.searchParams.get("code_challenge")).toBe(pkceChallenge(verifier));
+    expect(u.searchParams.get("code_challenge")).not.toContain(verifier);
+    expect(u.searchParams.get("redirect_uri")).toBe("http://localhost:3000/api/auth/oauth/google/callback");
+    expect(u.searchParams.has("client_secret")).toBe(false);
+  });
+
+  it("compares state in constant time", () => {
+    expect(safeEqual("abc", "abc")).toBe(true);
+    expect(safeEqual("abc", "abd")).toBe(false);
+    expect(safeEqual("abc", "abcd")).toBe(false);
   });
 });

@@ -80,6 +80,36 @@ d("CORTEX API", () => {
       expect((await u.c.get("/api/auth/me")).data.user).toBeNull(); // old sessions were revoked
       expect((await c2.post("/api/auth/login", { email: u.email, password: "NewPassw0rd-123" })).status).toBe(200);
     });
+
+    it("lets a Google/GitHub-only account set a password, and never strands it without a way in", async () => {
+      const u = await registerVerified("OAuth Only");
+      // Shape the account the way the OAuth callback creates it: a provider login and no password.
+      await db.user.update({ where: { id: u.id }, data: { passwordHash: null } });
+      await db.oAuthAccount.create({ data: { userId: u.id, provider: "google", providerAccountId: `g-${uniq()}`, email: u.email } });
+
+      expect((await new Client().post("/api/auth/login", { email: u.email, password: PASSWORD })).status).toBe(401);
+      // The internal timing-only dummy password must never open a password-less account.
+      expect((await new Client().post("/api/auth/login", { email: u.email, password: "not-a-real-password-0" })).status).toBe(401);
+      expect((await u.c.del("/api/me/oauth/github")).status).toBe(404); // not connected
+      expect((await u.c.del("/api/me/oauth/google")).status).toBe(409); // last way in
+      // A session alone cannot add a password; the first one comes through the emailed link.
+      expect((await u.c.post("/api/auth/change-password", { current: "x", next: "Fresh-passw0rd" })).status).toBe(422);
+      expect((await u.c.post("/api/auth/forgot-password", { email: u.email })).status).toBe(200);
+      const token = await tokenFromEmail(u.email, "resetPassword");
+      expect((await u.c.post("/api/auth/reset-password", { token, password: "Fresh-passw0rd" })).status).toBe(200);
+      const back = new Client();
+      expect((await back.post("/api/auth/login", { email: u.email, password: "Fresh-passw0rd" })).status).toBe(200);
+      expect((await back.del("/api/me/oauth/google")).status).toBe(200);
+      expect(await db.oAuthAccount.count({ where: { userId: u.id } })).toBe(0);
+      expect((await new Client().post("/api/auth/login", { email: u.email, password: "Fresh-passw0rd" })).status).toBe(200);
+    });
+
+    it("rejects OAuth callbacks without a matching state cookie", async () => {
+      const res = await fetch(`${BASE}/api/auth/oauth/google/callback?code=abc&state=forged`, { redirect: "manual" });
+      expect(res.status).toBe(302);
+      expect(res.headers.get("location")).toBe("/login?oauth_error=state");
+      expect((await fetch(`${BASE}/api/auth/oauth/nope/start`, { redirect: "manual" })).status).toBe(404);
+    });
   });
 
   describe("RBAC", () => {

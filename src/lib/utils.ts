@@ -83,3 +83,7 @@ export function initials(name: string): string {
     .map((p) => p[0]?.toUpperCase())
     .join("");
 }
+
+/** A same-site path to redirect to, or null. One leading "/", then no "/" or "\\" (browsers read "/\\x" as "//x"),
+ *  no control characters, and no "{...}" placeholders that the login form fills in. */
+export const safePath = (n?: string | null): string | null => (n && /^\/(?![/\\])[^\\{}\u0000-\u001f]*$/.test(n) ? n : null);
