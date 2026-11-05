@@ -184,7 +184,8 @@
 .pc-chips .chip { font-size: 0.68rem; }
 .pc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; }
 @media (prefers-reduced-motion: reduce) { .pc, .pc-flip { transition: none; } }
-@media (prefers-reduced-motion: reduce) { .team-track { height: auto; } .team-stage { position: static; height: auto; padding: 120px 0 80px; } .team-foot { position: static; margin-top: 24px; } }
+/* No pinned wheel for reduced motion or on phones: the row sits in the page flow. */
+@media (prefers-reduced-motion: reduce), (max-width: 767px) { .team-track { height: auto; } .team-stage { position: static; height: auto; padding: 120px 0 80px; } .team-foot { position: static; margin-top: 24px; } }
 .sheet { width: min(560px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--fg); box-shadow: var(--shadow); }
 .sheet::backdrop { background: rgb(0 0 0 / 0.55); backdrop-filter: blur(6px); }
 .sheet-body { position: relative; padding: 32px; }

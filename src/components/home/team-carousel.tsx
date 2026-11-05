@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { ArrowRight } from "@phosphor-icons/react";
 import type { TeamShowcaseMember } from "@/components/site/team-showcase";
@@ -39,8 +39,13 @@ function toCard(m: TeamShowcaseMember): ProfileCardData {
 
 
 
+// Phones get the plain row: the pinned wheel intro repaints every card on every scroll frame, which lags there.
+const PHONE = "(max-width: 767px)";
+const subscribe = (cb: () => void) => { const m = matchMedia(PHONE); m.addEventListener("change", cb); return () => m.removeEventListener("change", cb); };
+const usePhone = () => useSyncExternalStore(subscribe, () => matchMedia(PHONE).matches, () => false);
+
 /**
- * Leadership, pinned while you scroll: profile cards ride the upper half of a wheel under the title for half a
+ * Leadership, pinned while you scroll (not on phones): profile cards ride the upper half of a wheel under the title for half a
  * turn, then open out into the coverflow row. Clicking the front card flips it to its About side.
  */
 export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
@@ -50,7 +55,8 @@ export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
   // A flipped card closes when another card comes to the front.
   useEffect(() => setFlipped(null), [front]);
   const track = useRef<HTMLDivElement>(null);
-  const still = useReducedMotion();
+  const phone = usePhone();
+  const still = useReducedMotion() || phone;
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
   // Same window the carousel uses to unfold (0.6 to 1), so the footer and cards move together.
   const unfold = useTransform(scrollYProgress, [0.6, 1], [0, 1]);
@@ -85,7 +91,7 @@ export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
           <CoverflowCarousel
             slides={slides}
             label="CORTEX leadership"
-            introProgress={scrollYProgress}
+            introProgress={still ? undefined : scrollYProgress}
             autoRotate={0.09}
             paused={flipped !== null}
             cardWidth="var(--team-card)"
