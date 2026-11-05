@@ -7,10 +7,15 @@
 /* ── Hero ── */
 /* Hero: ASCII light rising from the bottom edge; headline centred in the dark above it, numbers in the glow. */
 .hero { position: relative; z-index: 0; min-height: 100dvh; overflow-x: clip; margin-top: calc(-1 * var(--header-h)); }
-.hero-field { position: absolute; inset: 0 0 -22vh; pointer-events: none; will-change: opacity;
-  /* The glow runs past the hero and eases out into the next section, so there is no edge between them. */
-  --hero-fade: linear-gradient(180deg, #000 66%, rgb(0 0 0 / .8) 74%, rgb(0 0 0 / .48) 82%, rgb(0 0 0 / .2) 89%, rgb(0 0 0 / .05) 95%, transparent 100%);
+.hero-field { position: absolute; inset: 0; pointer-events: none; will-change: opacity;
+  /* Full-strength glow; only the last strip eases off so the canvas never ends on a hard edge. */
+  --hero-fade: linear-gradient(180deg, #000 86%, rgb(0 0 0 / .7) 92%, rgb(0 0 0 / .3) 97%, transparent 100%);
   -webkit-mask-image: var(--hero-fade); mask-image: var(--hero-fade); }
+/* The glow's red haze carries on past the hero and dies out in the next section, so there is no dividing line. */
+.hero::after { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: calc(100% - 22vh); height: 60vh; pointer-events: none;
+  background: radial-gradient(70% 55% at 50% 30%, color-mix(in srgb, var(--accent) 34%, transparent), color-mix(in srgb, var(--accent) 10%, transparent) 55%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%, #000 45%, transparent); mask-image: linear-gradient(180deg, transparent, #000 30%, #000 45%, transparent); }
+:root[data-theme="light"] .hero::after { opacity: 0.55; }
 .hero-field canvas { pointer-events: auto; }
 .hero-inner { position: relative; z-index: 2; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 48px;
   padding-top: calc(var(--header-h) + clamp(40px, 9vh, 104px)); padding-bottom: clamp(28px, 5vh, 48px); text-align: center; pointer-events: none; }

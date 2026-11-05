@@ -71,8 +71,8 @@ export function Hero({ kicker, title, highlight, intro, cta, members, divisions,
           characters=" .:-=+*x#%@"
           cellSize={16}
           density={0.85}
-          scale={2.1}
-          glow={0.6}
+          scale={1.6}
+          glow={0.7}
           flow={0.6}
           speed={0.8}
           gradientOpacity={0.9}
