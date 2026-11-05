@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AutoForm } from "@/components/ui/auto-form";
+import { AuthScene } from "@/components/auth/auth-scene";
 
 export const metadata: Metadata = { title: "Choose a new password", description: "Set a new password for your CORTEX account.", robots: { index: false, follow: false } };
 
 export default async function ResetPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const { token } = await searchParams;
   return (
-    <div className="container">
-      <div className="card auth-card">
+    <AuthScene>
         <span className="eyebrow">Account recovery</span>
-        <h1 style={{ fontSize: "1.6rem" }}>Choose a new password</h1>
+        <h1>Choose a new password</h1>
         {token ? (
           <AutoForm
             url="/api/auth/reset-password"
@@ -23,7 +23,6 @@ export default async function ResetPage({ searchParams }: { searchParams: Promis
         ) : (
           <p className="alert">This link is missing its token. <Link href="/forgot-password" className="link">Request a new one</Link>.</p>
         )}
-      </div>
-    </div>
+    </AuthScene>
   );
 }

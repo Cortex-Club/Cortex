@@ -12,8 +12,37 @@
 .section-head p { color: var(--muted); max-width: 56ch; margin: 0; }
 .section.alt { background: linear-gradient(transparent, color-mix(in srgb, var(--bg-2) 55%, transparent) 20%, color-mix(in srgb, var(--bg-2) 55%, transparent) 80%, transparent); }
 .narrow { max-width: 540px; margin-inline: auto; }
-.auth-card { max-width: 480px; margin: clamp(32px, 8vw, 96px) auto clamp(64px, 10vw, 120px); padding: clamp(24px, 4vw, 40px); background: var(--glass); backdrop-filter: blur(20px) saturate(140%); }
-.auth-card h1 { font-size: clamp(2rem, 4vw, 2.8rem); }
+/* Auth pages: the hero's red ASCII light rising behind a glass card, which sits under the header like the hero. */
+.auth-scene { position: relative; isolation: isolate; min-height: 100dvh; margin-top: calc(-1 * var(--header-h)); overflow: clip; }
+.auth-field { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 30%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 30%, #000 88%, transparent 100%); }
+.auth-wrap { min-height: 100dvh; display: grid; place-items: center; padding: calc(var(--header-h) + clamp(20px, 5dvh, 56px)) 16px clamp(40px, 8dvh, 96px); }
+.auth-card { position: relative; width: 100%; max-width: 460px; padding: clamp(26px, 4.5vw, 44px);
+  background: color-mix(in srgb, var(--bg) 72%, transparent); backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent); border-radius: 24px;
+  box-shadow: 0 30px 80px -30px rgb(0 0 0 / .7), 0 0 0 1px color-mix(in srgb, var(--accent) 8%, transparent), 0 40px 120px -40px color-mix(in srgb, var(--accent) 55%, transparent);
+  animation: auth-rise .9s cubic-bezier(.16, 1, .3, 1) both; }
+/* A red hairline glowing along the top edge. */
+.auth-card::before { content: ""; position: absolute; inset: -1px -1px auto; height: 1px; border-radius: 24px 24px 0 0;
+  background: linear-gradient(90deg, transparent, var(--accent) 30%, #ff8a98 50%, var(--accent) 70%, transparent); opacity: .9; }
+.auth-card::after { content: ""; position: absolute; left: 15%; right: 15%; top: -1px; height: 40px; pointer-events: none;
+  background: radial-gradient(50% 100% at 50% 0%, color-mix(in srgb, var(--accent) 35%, transparent), transparent); filter: blur(6px); }
+.auth-mark { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 22px; border-radius: 16px; color: var(--fg);
+  background: radial-gradient(circle at 50% 120%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 70%), color-mix(in srgb, var(--fg) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent); box-shadow: 0 10px 30px -10px color-mix(in srgb, var(--accent) 70%, transparent); }
+.auth-mark svg { width: 28px; height: 28px; }
+.auth-card .eyebrow { display: flex; }
+.auth-card h1 { font-size: clamp(2.1rem, 4.4vw, 2.7rem); line-height: 1.02; letter-spacing: -0.02em; margin: 10px 0 0; }
+.auth-sub, .auth-card h1 + p { margin: 12px 0 0; font-size: 0.95rem; line-height: 1.55; }
+.auth-card form { margin-top: 24px; }
+.auth-card form > div:not(.row):not(.alert) { display: grid; gap: 16px; }
+.auth-card form .row { margin-top: 22px !important; }
+.auth-card form .btn.primary { width: 100%; height: 50px; font-size: 1rem; box-shadow: 0 14px 34px -14px var(--accent); }
+.auth-card .field input { height: 50px; border-radius: 14px; background: color-mix(in srgb, var(--fg) 4%, transparent); }
+.auth-foot { margin: 22px 0 0; padding-top: 20px; border-top: 1px solid color-mix(in srgb, var(--fg) 9%, transparent); text-align: center; }
+@keyframes auth-rise { from { opacity: 0; transform: translateY(28px) scale(.98); filter: blur(6px); } }
+@media (prefers-reduced-motion: reduce) { .auth-card { animation: none; } }
 .chip.solid { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 .alert.warn { border-left-color: #d98a00; }
 .filters .field { flex: 1 1 160px; }

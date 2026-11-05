@@ -1,6 +1,7 @@
 import { test, expect, api, emailFor, tokenFromEmail, PASSWORD, formReady } from "./fixtures";
 
 test("sign up, verify email, sign out, sign back in, reset the password", async ({ page, baseURL }) => {
+  test.setTimeout(90_000); // six auth pages in a row, each drawing the WebGL backdrop in software rendering
   const email = emailFor("Ui Signup");
 
   await page.goto("/register");
