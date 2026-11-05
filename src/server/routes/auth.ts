@@ -2,8 +2,9 @@ import { z } from "zod";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { db } from "@/lib/db";
 import { HttpError, SESSION_COOKIE, createSession, destroySession, grantRole, hashPassword, sessionCookieOptions, verifyPassword } from "@/lib/auth";
-import { appUrl, uniqueSlug } from "@/lib/utils";
-import { randomToken, sha256 } from "@/lib/crypto";
+import { appUrl, safePath, uniqueSlug } from "@/lib/utils";
+import { authUrl, fetchIdentity, isProvider, type Identity, type Provider } from "@/lib/oauth";
+import { randomToken, safeEqual, sha256 } from "@/lib/crypto";
 import { sendTemplate } from "@/lib/email";
 import { rateLimit } from "@/lib/rate-limit";
 import { audit } from "@/lib/audit";
@@ -123,11 +124,106 @@ auth.post("/reset-password", async (c) => {
 
 auth.post("/change-password", async (c) => {
   const v = needUser(c);
-  const d = await body(c, z.object({ current: z.string().min(1), next: password }));
+  const d = await body(c, z.object({ current: z.string().max(128).default(""), next: password }));
   const user = await db.user.findUniqueOrThrow({ where: { id: v.id } });
-  if (!(await verifyPassword(d.current, user.passwordHash))) throw new HttpError(422, "Your current password is incorrect.", { current: "Incorrect password." });
+  // Accounts created through Google/GitHub have no password yet; they set one here without a current password.
+  if (user.passwordHash && !(await verifyPassword(d.current, user.passwordHash))) throw new HttpError(422, "Your current password is incorrect.", { current: "Incorrect password." });
   const keep = getCookie(c, SESSION_COOKIE);
   await db.user.update({ where: { id: v.id }, data: { passwordHash: await hashPassword(d.next) } });
   await db.session.deleteMany({ where: { userId: v.id, ...(keep ? { NOT: { tokenHash: sha256(keep) } } : {}) } });
   return ok(c);
+});
+
+// ─── Google / GitHub sign-in ───
+// The state, PKCE verifier and return path ride in a short-lived httpOnly cookie scoped to these routes.
+// SameSite=Lax still sends it on the provider's top-level redirect back to the callback.
+const OAUTH_COOKIE = "cortex_oauth";
+const OAUTH_PATH = "/api/auth/oauth";
+type OAuthState = { p: Provider; s: string; v: string; n: string | null };
+
+auth.get("/oauth/:provider/start", async (c) => {
+  const p = c.req.param("provider");
+  if (!isProvider(p)) throw new HttpError(404, "Not found.");
+  await rateLimit(`oauth:${clientIp(c)}`, 30, 15 * 60_000, "Too many sign-in attempts. Try again in a few minutes.");
+  const st: OAuthState = { p, s: randomToken(), v: randomToken(48), n: safePath(c.req.query("next")) };
+  const url = authUrl(p, st.s, st.v);
+  setCookie(c, OAUTH_COOKIE, Buffer.from(JSON.stringify(st)).toString("base64url"), {
+    httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "Lax", path: OAUTH_PATH, maxAge: 600,
+  });
+  return c.redirect(url);
+});
+
+/** Finds or creates the user this provider identity belongs to, or returns an error code. */
+async function resolveUser(p: Provider, id: Identity): Promise<{ userId: string } | { error: string }> {
+  const linked = await db.oAuthAccount.findUnique({ where: { provider_providerAccountId: { provider: p, providerAccountId: id.id } } });
+  if (linked) return { userId: linked.userId };
+  // Only an address the provider has verified may claim or create an account.
+  if (!id.email || !id.emailVerified) return { error: "unverified" };
+
+  const existing = await db.user.findUnique({ where: { email: id.email } });
+  if (existing) {
+    if (await db.oAuthAccount.findUnique({ where: { userId_provider: { userId: existing.id, provider: p } } })) return { error: "taken" };
+    await db.$transaction([
+      db.oAuthAccount.create({ data: { userId: existing.id, provider: p, providerAccountId: id.id, email: id.email } }),
+      // Nobody ever proved they own this email, so whoever registered it may not be the owner: drop their
+      // password and sessions so a squatted account cannot keep access once the real owner signs in.
+      ...(existing.emailVerifiedAt ? [] : [
+        db.user.update({ where: { id: existing.id }, data: { emailVerifiedAt: new Date(), passwordHash: null } }),
+        db.session.deleteMany({ where: { userId: existing.id } }),
+      ]),
+    ]);
+    await audit(existing.id, "auth.oauth_link", { type: "user", id: existing.id }, { provider: p, auto: true });
+    return { userId: existing.id };
+  }
+
+  const name = (id.name?.trim() || id.email.split("@")[0]!).slice(0, 80);
+  const slug = await uniqueSlug(name, async (s) => !!(await db.profile.findUnique({ where: { slug: s } })));
+  const user = await db.user.create({
+    data: {
+      email: id.email, passwordHash: null, emailVerifiedAt: new Date(),
+      profile: { create: { slug, displayName: name } },
+      oauthAccounts: { create: { provider: p, providerAccountId: id.id, email: id.email } },
+    },
+  });
+  await grantRole(user.id, "user");
+  await audit(user.id, "auth.register", { type: "user", id: user.id }, { provider: p });
+  return { userId: user.id };
+}
+
+auth.get("/oauth/:provider/callback", async (c) => {
+  const v = viewerOf(c);
+  const back = (code: string) => c.redirect(`${v ? "/dashboard/settings" : "/login"}?oauth_error=${code}`);
+  const raw = getCookie(c, OAUTH_COOKIE);
+  deleteCookie(c, OAUTH_COOKIE, { path: OAUTH_PATH });
+  let st: OAuthState | null = null;
+  try { st = JSON.parse(Buffer.from(raw ?? "", "base64url").toString("utf8")) as OAuthState; } catch { /* missing or mangled */ }
+
+  const p = c.req.param("provider");
+  if (c.req.query("error")) return back("denied");
+  const code = c.req.query("code");
+  const state = c.req.query("state");
+  if (!st || !isProvider(p) || st.p !== p || !code || !state || !safeEqual(state, st.s)) return back("state");
+
+  let id: Identity;
+  try { id = await fetchIdentity(p, code, st.v); } catch { return back("failed"); }
+
+  if (v) {
+    // Already signed in: this is "Connect" from Settings.
+    const linked = await db.oAuthAccount.findUnique({ where: { provider_providerAccountId: { provider: p, providerAccountId: id.id } } });
+    if (linked && linked.userId !== v.id) return back("taken");
+    if (!linked) {
+      if (await db.oAuthAccount.findUnique({ where: { userId_provider: { userId: v.id, provider: p } } })) return back("taken");
+      await db.oAuthAccount.create({ data: { userId: v.id, provider: p, providerAccountId: id.id, email: id.email } });
+      await audit(v.id, "auth.oauth_link", { type: "user", id: v.id }, { provider: p });
+    }
+    return c.redirect(`/dashboard/settings?oauth_linked=${p}`);
+  }
+
+  const r = await resolveUser(p, id);
+  if ("error" in r) return back(r.error);
+  const user = await db.user.findUniqueOrThrow({ where: { id: r.userId } });
+  if (user.accountStatus !== "active") return back("suspended");
+  await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+  await startSession(c, user.id);
+  return c.redirect(st.n ?? "/dashboard");
 });

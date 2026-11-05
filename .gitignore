@@ -12,3 +12,7 @@ storage/uploads/*
 .next-codex-check/
 .vercel
 src/generated/
+
+# Local browser-automation output
+.playwright-cli/
+.playwright-mcp/

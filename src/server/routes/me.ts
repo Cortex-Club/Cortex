@@ -128,3 +128,18 @@ me.post("/upload", async (c) => {
   return c.json({ ok: true, url: `/media/${name}` });
 });
 
+
+// Disconnect Google/GitHub. Refused when it is the account's last way to sign in.
+me.delete("/oauth/:provider", async (c) => {
+  const v = needUser(c);
+  const provider = c.req.param("provider");
+  const [user, accounts] = await Promise.all([
+    db.user.findUniqueOrThrow({ where: { id: v.id }, select: { passwordHash: true } }),
+    db.oAuthAccount.findMany({ where: { userId: v.id }, select: { provider: true } }),
+  ]);
+  if (!accounts.some((a) => a.provider === provider)) throw new HttpError(404, "That account is not connected.");
+  if (!user.passwordHash && accounts.length === 1) throw new HttpError(409, "Set a password first, or this account would have no way to sign in.");
+  await db.oAuthAccount.delete({ where: { userId_provider: { userId: v.id, provider } } });
+  await audit(v.id, "auth.oauth_unlink", { type: "user", id: v.id }, { provider });
+  return ok(c);
+});

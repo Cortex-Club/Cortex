@@ -16,7 +16,7 @@ datasource db {
 model User {
   id               String    @id @default(cuid())
   email            String    @unique
-  passwordHash     String
+  passwordHash     String? // null for accounts that only sign in with Google/GitHub
   emailVerifiedAt  DateTime?
   accountStatus    String    @default("active") // active | suspended
   membershipStatus String    @default("none") // none | pending | approved | rejected  (separate from roles)
@@ -26,6 +26,7 @@ model User {
 
   profile            Profile?
   sessions           Session[]
+  oauthAccounts      OAuthAccount[]
   tokens             EmailToken[]
   roles              UserRole[]
   applications       MembershipApplication[]
@@ -73,6 +74,20 @@ model Profile {
   updatedAt    DateTime  @updatedAt
 
   @@index([divisionId])
+}
+
+/// A Google or GitHub login attached to a user. One provider account maps to exactly one user.
+model OAuthAccount {
+  id                String   @id @default(cuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider          String // google | github
+  providerAccountId String
+  email             String?
+  createdAt         DateTime @default(now())
+
+  @@unique([provider, providerAccountId])
+  @@unique([userId, provider])
 }
 
 model Session {

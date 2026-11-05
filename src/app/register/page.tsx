@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import { AutoForm } from "@/components/ui/auto-form";
+import { OAuthButtons } from "@/components/auth/oauth-buttons";
 
 export const metadata: Metadata = { title: "Create account", description: "Create a CORTEX learner account to read, discuss and follow learning roadmaps.", robots: { index: false, follow: false } };
 
@@ -14,6 +15,7 @@ export default async function RegisterPage() {
         <span className="eyebrow">Join the community</span>
         <h1 style={{ fontSize: "1.6rem" }}>Create account</h1>
         <p className="muted small">Create a Learner account with any email address — a college address is not required. Verify your email first, then apply to become a CORTEX Community member whenever you like.</p>
+        <OAuthButtons verb="Sign up" />
         <AutoForm
           url="/api/auth/register"
           submitLabel="Create account"

@@ -57,7 +57,7 @@ async function main() {
     });
   }
 
-  const currentPasswordMatches = user ? await bcrypt.compare(password, user.passwordHash) : false;
+  const currentPasswordMatches = user?.passwordHash ? await bcrypt.compare(password, user.passwordHash) : false;
   if (!user || !currentPasswordMatches) {
     const passwordHash = await bcrypt.hash(password, 12);
     if (user) {

@@ -2,6 +2,8 @@ import { db } from "./db";
 
 export type AuditAction =
   | "auth.register"
+  | "auth.oauth_link"
+  | "auth.oauth_unlink"
   | "user.suspend"
   | "user.restore"
   | "role.grant"

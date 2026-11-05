@@ -75,3 +75,15 @@ details.panel > .inner { padding: 16px 18px 18px; border-top: 1px solid var(--li
   .admin-nav .grp { display: none; }
   .admin-nav a { white-space: nowrap; }
 }
+
+/* Google / GitHub sign-in */
+.oauth { margin: 22px 0 6px; }
+.oauth-buttons { display: grid; gap: 10px; }
+.oauth-btn { width: 100%; height: 48px; }
+.oauth-or { display: flex; align-items: center; gap: 14px; margin: 22px 0 4px; font: 500 0.7rem/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.oauth-or::before, .oauth-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.auth-card .alert { margin: 18px 0 0; }
+.connected { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.connected li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.connected li:last-child { border-bottom: 0; }
+.connected-name { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; font-weight: 600; }
