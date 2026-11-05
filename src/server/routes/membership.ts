@@ -38,7 +38,8 @@ const applicationSchema = z.object({
   xUrl: url(["x.com", "twitter.com"]),
   experience: z.string().trim().max(2000).optional(),
   motivation: z.string().trim().min(30, "Tell us a little more (at least 30 characters).").max(2000),
-  answers: z.record(z.string(), z.string().max(2000)).default({}),
+  // An unanswered optional select arrives as null.
+  answers: z.record(z.string(), z.string().max(2000).nullable()).default({}),
 });
 
 membership.get("/", async (c) => {

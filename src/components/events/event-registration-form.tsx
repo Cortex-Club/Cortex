@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { api, ApiError } from "@/lib/api-client";
+import { useHydrated } from "@/components/ui/auto-form";
 
 type Question = { key: string; label: string; required: boolean };
 
@@ -11,6 +12,7 @@ export function EventRegistrationForm({ slug, questions, buttonLabel = "Complete
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const hydrated = useHydrated();
   const [error, setError] = useState("");
   const [result, setResult] = useState<{ code: string; status: string; emailDeliveryConfigured: boolean } | null>(null);
 
@@ -40,14 +42,14 @@ export function EventRegistrationForm({ slug, questions, buttonLabel = "Complete
   );
 
   return (
-    <form className="event-form stack" onSubmit={submit}>
+    <form method="post" className="event-form stack" onSubmit={submit}>
       <input type="text" name="_cortex_hp" className="honeypot" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       {error && <p className="alert" role="alert">{error}</p>}
       <div className="field"><label htmlFor="event-name">Full name</label><input id="event-name" className="input" autoComplete="name" required minLength={2} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} /></div>
       <div className="field"><label htmlFor="event-email">Email address</label><input id="event-email" className="input" type="email" autoComplete="email" required maxLength={200} readOnly={verifiedAccount} value={email} onChange={(e) => setEmail(e.target.value)} />{verifiedAccount && <span className="help">Uses your verified CORTEX email address.</span>}</div>
       {questions.map((q) => <div className="field" key={q.key}><label htmlFor={`event-${q.key}`}>{q.label}{q.required && <span aria-hidden="true" style={{ color: "var(--accent)" }}> *</span>}</label><textarea id={`event-${q.key}`} className="input" rows={3} required={q.required} maxLength={1200} value={answers[q.key] ?? ""} onChange={(e) => setAnswers((v) => ({ ...v, [q.key]: e.target.value }))} /></div>)}
       <label className="check"><input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} /><span>I agree that CORTEX may use these details to manage this event registration.</span></label>
-      <button className="btn primary" type="submit" disabled={busy}>{busy ? "Submitting…" : buttonLabel}</button>
+      <button className="btn primary" type="submit" disabled={busy || !hydrated}>{busy ? "Submitting…" : buttonLabel}</button>
     </form>
   );
 }

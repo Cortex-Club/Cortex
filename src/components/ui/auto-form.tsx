@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useSyncExternalStore, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api-client";
 import { FilePicker } from "@/components/ui/file-picker";
@@ -103,12 +103,18 @@ type Props = {
   secondary?: ReactNode;
 };
 
+const noop = () => () => {};
+/** False in the server HTML, true once React runs. Until then the form must not submit natively: a native GET
+ * would put every field (passwords included) in the URL, history and server logs. */
+export const useHydrated = () => useSyncExternalStore(noop, () => true, () => false);
+
 export function AutoForm({ fields, url, method = "POST", initial, extra, submitLabel = "Save", successMessage = "Saved.", redirect, refresh, reset, hard, columns, footer, secondary }: Props) {
   const router = useRouter();
   const [values, setValues] = useState<Values>(() => initialValues(fields, initial));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const hydrated = useHydrated();
 
   const set = (name: string, v: unknown) => setValues((cur) => { const n = structuredClone(cur); setDeep(n, name, v); return n; });
 
@@ -153,7 +159,7 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
   }
 
   return (
-    <form onSubmit={onSubmit}>
+    <form method="post" onSubmit={onSubmit}>
       <input type="text" name="_cortex_hp" className="honeypot" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       {message && (
         <div className={`alert ${message.kind === "ok" ? "ok" : ""}`} role={message.kind === "err" ? "alert" : "status"}>
@@ -220,7 +226,7 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
         })}
       </div>
       <div className="row" style={{ marginTop: 8 }}>
-        <button className="btn primary" type="submit" disabled={busy}>{busy ? "Working…" : submitLabel}</button>
+        <button className="btn primary" type="submit" disabled={busy || !hydrated}>{busy ? "Working…" : submitLabel}</button>
         {secondary}
       </div>
       {footer}
