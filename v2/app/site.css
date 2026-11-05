@@ -14,24 +14,30 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-event
 /* ── Opening sequence ── */
 .loader { display: none; }
 html[data-loader="1"] { overflow: hidden; }
-html[data-loader="1"] .loader { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; color: #ecebe7; cursor: pointer; }
-.ld-top, .ld-bottom { position: absolute; left: 0; right: 0; height: 50.5%; background: #09090a; }
+html[data-loader="1"] .loader { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; color: var(--ld-ink); cursor: pointer;
+  --ld-bg: #09090a; --ld-ink: #ecebe7; --ld-muted: #8f8e89; --ld-accent: #ef2b47; --ld-track: rgb(255 255 255 / 0.08); }
+:root[data-theme="light"] .loader { --ld-bg: #eeede9; --ld-ink: #111113; --ld-muted: #6b6a66; --ld-accent: #c8102e; --ld-track: rgb(0 0 0 / 0.08); }
+.ld-top, .ld-bottom { position: absolute; left: 0; right: 0; height: 50.5%; background: var(--ld-bg); }
 .ld-top { top: 0; }
 .ld-bottom { bottom: 0; }
 .ld-inner { position: relative; display: flex; flex-direction: column; align-items: center; gap: 22px; }
 .ld-mark { display: flex; align-items: center; gap: 0.04em; font: 800 clamp(3rem, 11vw, 9rem)/1 var(--font-mark); letter-spacing: 0.06em; }
-.ld-c { width: 0.92em; height: 0.92em; color: #ecebe7; }
+.ld-c { width: 0.92em; height: 0.92em; color: var(--ld-ink); }
 .ld-rest { display: inline-flex; overflow: hidden; padding-bottom: 0.04em; }
 .ld-rest span { display: inline-block; }
-.ld-rest .accent, .ld-tag .accent { color: #ef2b47; }
+.ld-rest .accent, .ld-tag .accent { color: var(--ld-accent); }
 .ld-tag { display: flex; gap: 0.35em; overflow: hidden; margin: 0; font: 500 clamp(1rem, 2vw, 1.5rem)/1.2 var(--font-display); letter-spacing: -0.02em; }
 .ld-tag span { display: inline-block; }
-.ld-meta { position: absolute; bottom: 36px; font: 400 0.72rem/1.5 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: #8f8e89; }
+.ld-meta { position: absolute; bottom: 36px; font: 400 0.72rem/1.5 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ld-muted); }
 .ld-meta-l { left: clamp(16px, 4vw, 40px); }
 .ld-meta-r { right: clamp(16px, 4vw, 40px); }
-.ld-count { font: 500 clamp(2rem, 5vw, 3.6rem)/1 var(--font-mono); color: #ecebe7; letter-spacing: -0.04em; }
-.ld-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgb(255 255 255 / 0.08); }
-.ld-bar i { display: block; height: 100%; background: #ef2b47; transform: scaleX(0); transform-origin: left; }
+.ld-count { font: 500 clamp(2rem, 5vw, 3.6rem)/1 var(--font-mono); color: var(--ld-ink); letter-spacing: -0.04em; }
+.ld-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--ld-track); }
+.ld-bar i { display: block; height: 100%; background: var(--ld-accent); transform: scaleX(0); transform-origin: left; }
+/* Starting frame of the sequence, painted before any JS runs, so the wordmark never flashes in fully formed first. */
+.ld-c { clip-path: circle(0% at 50% 50%); transform: rotate(-40deg); }
+.ld-rest span, .ld-tag span { transform: translateY(110%); }
+.ld-tag span, .ld-meta { opacity: 0; }
 
 /* ── Announcement ── */
 .announce { position: relative; z-index: 41; display: flex; justify-content: center; gap: 12px; padding: 9px 16px; font-size: 0.82rem; background: var(--accent); color: var(--accent-fg); }

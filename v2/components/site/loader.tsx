@@ -31,9 +31,9 @@ export function Loader() {
     tl.to(count, { v: 100, duration: 2.1, ease: "power2.inOut", onUpdate: () => { out.textContent = String(Math.round(count.v)).padStart(3, "0"); } }, 0)
       .to(q(".ld-bar i"), { scaleX: 1, duration: 2.1, ease: "power2.inOut" }, 0)
       .fromTo(q(".ld-c"), { clipPath: "circle(0% at 50% 50%)", rotate: -40 }, { clipPath: "circle(75% at 50% 50%)", rotate: 0, duration: 1.3 }, 0.15)
-      .from(q(".ld-rest span"), { yPercent: 110, duration: 1, stagger: 0.06 }, 0.55)
-      .from(q(".ld-tag span"), { yPercent: 110, opacity: 0, duration: 0.9, stagger: 0.08 }, 1.15)
-      .from(q(".ld-meta"), { opacity: 0, duration: 0.6 }, 0.2)
+      .fromTo(q(".ld-rest span"), { y: 0, yPercent: 110 }, { y: 0, yPercent: 0, duration: 1, stagger: 0.06 }, 0.55)
+      .fromTo(q(".ld-tag span"), { y: 0, yPercent: 110, opacity: 0 }, { y: 0, yPercent: 0, opacity: 1, duration: 0.9, stagger: 0.08 }, 1.15)
+      .to(q(".ld-meta"), { opacity: 1, duration: 0.6 }, 0.2)
       .to(q(".ld-inner"), { yPercent: -18, opacity: 0, duration: 0.7, ease: "power3.in" }, 2.25)
       .to(q(".ld-top"), { yPercent: -100, duration: 0.95, ease: "expo.inOut" }, 2.45)
       .to(q(".ld-bottom"), { yPercent: 100, duration: 0.95, ease: "expo.inOut" }, 2.45);
