@@ -335,7 +335,8 @@ export function CoverflowCarousel({
           className="cursor-grab [overflow-x:clip] [overflow-y:visible] rounded-[10px] py-10 outline-none ring-accent focus-visible:ring-2 active:cursor-grabbing"
           style={{ perspective: `calc(var(--cf-card) * ${perspective})`, touchAction: "pan-y" }}
         >
-          <div className="relative select-none" style={{ height: `calc(var(--cf-card) * ${cardAspect})`, transformStyle: "preserve-3d" }}>
+          {/* Click-through: side cards sit behind this flat layer in 3D, so it must not swallow their clicks. */}
+          <div className="pointer-events-none relative select-none" style={{ height: `calc(var(--cf-card) * ${cardAspect})`, transformStyle: "preserve-3d" }}>
             {slides.map((slide, index) => (
               <div
                 key={index}
@@ -343,7 +344,7 @@ export function CoverflowCarousel({
                 role="group"
                 aria-roledescription="slide"
                 aria-label={`${index + 1} of ${count}`}
-                className={cn("absolute left-1/2 top-0 rounded-[10px] will-change-transform", !renderSlide && "overflow-hidden bg-bg-2 shadow-xl", cardClassName)}
+                className={cn("pointer-events-auto absolute left-1/2 top-0 rounded-[10px] will-change-transform", !renderSlide && "overflow-hidden bg-bg-2 shadow-xl", cardClassName)}
                 style={{ width: "var(--cf-card)", aspectRatio: `1 / ${cardAspect}` }}
                 // A click on a side card brings it to the front instead of acting on its content.
                 onClickCapture={(event) => {
