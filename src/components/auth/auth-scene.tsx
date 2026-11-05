@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import GradientASCII from "../ui/gradient-ascii";
-import { MazeC } from "../brand/logo";
 import { DARK, LIGHT, useCanvasTheme } from "../home/hero";
 
 /** Sign-in, sign-up and recovery pages: the hero's red ASCII light rising behind a glass card. */
@@ -29,7 +28,6 @@ export function AuthScene({ children }: { children: ReactNode }) {
       </div>
       <div className="auth-wrap">
         <div className="card auth-card">
-          <span className="auth-mark" aria-hidden="true"><MazeC /></span>
           {children}
         </div>
       </div>
