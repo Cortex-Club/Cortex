@@ -159,6 +159,31 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <TwoFactor enabled={!!user.totpEnabledAt} hasPassword={hasPassword} codesLeft={parseList(user.recoveryCodes).length} />
           </section>
 
+          <section className="card" aria-labelledby="s-data">
+            <h2 id="s-data" style={{ fontSize: "1rem" }}>Your data</h2>
+            <p className="muted small">Download a copy of everything CORTEX holds about you: profile, applications, registrations, writing, saves and progress.</p>
+            <p><a className="btn sm" href="/api/me/export" download>Download my data (JSON)</a></p>
+            <details>
+              <summary className="small">Delete my account</summary>
+              <div className="stack" style={{ marginTop: 12 }}>
+                <p className="small">This signs you out everywhere and erases your profile, contact details, applications, event registrations, saves, progress and team memberships. It cannot be undone. Articles, comments and challenges you published stay up, credited to &ldquo;Deleted member&rdquo;, so other people&apos;s replies keep their context.</p>
+                <AutoForm
+                  url="/api/me/delete"
+                  submitLabel="Delete my account forever"
+                  successMessage="Your account has been deleted."
+                  redirect="/"
+                  hard
+                  fields={[
+                    { name: "confirm", label: 'Type "delete my account"', type: "text", required: true, autoComplete: "off" },
+                    ...(hasPassword ? [{ name: "password", label: "Password", type: "password" as const, autoComplete: "current-password", required: true }] : []),
+                    ...(user.totpEnabledAt ? [{ name: "code", label: "Code from your authenticator app", type: "text" as const, autoComplete: "one-time-code", required: true }] : []),
+                  ]}
+                />
+                {!hasPassword && <p className="muted small">You sign in with Google or GitHub: sign in again just before deleting.</p>}
+              </div>
+            </details>
+          </section>
+
           <section className="card" aria-labelledby="s-sessions">
             <h2 id="s-sessions" style={{ fontSize: "1rem" }}>Signed-in devices</h2>
             <p className="muted small">You are signed in on {sessions} {sessions === 1 ? "device" : "devices"}, including this one.</p>

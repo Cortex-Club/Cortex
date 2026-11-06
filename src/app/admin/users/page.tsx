@@ -44,14 +44,14 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           <summary>
             <span>
               <b>{u.profile?.displayName}</b> <span className="muted small">{u.email}</span>{" "}
-              {!u.emailVerifiedAt && <span className="chip">unverified</span>} {u.accountStatus === "suspended" && <span className="chip solid">suspended</span>} {u.totpEnabledAt && <span className="chip">2FA</span>}{" "}
+              {!u.emailVerifiedAt && <span className="chip">unverified</span>} {u.accountStatus === "suspended" && <span className="chip solid">suspended</span>} {u.accountStatus === "deleted" && <span className="chip">deleted</span>} {u.totpEnabledAt && <span className="chip">2FA</span>}{" "}
               {u.roles.filter((r) => r.role.key !== "user").map((r) => <span key={r.id} className="chip on">{["division_lead", "cortex_team_lead"].includes(r.role.key) ? `lead · ${r.division?.name}` : r.role.name}</span>)}
             </span>
           </summary>
           <div className="inner stack">
             <div className="small muted">Joined {fmtDate(u.createdAt)} · membership: {u.membershipStatus}{u.lastLoginAt ? ` · last login ${fmtDate(u.lastLoginAt)}` : ""} · <Link href={`/members/${u.profile?.slug}`} className="link">public profile</Link></div>
             <div className="row">
-              {u.id !== v.id && (u.accountStatus === "active"
+              {u.id !== v.id && u.accountStatus !== "deleted" && (u.accountStatus === "active"
                 ? <Act url={`/api/admin/users/${u.id}/status`} body={{ action: "suspend" }} promptReason="Reason (emailed to the user):" className="btn sm danger">Suspend account</Act>
                 : <Act url={`/api/admin/users/${u.id}/status`} body={{ action: "restore" }} className="btn sm">Restore account</Act>)}
               {u.totpEnabledAt && u.id !== v.id && v.perms.has("role.assign") && <Act url={`/api/admin/users/${u.id}/2fa/reset`} className="btn sm" confirm={`Turn off two-factor login for ${u.profile?.displayName ?? u.email}? Only do this after confirming who is asking. They will be signed out everywhere.`}>Reset two-factor login</Act>}

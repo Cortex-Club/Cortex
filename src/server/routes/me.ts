@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { getCookie } from "hono/cookie";
+import { deleteCookie, getCookie } from "hono/cookie";
 import { HttpError, SESSION_COOKIE, sessionIsFresh, verifyPassword } from "@/lib/auth";
 import { generateSecret, verifyTotp } from "@/lib/totp";
 import { DEFAULT_EMAIL_PREFS, PROFILE_INTERESTS } from "@/lib/constants";
@@ -14,6 +14,7 @@ import { body, need, needUser, ok, router } from "../core";
 import { serializeProfile, profileInclude } from "../profiles";
 import { UPLOAD_DIR, sniffImage } from "../media";
 import { consumeSecondFactor, newRecoveryCodes, setupQr, twoFactorOff } from "../two-factor";
+import { deleteAccount, exportAccount } from "../account";
 
 export const me = router();
 
@@ -147,6 +148,43 @@ me.delete("/oauth/:provider", async (c) => {
   return ok(c);
 });
 
+/**
+ * Proof beyond the session cookie before a drastic change: the password, or, for Google/GitHub-only accounts that
+ * have none, a sign-in from the last 10 minutes (signing in again is the re-check). Otherwise a stolen session
+ * alone could lock the owner out or erase their account.
+ */
+async function reconfirm(c: Parameters<typeof getCookie>[0], passwordHash: string | null, password: string, action: string) {
+  if (passwordHash) {
+    if (!(await verifyPassword(password, passwordHash))) throw new HttpError(422, "Your password is incorrect.", { password: "Incorrect password." });
+    return;
+  }
+  if (!(await sessionIsFresh(getCookie(c, SESSION_COOKIE)))) throw new HttpError(403, `For your security, sign out and sign in again with Google or GitHub, then ${action} within 10 minutes.`);
+}
+
+// ─── Your data ───
+me.get("/export", async (c) => {
+  const v = needUser(c);
+  await rateLimit(`export:${v.id}`, 5, 3600_000, "You downloaded your data a few times already. Try again in an hour.");
+  const data = await exportAccount(v.id);
+  await audit(v.id, "account.export", { type: "user", id: v.id });
+  c.header("Content-Disposition", `attachment; filename="cortex-data-${new Date().toISOString().slice(0, 10)}.json"`);
+  c.header("Cache-Control", "no-store");
+  return c.json(data);
+});
+
+me.post("/delete", async (c) => {
+  const v = needUser(c);
+  await rateLimit(`delete:${v.id}`, 10, 3600_000);
+  const d = await body(c, z.object({ confirm: z.literal("delete my account", { error: 'Type "delete my account" to confirm.' }), password: z.string().max(128).default(""), code: z.string().trim().max(20).default("") }));
+  const user = await db.user.findUniqueOrThrow({ where: { id: v.id }, select: { passwordHash: true, totpEnabledAt: true } });
+  await reconfirm(c, user.passwordHash, d.password, "delete your account");
+  if (user.totpEnabledAt && !(await consumeSecondFactor(v.id, d.code))) throw new HttpError(422, "Enter a current code from your authenticator app.", { code: "Incorrect code." });
+  await deleteAccount(v.id);
+  await audit(v.id, "account.delete", { type: "user", id: v.id });
+  deleteCookie(c, SESSION_COOKIE, { path: "/" });
+  return ok(c);
+});
+
 // ─── Two-factor login ───
 // Turning 2FA on or off needs proof beyond the session cookie: the password to start, a live code to finish or stop.
 const code = z.object({ code: z.string().trim().min(6).max(20) });
@@ -159,13 +197,7 @@ me.post("/2fa/setup", async (c) => {
   if (user.totpEnabledAt) throw new HttpError(409, "Two-factor login is already on.");
   // An unverified account may be a squatter on someone else's address: it must never be able to lock the owner out.
   if (!v.emailVerified) throw new HttpError(403, "Please verify your email address first.");
-  if (user.passwordHash) {
-    if (!(await verifyPassword(d.password, user.passwordHash))) throw new HttpError(422, "Your password is incorrect.", { password: "Incorrect password." });
-  } else {
-    // Google/GitHub-only accounts have no password to re-check, so a stolen session cookie alone could otherwise
-    // turn 2FA on and lock the owner out. Require a sign-in from the last 10 minutes: signing in again is the re-check.
-    if (!(await sessionIsFresh(getCookie(c, SESSION_COOKIE)))) throw new HttpError(403, "For your security, sign out and sign in again with Google or GitHub, then set up two-factor login within 10 minutes.");
-  }
+  await reconfirm(c, user.passwordHash, d.password, "set up two-factor login");
   const secret = generateSecret();
   await db.user.update({ where: { id: v.id }, data: { totpSecret: secret, totpLastStep: null } });
   return ok(c, { secret, qr: await setupQr(user.email, secret) });
