@@ -743,6 +743,19 @@ d("CORTEX API", () => {
       expect((await new Client().get("/api/me/export")).status).toBe(401);
     });
 
+    it("never hands an unverified account the guest registrations made under its email", async () => {
+      const startsAt = new Date(Date.now() + 7 * 86400_000).toISOString();
+      const ev = await admin.post("/api/admin/events", { title: `Guest meetup ${uniq()}`, summary: "A meetup with a guest registration.", description: "Guests register without an account.", startsAt, published: true });
+      const email = `guest-${uniq()}@test.cortex`;
+      expect((await new Client().post(`/api/events/${ev.data.slug}/register`, { name: "Real Guest", email, consent: true, answers: {} })).status).toBe(201);
+      // Someone else signs up with that address but never verifies it.
+      const squatter = new Client();
+      expect((await squatter.post("/api/auth/register", { name: "Squatter", email, password: PASSWORD })).status).toBe(200);
+      expect((await squatter.get("/api/me/export")).data.eventRegistrations).toEqual([]);
+      expect((await squatter.post("/api/me/delete", { confirm: "delete my account", password: PASSWORD })).status).toBe(200);
+      expect(await db.eventRegistration.count({ where: { eventId: ev.data.id, email } })).toBe(1); // the guest's seat survives
+    });
+
     it("deletes an account: login gone, profile gone, the email free again", async () => {
       const u = await registerVerified("Leaving Soon");
       expect((await u.c.post("/api/me/delete", { confirm: "yes", password: PASSWORD })).status).toBe(422);

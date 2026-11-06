@@ -33,7 +33,9 @@ export async function exportAccount(userId: string) {
     },
   });
   const registrations = await db.eventRegistration.findMany({
-    where: { OR: [{ userId }, { email: u.email }] },
+    // Guest registrations made under this address count as theirs only once they proved they own it: an unverified
+    // account may be squatting someone else's email.
+    where: u.emailVerifiedAt ? { OR: [{ userId }, { email: u.email }] } : { userId },
     select: { event: { select: { title: true, startsAt: true } }, name: true, email: true, answers: true, status: true, code: true, createdAt: true },
   });
   const { profile, applications, emailPrefs, ...account } = u;
@@ -52,7 +54,9 @@ export async function exportAccount(userId: string) {
  * The User row stays only as that anonymous author.
  */
 export async function deleteAccount(userId: string) {
-  const u = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true, roles: { select: { role: { select: { key: true } } } } } });
+  const u = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true, emailVerifiedAt: true, roles: { select: { role: { select: { key: true } } } } } });
+  // Email-matched rows (guest registrations, queued mail) are theirs only if they verified the address.
+  const byEmail = !!u.emailVerifiedAt;
   if (u.roles.some((r) => (ADMIN_ROLE_KEYS as readonly string[]).includes(r.role.key))) {
     const others = await db.userRole.count({ where: { userId: { not: userId }, role: { key: { in: [...ADMIN_ROLE_KEYS] } }, user: { accountStatus: "active", emailVerifiedAt: { not: null } } } });
     if (others === 0) throw new HttpError(409, "You are the last administrative officer. Assign the role to someone else before deleting your account.");
@@ -67,7 +71,7 @@ export async function deleteAccount(userId: string) {
     db.emailToken.deleteMany({ where: { userId } }),
     db.userRole.deleteMany({ where: { userId } }),
     db.membershipApplication.deleteMany({ where: { userId } }),
-    db.eventRegistration.deleteMany({ where: { OR: [{ userId }, { email: u.email }] } }),
+    db.eventRegistration.deleteMany({ where: byEmail ? { OR: [{ userId }, { email: u.email }] } : { userId } }),
     db.commentVote.deleteMany({ where: { userId } }),
     db.resourceBookmark.deleteMany({ where: { userId } }),
     db.roadmapSave.deleteMany({ where: { userId } }),
@@ -77,7 +81,7 @@ export async function deleteAccount(userId: string) {
     db.teamMember.deleteMany({ where: { userId } }),
     db.teamRequest.deleteMany({ where: { userId } }),
     db.chapterMember.deleteMany({ where: { userId } }),
-    db.emailOutbox.deleteMany({ where: { toEmail: u.email } }),
+    ...(byEmail ? [db.emailOutbox.deleteMany({ where: { toEmail: u.email } })] : []),
     db.profile.update({
       where: { userId },
       data: { slug: gone, displayName: "Deleted member", avatarUrl: null, branch: null, academicYear: null, bio: null, skills: "[]", interests: "[]", githubUrl: null, xUrl: null, contactEmail: null, contactPhone: null, showEmail: false, showPhone: false, isPublic: false, divisionId: null },
