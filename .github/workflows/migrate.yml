@@ -1,14 +1,15 @@
 name: Migrate production database
 
-# Applies committed Prisma migrations to the production database. Runs after a merge to main that changes
-# prisma/migrations (or by hand from the Actions tab), and waits for a reviewer to approve the "production"
-# environment before it touches anything. Setup: README → "Automatic production migrations".
+# Applies committed Prisma migrations to the production database. Manual only: Actions → this workflow →
+# Run workflow, from main, typing the confirmation phrase. Clicking it IS the approval, so nothing runs on its own.
+# Setup: README → "Production migrations workflow".
 
 on:
-  push:
-    branches: [main]
-    paths: ["prisma/migrations/**"]
   workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "migrate production" to apply pending migrations to the live database'
+        required: true
 
 # Never run two migrations at once, and never cancel one halfway through.
 concurrency:
@@ -20,8 +21,9 @@ permissions:
 
 jobs:
   migrate:
+    # Only the reviewed code on main may migrate production, and only with the phrase typed exactly.
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'migrate production'
     runs-on: ubuntu-latest
-    environment: production
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
