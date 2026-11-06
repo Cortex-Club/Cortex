@@ -134,6 +134,16 @@ Before production migration:
 3. If Prisma reports the existing initial schema migration as pending even though the tables already exist, stop and baseline migration history with the database owner; do not run `migrate deploy` blindly.
 4. When migration history is correctly baselined, apply the additive migration with `npm run db:migrate:deploy`, then verify the new columns/table and test profile image reads/uploads and API rate limiting.
 
+### Automatic production migrations
+
+`.github/workflows/migrate.yml` runs `prisma migrate deploy` against production after a merge to `main` that changes `prisma/migrations/` (or by hand: Actions → Migrate production database → Run workflow). It never runs without approval. One-time setup in GitHub → Settings → Environments:
+
+1. Create an environment named `production` and add yourself (or the database owners) under **Required reviewers**.
+2. Add the environment secret `PRODUCTION_DATABASE_URL`: the Supabase **direct or session-pooler** URL (port `5432`), not the `6543` transaction pooler the app uses.
+3. Leave the Supabase GitHub integration's "Deploy to production" off; it reads `supabase/migrations`, which this project does not use.
+
+The workflow stops before changing anything if the secret is missing, points at port `6543`, cannot connect, or the first migration is not recorded as applied (an un-baselined database, step 3 above). Take a backup before approving a run.
+
 Do not run destructive resets against Supabase. The old `storage/uploads` folder is not durable on Vercel; files that existed only in an old function's local filesystem cannot be recovered by this code. Re-upload an image if the old URL no longer works.
 
 ## Deployment

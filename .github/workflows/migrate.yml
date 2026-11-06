@@ -1,0 +1,65 @@
+name: Migrate production database
+
+# Applies committed Prisma migrations to the production database. Runs after a merge to main that changes
+# prisma/migrations (or by hand from the Actions tab), and waits for a reviewer to approve the "production"
+# environment before it touches anything. Setup: README → "Automatic production migrations".
+
+on:
+  push:
+    branches: [main]
+    paths: ["prisma/migrations/**"]
+  workflow_dispatch:
+
+# Never run two migrations at once, and never cancel one halfway through.
+concurrency:
+  group: migrate-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      # The database secret is deliberately NOT available here: package install scripts never see it.
+      - run: npm ci
+
+      - name: Check the connection string
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::PRODUCTION_DATABASE_URL is not set on the production environment."; exit 1
+          fi
+          case "$DATABASE_URL" in
+            *:6543/*|*:6543\?*) echo "::error::Use the direct or session-pooler URL (port 5432). Migrations do not work through the 6543 transaction pooler."; exit 1 ;;
+          esac
+
+      - name: Show migration status
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+        run: |
+          # `migrate status` exits non-zero whenever something is pending, so judge its output instead.
+          npx prisma migrate status 2>&1 | tee status.txt || true
+          if grep -qiE "can't reach|P1001|P1000|authentication failed" status.txt; then
+            echo "::error::Could not connect to the production database. Check PRODUCTION_DATABASE_URL."; exit 1
+          fi
+          # A live database whose very first migration is still "pending" was created without migration
+          # history (e.g. with db push). Deploying would try to recreate existing tables, so stop here.
+          first=$(basename "$(ls -d prisma/migrations/*/ | sort | head -n 1)")
+          if grep -q "$first" status.txt; then
+            echo "::error::$first is not recorded as applied. Baseline the database first (README → Database migrations and rollout), then re-run this workflow."; exit 1
+          fi
+
+      - name: Apply migrations
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+        run: npx prisma migrate deploy
