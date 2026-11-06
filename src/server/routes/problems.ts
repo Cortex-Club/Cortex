@@ -31,7 +31,7 @@ export const problemSchema = z.object({
   skills: z.array(z.string().trim().min(1).max(40)).max(12).default([]),
   difficulty: z.enum(DIFFICULTY),
   resources: z.string().trim().max(2000).optional(),
-  deadline: z.string().trim().optional().nullable(),
+  deadline: z.string().trim().optional().nullable().refine((v) => !v || !Number.isNaN(Date.parse(v)), "Enter a valid date."),
   direction: z.string().trim().max(2000).optional(),
 });
 

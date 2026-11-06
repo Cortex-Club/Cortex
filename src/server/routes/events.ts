@@ -87,6 +87,11 @@ events.post("/:slug/register", async (c) => {
   const associatedUser = viewer?.emailVerified && !viewer.suspended ? viewer : null;
   if (associatedUser && d.email !== associatedUser.email.toLowerCase()) throw new HttpError(422, "Use the verified email address on your CORTEX account.", { email: "Use your account email." });
   await rateLimit(`event-register:${e.id}:${clientIp(c)}`, 20, 60 * 60_000, "Too many registration attempts. Please try again later.");
+  // Guests are not asked to prove they own the address, and each registration emails it. Cap how much mail one
+  // address can be sent, and how many addresses one IP can register across all events, so the form cannot be used
+  // to spam strangers.
+  if (!associatedUser) await rateLimit(`event-register-email:${d.email}`, 5, 24 * 60 * 60_000, "This email has received several registration emails today. Please try again tomorrow.");
+  await rateLimit(`event-register-ip:${clientIp(c)}`, 40, 60 * 60_000, "Too many registration attempts. Please try again later.");
   // An address that a verified CORTEX account owns can only be registered by that account, signed in. (Whether an
   // email has an account is already visible from sign-up, so this message reveals nothing new.)
   if (!associatedUser) {
@@ -150,7 +155,8 @@ adminEvents.get("/:id/registrations.csv", async (c) => {
   const event = await db.event.findUnique({ where: { id: c.req.param("id") } });
   if (!event) throw new HttpError(404, "Event not found.");
   const rows = await db.eventRegistration.findMany({ where: { eventId: event.id }, orderBy: { createdAt: "asc" } });
-  const quote = (value: string) => `"${(/^[=+\-@]/.test(value) ? "'" : "") + value.replace(/"/g, '""')}"`;
+  // Spreadsheets run cells starting with = + - @ (and tab / carriage return before them) as formulas.
+  const quote = (value: string) => `"${(/^[=+\-@\t\r]/.test(value) ? "'" : "") + value.replace(/"/g, '""')}"`;
   const csv = ["Name,Email,Status,Registration code,Registered at,Answers", ...rows.map((r) => [r.name, r.email, r.status, r.code, r.createdAt.toISOString(), JSON.stringify(parseJson<Record<string, string>>(r.answers, {}))].map(quote).join(","))].join("\r\n");
   c.header("Content-Type", "text/csv; charset=utf-8");
   c.header("Content-Disposition", `attachment; filename="${event.slug}-registrations.csv"`);

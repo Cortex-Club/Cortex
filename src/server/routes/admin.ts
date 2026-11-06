@@ -161,6 +161,8 @@ admin.put("/chapters/:id", async (c) => {
 
 admin.post("/chapters/:id/members", async (c) => {
   const v = need(c, "site.manage");
+  // Adding someone to a chapter approves their membership, so it also needs the membership reviewer permission.
+  need(c, "membership.review");
   const chapterId = c.req.param("id");
   const d = await body(c, z.object({ userIds: z.array(z.string().min(1)).min(1).max(100), role: z.enum(["associate", "team_lead"]) }).transform((value) => ({ ...value, userIds: [...new Set(value.userIds)] })));
   const chapter = await db.chapter.findUnique({ where: { id: chapterId } });

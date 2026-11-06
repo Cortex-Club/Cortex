@@ -31,7 +31,7 @@ export const resourceSchema = z.object({
   publisher: z.string().trim().min(2).max(120),
   url: z.string().trim().url("Enter the original URL.").refine((u) => /^https?:\/\//.test(u), "Use an http(s) link."),
   summary: z.string().trim().min(20, "Write a short original summary (20+ characters).").max(900),
-  publishedOn: z.string().trim().optional().nullable(),
+  publishedOn: z.string().trim().optional().nullable().refine((v) => !v || !Number.isNaN(Date.parse(v)), "Enter a valid date."),
   topic: z.string().trim().min(2).max(60),
   tags: z.array(z.string().trim().min(1).max(30)).max(10).default([]),
   difficulty: z.enum(DIFFICULTY),
