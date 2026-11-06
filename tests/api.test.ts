@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DEFAULT_JOIN } from "@/lib/constants";
 import { BASE, Client, PASSWORD, adminClient, db, makeMember, registerVerified, serverUp, tokenFromEmail, uniq } from "./helpers";
+import { totpAt } from "@/lib/totp";
 
 // Integration tests run only against a local test server and isolated local database.
 const baseHost = new URL(BASE).hostname;
@@ -647,6 +648,84 @@ d("CORTEX API", () => {
       const viaApp = await db.membershipApplication.findFirstOrThrow({ where: { userId: u.id } });
       expect(viaApp.motivation).toBe("Motivation text that should never sit in the database as plaintext.");
       expect(viaApp.collegeEmail).toBe("cipher@college.edu");
+    });
+  });
+
+  describe("two-factor login", () => {
+    // The secret only ever leaves the server once, in the setup response, exactly as the user's app would see it.
+    const codeFor = (secret: string, offsetSteps = 0) => totpAt(secret, Math.floor(Date.now() / 30_000) + offsetSteps);
+
+    it("needs the password to start, a live code to finish, then a code at every sign-in", async () => {
+      const u = await registerVerified("Two Factor");
+      expect((await u.c.post("/api/me/2fa/setup", { password: "wrong-password-1" })).status).toBe(422);
+      const setup = await u.c.post("/api/me/2fa/setup", { password: PASSWORD });
+      expect(setup.status).toBe(200);
+      expect(setup.data.qr).toContain("<svg");
+      const secret = setup.data.secret as string;
+      // Stored encrypted, never as the plain secret.
+      expect((await db.$queryRaw<{ totpSecret: string }[]>`SELECT "totpSecret" FROM "User" WHERE id = ${u.id}`)[0]!.totpSecret).toMatch(/^enc:v1:/);
+      expect((await u.c.post("/api/me/2fa/enable", { code: "000000" })).status).toBe(422);
+      const on = await u.c.post("/api/me/2fa/enable", { code: codeFor(secret) });
+      expect(on.status).toBe(200);
+      const recovery = on.data.recoveryCodes as string[];
+      expect(recovery).toHaveLength(10);
+
+      // A correct password alone no longer signs in.
+      const c = new Client();
+      const login = await c.post("/api/auth/login", { email: u.email, password: PASSWORD, next: "/dashboard" });
+      expect(login.status).toBe(200);
+      expect(login.data.twoFactor).toBe(true);
+      expect(login.data.dest).toBe("/login/2fa?next=%2Fdashboard");
+      expect((await c.get("/api/auth/me")).data.user).toBeNull();
+      expect((await c.post("/api/auth/login/2fa", { code: "000000" })).status).toBe(401);
+      // The code already used to turn 2FA on cannot be replayed; the next one can. Steps come from the server's
+      // record, not the clock, so the test cannot flake across a 30 s boundary.
+      const used = (await db.user.findUniqueOrThrow({ where: { id: u.id } })).totpLastStep!;
+      expect((await c.post("/api/auth/login/2fa", { code: totpAt(secret, used) })).status).toBe(401);
+      expect((await c.post("/api/auth/login/2fa", { code: totpAt(secret, used + 1) })).status).toBe(200);
+      expect((await c.get("/api/auth/me")).data.user.id).toBe(u.id);
+      // The ticket is gone once used.
+      expect((await c.post("/api/auth/login/2fa", { code: recovery[0] })).status).toBe(401);
+
+      // A recovery code works once.
+      const r = new Client();
+      await r.post("/api/auth/login", { email: u.email, password: PASSWORD });
+      expect((await r.post("/api/auth/login/2fa", { code: recovery[0] })).status).toBe(200);
+      const again = new Client();
+      await again.post("/api/auth/login", { email: u.email, password: PASSWORD });
+      expect((await again.post("/api/auth/login/2fa", { code: recovery[0] })).status).toBe(401);
+      expect((await again.post("/api/auth/login/2fa", { code: recovery[1] })).status).toBe(200);
+
+      // Without a ticket there is nothing to complete.
+      expect((await new Client().post("/api/auth/login/2fa", { code: recovery[2] })).status).toBe(401);
+
+      // Turning it off needs a code too.
+      expect((await u.c.post("/api/me/2fa/disable", { code: "000000" })).status).toBe(422);
+      expect((await u.c.post("/api/me/2fa/disable", { code: recovery[2] })).status).toBe(200);
+      const plain = new Client();
+      const back = await plain.post("/api/auth/login", { email: u.email, password: PASSWORD });
+      expect(back.data.twoFactor).toBe(false);
+      expect((await plain.get("/api/auth/me")).data.user.id).toBe(u.id);
+    });
+
+    it("refuses setup on an unverified account (it may be squatting someone else's email)", async () => {
+      const c = new Client();
+      const email = `squat-${uniq()}@test.cortex`;
+      expect((await c.post("/api/auth/register", { name: "Squatter", email, password: PASSWORD })).status).toBe(200);
+      expect((await c.post("/api/me/2fa/setup", { password: PASSWORD })).status).toBe(403);
+    });
+
+    it("lets a top administrator reset someone's 2FA, and no one else", async () => {
+      const u = await registerVerified("Lost Phone");
+      const setup = await u.c.post("/api/me/2fa/setup", { password: PASSWORD });
+      expect((await u.c.post("/api/me/2fa/enable", { code: codeFor(setup.data.secret) })).status).toBe(200);
+      const stranger = await registerVerified("Not An Admin");
+      expect((await stranger.c.post(`/api/admin/users/${u.id}/2fa/reset`)).status).toBe(403);
+      expect((await admin.post(`/api/admin/users/${u.id}/2fa/reset`)).status).toBe(200);
+      expect((await u.c.get("/api/auth/me")).data.user).toBeNull(); // signed out everywhere
+      expect(await db.auditLog.count({ where: { targetId: u.id, action: "user.2fa_reset" } })).toBe(1);
+      const c = new Client();
+      expect((await c.post("/api/auth/login", { email: u.email, password: PASSWORD })).data.twoFactor).toBe(false);
     });
   });
 

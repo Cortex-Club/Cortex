@@ -48,6 +48,12 @@ export async function destroySession(token: string) {
   await db.session.deleteMany({ where: { tokenHash: sha256(token) } });
 }
 
+/** Re-authentication check: the session was created by a sign-in within the last `ms` (default 10 minutes). */
+export async function sessionIsFresh(token: string | undefined | null, ms = 10 * 60_000) {
+  const s = token ? await db.session.findUnique({ where: { tokenHash: sha256(token) }, select: { createdAt: true } }) : null;
+  return !!s && Date.now() - s.createdAt.getTime() <= ms;
+}
+
 /**
  * Resolve the viewer (and their effective permissions) from a raw session token.
  * Permissions only apply to verified, non-suspended accounts: an unverified or suspended account behaves

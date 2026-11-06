@@ -24,11 +24,15 @@ export class Client {
       body: body === undefined ? undefined : JSON.stringify(body),
       redirect: "manual",
     });
-    const set = res.headers.getSetCookie?.() ?? [];
-    for (const c of set) {
+    // A tiny cookie jar: the session plus anything else the API sets (e.g. the two-factor sign-in ticket).
+    const jar = new Map(this.cookie.split("; ").filter(Boolean).map((p) => [p.split("=")[0]!, p] as const));
+    for (const c of res.headers.getSetCookie?.() ?? []) {
       const [pair] = c.split(";");
-      if (pair.startsWith("cortex_session=")) this.cookie = /cortex_session=;|Max-Age=0|expires=Thu, 01 Jan 1970/i.test(c) ? "" : pair;
+      const name = pair.split("=")[0]!;
+      if (/^[^=]+=;|Max-Age=0|expires=Thu, 01 Jan 1970/i.test(c)) jar.delete(name);
+      else jar.set(name, pair);
     }
+    this.cookie = [...jar.values()].join("; ");
     const data = await res.json().catch(() => ({}));
     return { status: res.status, data: data as Record<string, any> };
   }

@@ -23,6 +23,11 @@ model User {
   emailPrefs       String    @default("{}") // JSON: { discussions, teams, announcements, moderation }
   createdAt        DateTime  @default(now())
   lastLoginAt      DateTime?
+  // Two-factor login (TOTP). A secret with no totpEnabledAt is a setup the user has not confirmed yet.
+  totpSecret       String? // encrypted at rest (src/lib/db.ts)
+  totpEnabledAt    DateTime?
+  totpLastStep     Int? // last accepted 30 s step, so a code cannot be replayed
+  recoveryCodes    String    @default("[]") // JSON sha256 hashes of unused one-time recovery codes
 
   profile            Profile?
   sessions           Session[]

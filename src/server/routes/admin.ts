@@ -11,6 +11,7 @@ import { body, need, ok, router } from "../core";
 import { decideApplication, appAnswers } from "../membership";
 import { UPLOAD_DIR } from "../media";
 import { SETTING_DEFAULTS } from "../site";
+import { twoFactorOff } from "../two-factor";
 import { ADMIN_ROLE_KEYS, DIVISION_LEAD_ROLE_KEYS, MANAGEABLE_ROLE_KEYS } from "@/lib/permissions";
 
 export const admin = router();
@@ -65,6 +66,24 @@ admin.post("/users/:id/status", async (c) => {
   await audit(v.id, d.action === "suspend" ? "user.suspend" : "user.restore", { type: "user", id }, { reason: d.reason });
   // Transactional notice, sent regardless of notification preferences (it concerns the account itself)
   sendTemplate(target.email, "moderationAction", { name: target.profile?.displayName ?? "there", subject: d.action === "suspend" ? "Your CORTEX account has been restricted" : "Your CORTEX account has been restored", message: d.action === "suspend" ? `Your account was restricted by an administrator.${d.reason ? ` Reason: ${d.reason}` : ""}` : "Your account access has been restored." }, `acct:${id}:${d.action}:${Date.now()}`);
+  return ok(c);
+});
+
+// For someone who lost both their phone and recovery codes. Their password is still needed to sign in, and
+// their sessions end so the next sign-in goes through the password again. Top administrators only.
+admin.post("/users/:id/2fa/reset", async (c) => {
+  const v = need(c, "role.assign");
+  const id = c.req.param("id");
+  if (id === v.id) throw new HttpError(409, "Turn off your own two-factor login from Settings.");
+  const target = await db.user.findUnique({ where: { id }, include: { profile: true } });
+  if (!target) throw new HttpError(404, "User not found.");
+  if (!target.totpEnabledAt) throw new HttpError(409, "This account does not use two-factor login.");
+  await db.$transaction([
+    db.user.update({ where: { id }, data: twoFactorOff }),
+    db.session.deleteMany({ where: { userId: id } }),
+  ]);
+  await audit(v.id, "user.2fa_reset", { type: "user", id });
+  sendTemplate(target.email, "moderationAction", { name: target.profile?.displayName ?? "there", subject: "Two-factor login was turned off on your CORTEX account", message: "An administrator turned off two-factor login on your account at your request. Sign in with your password and turn it back on from Settings. If you did not ask for this, reset your password now and contact the society." }, `acct:${id}:2fa-reset:${Date.now()}`);
   return ok(c);
 });
 

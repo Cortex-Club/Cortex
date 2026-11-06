@@ -2,7 +2,9 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { HttpError } from "@/lib/auth";
+import { getCookie } from "hono/cookie";
+import { HttpError, SESSION_COOKIE, sessionIsFresh, verifyPassword } from "@/lib/auth";
+import { generateSecret, verifyTotp } from "@/lib/totp";
 import { DEFAULT_EMAIL_PREFS, PROFILE_INTERESTS } from "@/lib/constants";
 import { audit } from "@/lib/audit";
 import { rateLimit } from "@/lib/rate-limit";
@@ -11,6 +13,7 @@ import { randomToken } from "@/lib/crypto";
 import { body, need, needUser, ok, router } from "../core";
 import { serializeProfile, profileInclude } from "../profiles";
 import { UPLOAD_DIR, sniffImage } from "../media";
+import { consumeSecondFactor, newRecoveryCodes, setupQr, twoFactorOff } from "../two-factor";
 
 export const me = router();
 
@@ -142,4 +145,64 @@ me.delete("/oauth/:provider", async (c) => {
   await db.oAuthAccount.delete({ where: { userId_provider: { userId: v.id, provider } } });
   await audit(v.id, "auth.oauth_unlink", { type: "user", id: v.id }, { provider });
   return ok(c);
+});
+
+// ─── Two-factor login ───
+// Turning 2FA on or off needs proof beyond the session cookie: the password to start, a live code to finish or stop.
+const code = z.object({ code: z.string().trim().min(6).max(20) });
+
+me.post("/2fa/setup", async (c) => {
+  const v = needUser(c);
+  await rateLimit(`2fa-setup:${v.id}`, 10, 3600_000);
+  const d = await body(c, z.object({ password: z.string().max(128).default("") }));
+  const user = await db.user.findUniqueOrThrow({ where: { id: v.id }, select: { email: true, passwordHash: true, totpEnabledAt: true } });
+  if (user.totpEnabledAt) throw new HttpError(409, "Two-factor login is already on.");
+  // An unverified account may be a squatter on someone else's address: it must never be able to lock the owner out.
+  if (!v.emailVerified) throw new HttpError(403, "Please verify your email address first.");
+  if (user.passwordHash) {
+    if (!(await verifyPassword(d.password, user.passwordHash))) throw new HttpError(422, "Your password is incorrect.", { password: "Incorrect password." });
+  } else {
+    // Google/GitHub-only accounts have no password to re-check, so a stolen session cookie alone could otherwise
+    // turn 2FA on and lock the owner out. Require a sign-in from the last 10 minutes: signing in again is the re-check.
+    if (!(await sessionIsFresh(getCookie(c, SESSION_COOKIE)))) throw new HttpError(403, "For your security, sign out and sign in again with Google or GitHub, then set up two-factor login within 10 minutes.");
+  }
+  const secret = generateSecret();
+  await db.user.update({ where: { id: v.id }, data: { totpSecret: secret, totpLastStep: null } });
+  return ok(c, { secret, qr: await setupQr(user.email, secret) });
+});
+
+me.post("/2fa/enable", async (c) => {
+  const v = needUser(c);
+  await rateLimit(`2fa-enable:${v.id}`, 10, 15 * 60_000, "Too many incorrect codes. Try again in a few minutes.");
+  const d = await body(c, code);
+  const user = await db.user.findUniqueOrThrow({ where: { id: v.id }, select: { totpSecret: true, totpEnabledAt: true } });
+  if (user.totpEnabledAt) throw new HttpError(409, "Two-factor login is already on.");
+  if (!user.totpSecret) throw new HttpError(409, "Start the setup again.");
+  const step = verifyTotp(user.totpSecret, d.code, null);
+  if (step === null) throw new HttpError(422, "That code is not right. Check the time on your phone and try again.", { code: "Incorrect code." });
+  const { codes, hashes } = newRecoveryCodes();
+  await db.user.update({ where: { id: v.id }, data: { totpEnabledAt: new Date(), totpLastStep: step, recoveryCodes: hashes } });
+  await audit(v.id, "auth.2fa_enable", { type: "user", id: v.id });
+  return ok(c, { recoveryCodes: codes });
+});
+
+me.post("/2fa/disable", async (c) => {
+  const v = needUser(c);
+  await rateLimit(`2fa-check:${v.id}`, 10, 15 * 60_000, "Too many incorrect codes. Try again in a few minutes.");
+  const d = await body(c, code);
+  if (!(await consumeSecondFactor(v.id, d.code))) throw new HttpError(422, "That code is not right.", { code: "Incorrect code." });
+  await db.user.update({ where: { id: v.id }, data: twoFactorOff });
+  await audit(v.id, "auth.2fa_disable", { type: "user", id: v.id });
+  return ok(c);
+});
+
+me.post("/2fa/recovery-codes", async (c) => {
+  const v = needUser(c);
+  await rateLimit(`2fa-check:${v.id}`, 10, 15 * 60_000, "Too many incorrect codes. Try again in a few minutes.");
+  const d = await body(c, code);
+  if (!(await consumeSecondFactor(v.id, d.code))) throw new HttpError(422, "That code is not right.", { code: "Incorrect code." });
+  const { codes, hashes } = newRecoveryCodes();
+  await db.user.update({ where: { id: v.id }, data: { recoveryCodes: hashes } });
+  await audit(v.id, "auth.2fa_recovery_codes", { type: "user", id: v.id });
+  return ok(c, { recoveryCodes: codes });
 });
