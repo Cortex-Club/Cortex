@@ -69,3 +69,37 @@ test("signed-in and admin pages fit the screen without errors", async ({ browser
   for (const path of SIGNED_IN) await test.step(path, () => checkPage(page, path));
   await ctx.close();
 });
+
+test("filter boxes stay one line tall", async ({ page }) => {
+  for (const path of ["/insights", "/research", "/problems", "/teams", "/members"]) {
+    await page.goto(path);
+    const heights = await page.locator(".filters input:not([type=hidden]), .filters select").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
+    expect(heights.length, path).toBeGreaterThan(0);
+    for (const h of heights) expect(h, `${path} filter box height`).toBeLessThanOrEqual(44);
+  }
+});
+
+test("the account menu closes after picking an item, clicking outside or pressing Escape", async ({ browser, baseURL }, info) => {
+  const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = info.project.use;
+  const ctx = await adminSession(browser, baseURL!, { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => { try { sessionStorage.setItem("cortex-v2-loader", "1"); localStorage.setItem("cortex-cookie-choice", "rejected"); } catch {} });
+  await page.goto("/dashboard");
+  const menu = page.locator(".site-header details.user-menu");
+  const open = () => menu.locator("summary").click();
+
+  await open();
+  await expect(menu).toHaveAttribute("open", "");
+  await menu.getByRole("link", { name: "Settings" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/settings/);
+  await expect(menu).not.toHaveAttribute("open");
+
+  await open();
+  await page.locator("main").click({ position: { x: 5, y: 5 } });
+  await expect(menu).not.toHaveAttribute("open");
+
+  await open();
+  await page.keyboard.press("Escape");
+  await expect(menu).not.toHaveAttribute("open");
+  await ctx.close();
+});

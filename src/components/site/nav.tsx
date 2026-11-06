@@ -36,6 +36,18 @@ export function Nav({ brand, account, theme, cta }: { brand: ReactNode; account:
     setHidden(y > 220 && y > prev && !menu);
   });
   useEffect(() => { setMenu(false); setExplore(false); }, [path]);
+  // The account menu is a <details>: it stays open across client navigation unless closed.
+  // Close it when a link inside it is clicked, on a click outside it, and on Escape.
+  useEffect(() => {
+    const close = (keep?: EventTarget | null) => document.querySelectorAll<HTMLDetailsElement>(".site-header details[open]").forEach((d) => {
+      if (!(keep instanceof Node && d.contains(keep) && !(keep instanceof Element && keep.closest("a")))) d.open = false;
+    });
+    const onClick = (e: MouseEvent) => close(e.target);
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    document.addEventListener("click", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("click", onClick); document.removeEventListener("keydown", onKey); };
+  }, []);
   useEffect(() => {
     document.documentElement.classList.toggle("menu-open", menu);
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setMenu(false); setExplore(false); } };
