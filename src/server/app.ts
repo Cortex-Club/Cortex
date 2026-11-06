@@ -65,12 +65,21 @@ app.route("/admin/problems", adminProblems);
 app.route("/admin/teams", adminTeams);
 app.route("/admin/events", adminEvents);
 
-// Email retry worker. Vercel Cron calls it with GET (see vercel.json); external schedulers may POST.
+// Daily maintenance: email retry worker plus housekeeping. Vercel Cron calls it with GET (see vercel.json);
+// external schedulers may POST.
 const runOutbox = async (c: Ctx) => {
   const secret = process.env.CRON_SECRET;
   const authHeader = c.req.header("authorization") ?? "";
   if (!secret || !safeEqual(authHeader, `Bearer ${secret}`)) throw new HttpError(401, "Unauthorized.");
-  return ok(c, { processed: await processOutbox(100) });
+  const processed = await processOutbox(100);
+  // Expired sessions and spent/expired email links are otherwise only removed when someone presents them,
+  // so the tables grow forever. A deleted link reads as "invalid or expired", exactly as before.
+  const now = new Date();
+  const [sessions, tokens] = await Promise.all([
+    db.session.deleteMany({ where: { expiresAt: { lt: now } } }),
+    db.emailToken.deleteMany({ where: { OR: [{ expiresAt: { lt: now } }, { usedAt: { not: null } }] } }),
+  ]);
+  return ok(c, { processed, cleaned: { sessions: sessions.count, emailTokens: tokens.count } });
 };
 app.get("/cron/email", runOutbox);
 app.post("/cron/email", runOutbox);
