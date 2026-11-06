@@ -4,7 +4,7 @@ import { authUrl, enabledProviders, pkceChallenge } from "@/lib/oauth";
 import { decryptField, encryptField, safeEqual } from "@/lib/crypto";
 import { canManageRoadmap, type Viewer } from "@/lib/auth";
 import { serializeProfile } from "@/server/profiles";
-import { rateLimit, rejectDuplicate } from "@/lib/rate-limit";
+import { clearLimit, overLimit, rateLimit, rejectDuplicate } from "@/lib/rate-limit";
 import { templates, esc } from "@/lib/email/templates";
 import { DEFAULT_ROLES, PERMISSIONS } from "@/lib/permissions";
 import { hasAdminAccess } from "@/lib/access";
@@ -280,5 +280,19 @@ describe("hostMatches", () => {
     expect(hostMatches("https://gist.github.com/a", "github.com")).toBe(true);
     expect(hostMatches("https://evilgithub.com/a", "github.com")).toBe(false);
     expect(hostMatches("https://github.com.evil.io/a", "github.com")).toBe(false);
+  });
+});
+
+describe("account lockout", () => {
+  it("peeks without counting, trips at the limit, and clears on demand", async () => {
+    const k = `acct-${Math.random()}`;
+    expect(await overLimit(k, 2)).toBe(false);
+    expect(await overLimit(k, 2)).toBe(false); // peeking never consumes the budget
+    await rateLimit(k, 2, 60_000);
+    expect(await overLimit(k, 2)).toBe(false);
+    await rateLimit(k, 2, 60_000);
+    expect(await overLimit(k, 2)).toBe(true);
+    await clearLimit(k);
+    expect(await overLimit(k, 2)).toBe(false);
   });
 });

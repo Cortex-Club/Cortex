@@ -73,6 +73,25 @@ export async function rateLimit(key: string, limit: number, windowMs: number, me
   }
 }
 
+/** True when `key` has already used up `limit` in its current window. Reads only: does not count as a request. */
+export async function overLimit(key: string, limit: number): Promise<boolean> {
+  const bucketKey = digest(key);
+  const now = new Date();
+  try {
+    const bucket = await db.rateLimitBucket.findUnique({ where: { key: bucketKey } });
+    if (bucket) return bucket.resetAt > now && bucket.count >= limit;
+  } catch { /* table not migrated / DB down: fall through to the per-instance buckets */ }
+  const local = fallbackBuckets.get(bucketKey);
+  return !!local && local.reset > now.getTime() && local.count >= limit;
+}
+
+/** Forget a key's window entirely (e.g. after the account owner proves themselves by resetting the password). */
+export async function clearLimit(key: string) {
+  const bucketKey = digest(key);
+  fallbackBuckets.delete(bucketKey);
+  await db.rateLimitBucket.deleteMany({ where: { key: bucketKey } }).catch(() => undefined);
+}
+
 /** Blocks the same user posting identical text twice within the window. */
 const recent = new Map<string, number>();
 export function rejectDuplicate(userId: string, scope: string, text: string, windowMs = 60_000) {
