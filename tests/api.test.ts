@@ -599,6 +599,31 @@ d("CORTEX API", () => {
       expect((await owner.c.get(`/api/events/${ev.data.slug}`)).data.event.meetingUrl).toBe("https://meet.example.com/secret-room");
     });
 
+    it("waitlists past capacity and promotes the next person when a seat frees up", async () => {
+      const startsAt = new Date(Date.now() + 7 * 86400_000).toISOString();
+      const ev = await admin.post("/api/admin/events", { title: `Tiny workshop ${uniq()}`, summary: "A workshop with exactly one seat.", description: "One seat, then a waitlist.", startsAt, capacity: 1, allowWaitlist: true, published: true });
+      expect(ev.status).toBe(201);
+      const reg = (name: string) => new Client().post(`/api/events/${ev.data.slug}/register`, { name, email: `${name.toLowerCase()}-${uniq()}@test.cortex`, consent: true });
+      const first = await reg("First");
+      const second = await reg("Second");
+      expect([first.data.status, second.data.status]).toEqual(["confirmed", "waitlisted"]);
+
+      const row = await db.eventRegistration.findFirstOrThrow({ where: { eventId: ev.data.id, code: first.data.code } });
+      expect((await admin.post(`/api/admin/events/${ev.data.id}/registrations/${row.id}/cancel`)).status).toBe(200);
+      expect((await db.eventRegistration.findFirstOrThrow({ where: { eventId: ev.data.id, code: second.data.code } })).status).toBe("confirmed");
+    });
+
+    it("signs out every other device but keeps this one", async () => {
+      const u = await registerVerified("Two Devices");
+      const other = new Client();
+      expect((await other.post("/api/auth/login", { email: u.email, password: PASSWORD })).status).toBe(200);
+      const r = await u.c.post("/api/auth/logout-others");
+      expect(r.status).toBe(200);
+      expect(r.data.ended).toBe(1);
+      expect((await other.get("/api/auth/me")).data.user).toBeNull();
+      expect((await u.c.get("/api/auth/me")).data.user.id).toBe(u.id);
+    });
+
     it("stores private fields encrypted and returns them decrypted to their owner", async () => {
       const u = await registerVerified("Cipher User");
       await u.c.patch("/api/me/profile", { contactEmail: "cipher@example.com", contactPhone: "+91 98765 43210" });

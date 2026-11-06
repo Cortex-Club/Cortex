@@ -21,11 +21,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const { oauth_error, oauth_linked } = await searchParams;
   const v = await getViewer();
   if (!v) redirect("/login?next=/dashboard/settings");
-  const [p, user, divisions, accounts] = await Promise.all([
+  const [p, user, divisions, accounts, sessions] = await Promise.all([
     db.profile.findUniqueOrThrow({ where: { userId: v.id } }),
     db.user.findUniqueOrThrow({ where: { id: v.id } }),
     db.division.findMany({ orderBy: { sortOrder: "asc" } }),
     db.oAuthAccount.findMany({ where: { userId: v.id }, select: { provider: true, email: true } }),
+    db.session.count({ where: { userId: v.id, expiresAt: { gt: new Date() } } }),
   ]);
   const hasPassword = !!user.passwordHash;
   const enabled = enabledProviders();
@@ -150,6 +151,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 />
               </>
             )}
+          </section>
+
+          <section className="card" aria-labelledby="s-sessions">
+            <h2 id="s-sessions" style={{ fontSize: "1rem" }}>Signed-in devices</h2>
+            <p className="muted small">You are signed in on {sessions} {sessions === 1 ? "device" : "devices"}, including this one.</p>
+            {sessions > 1 && <Act url="/api/auth/logout-others" confirm="Sign out of every other device?">Sign out of other devices</Act>}
           </section>
         </div>
       </div>
