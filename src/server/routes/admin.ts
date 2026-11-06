@@ -430,10 +430,19 @@ admin.delete("/tags/:id", async (c) => {
 });
 
 // ───────────── Website management ─────────────
+// Admin-entered links render as <a href>/<img src>: accept only https:// (or an uploaded /media/ image), never
+// javascript:/data: URLs. Empty input stays allowed.
+const isHttps = (s: string) => { try { return new URL(s).protocol === "https:"; } catch { return false; } };
+const linkOrEmpty = (max: number) => z.string().trim().max(max).refine((s) => s === "" || isHttps(s), "Use a full https:// link.");
+const optLink = (max: number) => z.string().trim().max(max).transform((s) => s || null).nullable().optional()
+  .refine((s) => s == null || isHttps(s), "Use a full https:// link.");
+const optImage = z.string().trim().max(300).transform((s) => s || null).nullable().optional()
+  .refine((s) => s == null || /^\/media\/[\w-]+\.(png|jpg|webp|gif)$/.test(s) || isHttps(s), "Use an uploaded image or an https:// link.");
+
 const settingSchemas = {
   about: z.object({ heading: z.string().trim().min(2).max(100), mission: z.string().max(1500), vision: z.string().max(1500), philosophy: z.string().max(1500), purpose: z.string().max(1500), activities: z.array(z.string().max(200)).max(12) }),
   hero: z.object({ kicker: z.string().trim().min(2).max(80), title: z.string().trim().min(2).max(80), highlight: z.string().trim().min(2).max(80), intro: z.string().max(400), ctaLabel: z.string().trim().min(2).max(60), tags: z.array(z.string().max(24)).max(8) }),
-  contact: z.object({ email: z.string().max(200), location: z.string().max(200), github: z.string().max(200), x: z.string().max(200) }),
+  contact: z.object({ email: z.string().max(200), location: z.string().max(200), github: linkOrEmpty(200), x: linkOrEmpty(200) }),
   divisionSection: z.object({ title: z.string().trim().min(2).max(100), blurb: z.string().trim().max(400) }),
   join: z.object({ heading: z.string().trim().min(2).max(100), intro: z.string().trim().max(1000), applicationsOpen: z.boolean().default(false), benefits: z.array(z.string().max(200)).max(10), requirements: z.array(z.string().max(300)).max(12), process: z.array(z.string().max(200)).max(10) }),
 } as const;
@@ -489,10 +498,10 @@ const leadershipSchema = z.object({
   name: z.string().trim().max(80).optional(),
   title: z.string().trim().min(2).max(80),
   bio: z.string().trim().max(400).nullable().optional(),
-  photoUrl: z.string().trim().max(300).nullable().optional(),
-  githubUrl: z.string().trim().max(200).nullable().optional(),
-  xUrl: z.string().trim().max(200).nullable().optional(),
-  linkedinUrl: z.string().trim().max(200).nullable().optional(),
+  photoUrl: optImage,
+  githubUrl: optLink(200),
+  xUrl: optLink(200),
+  linkedinUrl: optLink(200),
   profileSlug: z.string().trim().max(80).nullable().optional(),
   divisionId: z.string().nullable().optional(),
   sortOrder: z.number().int().default(0),

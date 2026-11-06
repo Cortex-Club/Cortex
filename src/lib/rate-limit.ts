@@ -73,6 +73,21 @@ export async function rateLimit(key: string, limit: number, windowMs: number, me
   }
 }
 
+/** Give back one request taken by rateLimit() (e.g. a reserved login attempt that turned out to succeed). */
+export async function refundLimit(key: string) {
+  const bucketKey = digest(key);
+  const local = fallbackBuckets.get(bucketKey);
+  if (local && local.count > 0) local.count -= 1;
+  await db.rateLimitBucket.updateMany({ where: { key: bucketKey, count: { gt: 0 } }, data: { count: { decrement: 1 } } }).catch(() => undefined);
+}
+
+/** Forget a key's window entirely (e.g. after the account owner proves themselves by resetting the password). */
+export async function clearLimit(key: string) {
+  const bucketKey = digest(key);
+  fallbackBuckets.delete(bucketKey);
+  await db.rateLimitBucket.deleteMany({ where: { key: bucketKey } }).catch(() => undefined);
+}
+
 /** Blocks the same user posting identical text twice within the window. */
 const recent = new Map<string, number>();
 export function rejectDuplicate(userId: string, scope: string, text: string, windowMs = 60_000) {

@@ -47,6 +47,9 @@ async function leadOf(teamId: string, v: Viewer) {
   if (!team) throw new HttpError(404, "Team not found.");
   const isLead = team.members.some((m) => m.userId === v.id && m.role === "lead");
   if (!isLead && !v.perms.has("team.moderate")) throw new HttpError(403, "Only the team lead can do that.");
+  // A lead may archive their own team, but an archived team is frozen for everyone except moderators: no edits,
+  // invites, role changes or removals, so a moderator's archive cannot be undone or worked around by the lead.
+  if (team.status === "archived" && !v.perms.has("team.moderate")) throw new HttpError(403, "This team is archived. Ask a moderator to restore it.");
   return team;
 }
 
@@ -111,6 +114,8 @@ teamRequests.post("/:id/decision", async (c) => {
     throw new HttpError(403, "Only the invited member can answer this invitation.");
   }
   if (accept) {
+    // Requests and invites still pending when the team was archived cannot be accepted (moderators excepted).
+    if (team.status === "archived" && !v.perms.has("team.moderate")) throw new HttpError(409, "This team is archived and is not taking new members.");
     if (team.members.length >= team.maxSize) throw new HttpError(409, "The team is full.");
     await db.$transaction([
       db.teamMember.upsert({ where: { teamId_userId: { teamId: team.id, userId: r.userId } }, update: {}, create: { teamId: team.id, userId: r.userId } }),

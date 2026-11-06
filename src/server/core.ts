@@ -71,10 +71,12 @@ export async function originGuard(c: Ctx, next: () => Promise<void>) {
   const m = c.req.method;
   if (m !== "GET" && m !== "HEAD" && m !== "OPTIONS") {
     const origin = c.req.header("origin");
-    if (origin) {
+    const referer = c.req.header("referer");
+    const target = origin || referer;
+    if (target) {
       const host = c.req.header("x-forwarded-host") ?? c.req.header("host");
       let originHost: string | null = null;
-      try { originHost = new URL(origin).host; } catch { /* "null" or malformed Origin → blocked below */ }
+      try { originHost = new URL(target).host; } catch { /* "null" or malformed Origin/Referer → blocked below */ }
       if (!host || originHost !== host) throw new HttpError(403, "Cross-site request blocked.");
     }
   }

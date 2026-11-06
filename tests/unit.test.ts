@@ -4,7 +4,7 @@ import { authUrl, enabledProviders, pkceChallenge } from "@/lib/oauth";
 import { decryptField, encryptField, safeEqual } from "@/lib/crypto";
 import { canManageRoadmap, type Viewer } from "@/lib/auth";
 import { serializeProfile } from "@/server/profiles";
-import { rateLimit, rejectDuplicate } from "@/lib/rate-limit";
+import { clearLimit, rateLimit, refundLimit, rejectDuplicate } from "@/lib/rate-limit";
 import { templates, esc } from "@/lib/email/templates";
 import { DEFAULT_ROLES, PERMISSIONS } from "@/lib/permissions";
 import { hasAdminAccess } from "@/lib/access";
@@ -12,6 +12,7 @@ import { LEADERSHIP_POSTS, titleRank } from "@/lib/leadership";
 import { Hono } from "hono";
 import { z } from "zod";
 import { body, errorHandler, originGuard, type Env } from "@/server/core";
+import { hostMatches } from "@/server/routes/problems";
 
 const viewer = (over: Omit<Partial<Viewer>, "perms"> & { perms?: string[] } = {}): Viewer => ({
   id: "u1", email: "v@example.com", name: "V", slug: "v", avatarUrl: null, emailVerified: true, suspended: false, membership: "approved",
@@ -269,5 +270,29 @@ describe("field encryption", () => {
     expect(decryptField(null)).toBeNull();
     expect(decryptField(undefined)).toBeUndefined();
     expect(decryptField(encryptField(""))).toBe("");
+  });
+});
+
+describe("hostMatches", () => {
+  it("accepts the host and its subdomains, rejects look-alikes", () => {
+    expect(hostMatches("https://github.com/a/b", "github.com")).toBe(true);
+    expect(hostMatches("https://www.github.com/a", "github.com")).toBe(true);
+    expect(hostMatches("https://gist.github.com/a", "github.com")).toBe(true);
+    expect(hostMatches("https://evilgithub.com/a", "github.com")).toBe(false);
+    expect(hostMatches("https://github.com.evil.io/a", "github.com")).toBe(false);
+  });
+});
+
+describe("account lockout", () => {
+  it("reserves atomically, refunds successes, and clears on demand", async () => {
+    const k = `acct-${Math.random()}`;
+    await rateLimit(k, 2, 60_000);
+    await rateLimit(k, 2, 60_000);
+    await expect(rateLimit(k, 2, 60_000)).rejects.toThrow(); // full: the next attempt is refused before any check
+    await refundLimit(k); // a successful sign-in gives its slot back
+    await rateLimit(k, 2, 60_000);
+    await expect(rateLimit(k, 2, 60_000)).rejects.toThrow();
+    await clearLimit(k); // password reset
+    await rateLimit(k, 2, 60_000);
   });
 });
