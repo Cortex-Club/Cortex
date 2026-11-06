@@ -93,6 +93,15 @@ export const templates = {
     subject: d.subject,
     ...layout({ title: d.subject, paragraphs: [`Hi ${esc(d.name)},`, esc(d.message)], cta: { label: "Open CORTEX", url: appUrl() }, footnote: prefsNote }),
   }),
+  newSignIn: (d: { name: string; device: string; when: string }): Rendered => ({
+    subject: "New sign-in to your CORTEX account",
+    ...layout({
+      title: "New sign-in",
+      paragraphs: [`Hi ${esc(d.name)},`, `Your account was just signed in to from <b>${esc(d.device)}</b> on ${esc(d.when)}.`, "If this was you, there is nothing to do. If it was not, reset your password now (that signs out every device), then turn on two-factor login in Settings."],
+      cta: { label: "Reset my password", url: `${appUrl()}/forgot-password` },
+      footnote: "Security notices are always sent, whatever your email preferences.",
+    }),
+  }),
 };
 
 export type TemplateName = keyof typeof templates;

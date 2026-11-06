@@ -1,0 +1,53 @@
+name: Back up production database
+
+# Monthly encrypted pg_dump of the app's schema, kept as a private workflow artifact for 90 days. The Supabase free
+# plan has no point-in-time restore, so this is the copy to fall back on. Restore steps: README → "Backups".
+# Setup: add BACKUP_PASSPHRASE (20+ characters, stored somewhere safe outside GitHub) to the production environment.
+
+on:
+  schedule:
+    - cron: "17 3 1 * *" # 03:17 UTC on the 1st of every month
+  workflow_dispatch:
+
+concurrency:
+  group: backup-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    if: github.ref == 'refs/heads/main'
+    # Same environment as the migration: only main can read its secrets.
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check secrets
+        run: |
+          [ -n "$DATABASE_URL" ] || { echo "::error::PRODUCTION_DATABASE_URL is not set on the production environment."; exit 1; }
+          [ ${#BACKUP_PASSPHRASE} -ge 20 ] || { echo "::error::Add BACKUP_PASSPHRASE (20+ characters) to the production environment. The dump is never uploaded unencrypted."; exit 1; }
+
+      - name: Dump and encrypt
+        run: |
+          set -euo pipefail
+          # pg_dump 17 matches the Supabase server. Only the app's "public" schema: Supabase's own schemas
+          # (auth, storage, ...) are managed by Supabase and cannot be restored by us anyway. The URL stays inside
+          # the container's environment, never on a command line.
+          docker run --rm -e DATABASE_URL postgres@sha256:748a18a54d3842d43bc156f0840d78029b8d349e0feca98c12b9c4ce3404a6b3 \
+            sh -c 'pg_dump --format=custom --no-owner --no-privileges --schema=public "$DATABASE_URL"' \
+            | gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 --passphrase-fd 3 --output cortex.dump.gpg 3<<<"$BACKUP_PASSPHRASE"
+          size=$(stat -c %s cortex.dump.gpg)
+          [ "$size" -gt 1024 ] || { echo "::error::The encrypted dump is only $size bytes; something went wrong."; exit 1; }
+          echo "Encrypted dump: $size bytes"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cortex-db-${{ github.run_number }}
+          path: cortex.dump.gpg
+          retention-days: 90
+          if-no-files-found: error

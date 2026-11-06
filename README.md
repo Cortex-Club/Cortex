@@ -142,9 +142,35 @@ One-time setup (needs repository admin): **Settings → Environments → `produc
 
 The workflow stops before changing anything if the secret is missing, points at port `6543`, cannot connect, or the first migration is not recorded as applied (an un-baselined database, step 3 above).
 
-Keep the secret on the environment, not at repository level: a repository secret can be read by any workflow pushed on any branch. On the `production` environment, set **Deployment branches and tags → Selected branches → `main`** so only `main` can use it, and optionally add **Required reviewers** for an approval click before each run.
+Keep the secret on the environment, not at repository level: a repository secret can be read by any workflow pushed on any branch. On the `production` environment, set **Deployment branches and tags → Selected branches → `main`** so only `main` can use it. (Required reviewers are not available for private repositories on this GitHub plan; the typed confirmation phrase is the approval step.)
 
 Do not run destructive resets against Supabase. The old `storage/uploads` folder is not durable on Vercel; files that existed only in an old function's local filesystem cannot be recovered by this code. Re-upload an image if the old URL no longer works.
+
+## Backups
+
+`.github/workflows/backup.yml` runs on the 1st of every month (and on demand: **Actions → Back up production database → Run workflow**). It dumps the app's `public` schema with `pg_dump` 17, encrypts it with AES-256 using `BACKUP_PASSPHRASE`, and keeps it as a workflow artifact for 90 days. The dump is never stored unencrypted.
+
+One-time setup: **Settings → Environments → `production` → Add environment secret** named `BACKUP_PASSPHRASE`, 20+ random characters. Keep a copy somewhere safe outside GitHub (a password manager): without it the backups cannot be opened.
+
+Restore (into a scratch database first, never straight over production):
+
+```bash
+gpg --decrypt cortex.dump.gpg > cortex.dump          # asks for BACKUP_PASSPHRASE
+pg_restore --no-owner --no-privileges --clean --if-exists -d "$SCRATCH_DATABASE_URL" cortex.dump
+```
+
+## Data retention
+
+The daily cron (`/api/cron/email`) also deletes data that is no longer needed:
+
+| Data | Kept for |
+| --- | --- |
+| Expired sessions, used or expired email links | removed as soon as they are dead |
+| Event registrations (names, emails, answers) | 1 year after the event ended |
+| Sent or failed outgoing emails | 90 days |
+| Audit log | 2 years |
+
+Other security features: a sign-in from a browser the account has no live session on emails the owner ("New sign-in"); the CSP reports violations to `/api/csp-report`, logged as `[csp] …` in the Vercel logs; and the CI `secrets` job scans every commit with gitleaks (reviewed false positives in `.gitleaksignore`).
 
 ## Deployment
 

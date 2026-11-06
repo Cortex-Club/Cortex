@@ -1,0 +1,6 @@
+# Reviewed false positives (CI `secrets` job). Add a line only after confirming the value is not a real secret.
+# Documented dev/test-only fallback key, base64 of "cortex-local-dev-key-not-a-secret"; production refuses to start without DATA_ENCRYPTION_KEY.
+c8f564c072a7524c53a64e3fe35948e4fd3e55f8:src/lib/crypto.ts:generic-api-key:19
+# Throwaway passwords in the API tests.
+c7d1d46d35cb374ce31493e7dc4eb60b091e33ff:tests/api.test.ts:generic-api-key:70
+c7d1d46d35cb374ce31493e7dc4eb60b091e33ff:tests/api.test.ts:generic-api-key:72

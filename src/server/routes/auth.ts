@@ -2,7 +2,7 @@ import { z } from "zod";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { db } from "@/lib/db";
 import { HttpError, SESSION_COOKIE, createSession, destroySession, grantRole, hashPassword, sessionCookieOptions, verifyPassword } from "@/lib/auth";
-import { appUrl, safePath, uniqueSlug } from "@/lib/utils";
+import { appUrl, describeDevice, safePath, uniqueSlug } from "@/lib/utils";
 import { authUrl, fetchIdentity, isProvider, type Identity, type Provider } from "@/lib/oauth";
 import { randomToken, safeEqual, sha256 } from "@/lib/crypto";
 import { sendTemplate } from "@/lib/email";
@@ -36,8 +36,16 @@ async function issueToken(userId: string, type: "verify" | "reset", ttlMs: numbe
 }
 
 async function startSession(c: Parameters<typeof setCookie>[0], userId: string) {
-  const s = await createSession(userId, c.req.header("user-agent"));
+  const ua = c.req.header("user-agent") ?? "";
+  // A sign-in from a browser this account has no live session on is worth telling the owner about. The very first
+  // session (just registered, or every device signed out) is not: there is nothing to compare it with.
+  const live = await db.session.findMany({ where: { userId, expiresAt: { gt: new Date() } }, select: { userAgent: true } });
+  const s = await createSession(userId, ua);
   setCookie(c, SESSION_COOKIE, s.token, sessionCookieOptions(s.expiresAt));
+  if (live.length && !live.some((x) => x.userAgent === ua.slice(0, 200))) {
+    const u = await db.user.findUnique({ where: { id: userId }, select: { email: true, profile: { select: { displayName: true } } } });
+    if (u) sendTemplate(u.email, "newSignIn", { name: u.profile?.displayName ?? "there", device: describeDevice(ua), when: new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "long", timeStyle: "short" }) + " IST" }, `signin:${sha256(s.token)}`);
+  }
 }
 
 auth.post("/register", async (c) => {
