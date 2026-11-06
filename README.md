@@ -138,11 +138,11 @@ Before production migration:
 
 `.github/workflows/migrate.yml` runs `prisma migrate deploy` against production. It is manual only: after merging a PR that adds a migration, take a backup, then go to **Actions → Migrate production database → Run workflow**, keep the branch on `main`, type `migrate production`, and click **Run workflow**. Any other branch or phrase skips the job.
 
-One-time setup (needs repository admin): **Settings → Secrets and variables → Actions → New repository secret**, named `PRODUCTION_DATABASE_URL`, with the Supabase **session pooler** URL (Supabase → Connect → Session pooler, port `5432`). Do not use the `6543` transaction pooler the app uses, nor "Direct connection" (IPv6 only, which GitHub runners lack). Leave the Supabase GitHub integration's "Deploy to production" off; it reads `supabase/migrations`, which this project does not use.
+One-time setup (needs repository admin): **Settings → Environments → `production` → Add environment secret**, named `PRODUCTION_DATABASE_URL`, with the Supabase **session pooler** URL (Supabase → Connect → Session pooler, port `5432`). Do not use the `6543` transaction pooler the app uses, nor "Direct connection" (IPv6 only, which GitHub runners lack). Leave the Supabase GitHub integration's "Deploy to production" off; it reads `supabase/migrations`, which this project does not use.
 
 The workflow stops before changing anything if the secret is missing, points at port `6543`, cannot connect, or the first migration is not recorded as applied (an un-baselined database, step 3 above).
 
-A repository secret can be read by any workflow that someone with write access pushes on any branch. If the organization moves to a paid GitHub plan, move the secret into a `production` environment limited to `main` with required reviewers, and add `environment: production` to the job.
+Keep the secret on the environment, not at repository level: a repository secret can be read by any workflow pushed on any branch. On the `production` environment, set **Deployment branches and tags → Selected branches → `main`** so only `main` can use it, and optionally add **Required reviewers** for an approval click before each run.
 
 Do not run destructive resets against Supabase. The old `storage/uploads` folder is not durable on Vercel; files that existed only in an old function's local filesystem cannot be recovered by this code. Re-upload an image if the old URL no longer works.
 
