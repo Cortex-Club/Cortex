@@ -673,6 +673,8 @@ d("CORTEX API", () => {
       const r = await fetch(`${BASE}/api/csp-report`, { method: "POST", headers: { "Content-Type": "application/csp-report" }, body: JSON.stringify({ "csp-report": { "document-uri": `${BASE}/`, "effective-directive": "script-src-elem", "blocked-uri": "https://evil.example/x.js" } }) });
       expect(r.status).toBe(204);
       expect((await fetch(`${BASE}/api/csp-report`, { method: "POST", body: "not json" })).status).toBe(400);
+      // A report from a page whose URL holds a token is still accepted (the logger drops the query).
+      expect((await fetch(`${BASE}/api/csp-report`, { method: "POST", body: JSON.stringify({ "csp-report": { "document-uri": `${BASE}/reset-password?token=secret-reset-token`, "blocked-uri": "inline" } }) })).status).toBe(204);
     });
   });
 

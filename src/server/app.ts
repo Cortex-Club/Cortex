@@ -39,7 +39,13 @@ const cspReport = z.object({
 app.post("/csp-report", async (c) => {
   await rateLimit(`csp:${clientIp(c)}`, 20, 60_000);
   const r = (await body(c, cspReport))["csp-report"];
-  const s = (v?: string) => (v ?? "-").slice(0, 200);
+  // Pages like /reset-password carry tokens in the query, so log only origin + path, never query or fragment,
+  // and strip control characters so a report cannot forge extra log lines.
+  const s = (v?: string) => {
+    let out = v ?? "-";
+    try { const u = new URL(out); out = u.origin === "null" ? `${u.protocol}` : `${u.origin}${u.pathname}`; } catch { /* "inline", "eval", a bare scheme... */ }
+    return out.replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 200);
+  };
   console.warn(`[csp] ${s(r["effective-directive"] ?? r["violated-directive"])} blocked=${s(r["blocked-uri"])} page=${s(r["document-uri"])}`);
   return c.body(null, 204);
 });
