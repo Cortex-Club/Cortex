@@ -20,3 +20,6 @@ src/generated/
 # Playwright
 test-results/
 playwright-report/
+
+# Videos and team sheets (large, kept out of git)
+/media-kit/
