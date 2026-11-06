@@ -708,6 +708,13 @@ d("CORTEX API", () => {
       expect((await plain.get("/api/auth/me")).data.user.id).toBe(u.id);
     });
 
+    it("refuses setup on an unverified account (it may be squatting someone else's email)", async () => {
+      const c = new Client();
+      const email = `squat-${uniq()}@test.cortex`;
+      expect((await c.post("/api/auth/register", { name: "Squatter", email, password: PASSWORD })).status).toBe(200);
+      expect((await c.post("/api/me/2fa/setup", { password: PASSWORD })).status).toBe(403);
+    });
+
     it("lets a top administrator reset someone's 2FA, and no one else", async () => {
       const u = await registerVerified("Lost Phone");
       const setup = await u.c.post("/api/me/2fa/setup", { password: PASSWORD });

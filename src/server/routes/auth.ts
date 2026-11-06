@@ -8,7 +8,7 @@ import { randomToken, safeEqual, sha256 } from "@/lib/crypto";
 import { sendTemplate } from "@/lib/email";
 import { clearLimit, rateLimit, refundLimit } from "@/lib/rate-limit";
 import { audit } from "@/lib/audit";
-import { consumeSecondFactor } from "../two-factor";
+import { consumeSecondFactor, twoFactorOff } from "../two-factor";
 import { body, clientIp, needUser, ok, router, viewerOf } from "../core";
 
 export const auth = router();
@@ -234,7 +234,7 @@ async function resolveUser(p: Provider, id: Identity): Promise<{ userId: string 
       // Nobody ever proved they own this email, so whoever registered it may not be the owner: drop their
       // password and sessions so a squatted account cannot keep access once the real owner signs in.
       ...(existing.emailVerifiedAt ? [] : [
-        db.user.update({ where: { id: existing.id }, data: { emailVerifiedAt: new Date(), passwordHash: null } }),
+        db.user.update({ where: { id: existing.id }, data: { emailVerifiedAt: new Date(), passwordHash: null, ...twoFactorOff } }),
         db.session.deleteMany({ where: { userId: existing.id } }),
         db.oAuthAccount.deleteMany({ where: { userId: existing.id, NOT: { provider: p } } }),
       ]),

@@ -70,7 +70,7 @@ export function TwoFactor({ enabled, hasPassword, codesLeft }: { enabled: boolea
   if (!enabled) {
     return (
       <form className="stack" onSubmit={(e) => { e.preventDefault(); call<{ qr: string; secret: string }>("/api/me/2fa/setup", { password }, (r) => { setPassword(""); setStep({ kind: "scan", ...r }); }); }}>
-        <p className="muted small">Off. With it on, signing in also needs a code from an app on your phone, so a leaked password alone is not enough.</p>
+        <p className="muted small">Off. With it on, signing in also needs a code from an app on your phone, so a leaked password alone is not enough.{!hasPassword && " Sign in again with Google or GitHub just before setting it up."}</p>
         {hasPassword && (
           <label className="field">
             <span>Current password</span>
