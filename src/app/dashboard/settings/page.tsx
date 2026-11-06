@@ -6,6 +6,7 @@ import { ACADEMIC_YEARS, BRANCHES, DEFAULT_EMAIL_PREFS } from "@/lib/constants";
 import { parseJson, parseList } from "@/lib/utils";
 import { AutoForm } from "@/components/ui/auto-form";
 import { InterestPicker } from "@/components/profile/interest-picker";
+import { TwoFactor } from "@/components/profile/two-factor";
 import { PageHead } from "@/components/ui/page-head";
 import { Act } from "@/components/ui/act";
 import { GithubLogo, GoogleLogo } from "@phosphor-icons/react/ssr";
@@ -151,6 +152,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 />
               </>
             )}
+          </section>
+
+          <section className="card" aria-labelledby="s-2fa">
+            <h2 id="s-2fa" style={{ fontSize: "1rem" }}>Two-factor login</h2>
+            <TwoFactor enabled={!!user.totpEnabledAt} hasPassword={hasPassword} codesLeft={parseList(user.recoveryCodes).length} />
           </section>
 
           <section className="card" aria-labelledby="s-sessions">

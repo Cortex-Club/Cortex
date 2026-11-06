@@ -44,7 +44,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           <summary>
             <span>
               <b>{u.profile?.displayName}</b> <span className="muted small">{u.email}</span>{" "}
-              {!u.emailVerifiedAt && <span className="chip">unverified</span>} {u.accountStatus === "suspended" && <span className="chip solid">suspended</span>}{" "}
+              {!u.emailVerifiedAt && <span className="chip">unverified</span>} {u.accountStatus === "suspended" && <span className="chip solid">suspended</span>} {u.totpEnabledAt && <span className="chip">2FA</span>}{" "}
               {u.roles.filter((r) => r.role.key !== "user").map((r) => <span key={r.id} className="chip on">{["division_lead", "cortex_team_lead"].includes(r.role.key) ? `lead · ${r.division?.name}` : r.role.name}</span>)}
             </span>
           </summary>
@@ -54,6 +54,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               {u.id !== v.id && (u.accountStatus === "active"
                 ? <Act url={`/api/admin/users/${u.id}/status`} body={{ action: "suspend" }} promptReason="Reason (emailed to the user):" className="btn sm danger">Suspend account</Act>
                 : <Act url={`/api/admin/users/${u.id}/status`} body={{ action: "restore" }} className="btn sm">Restore account</Act>)}
+              {u.totpEnabledAt && u.id !== v.id && v.perms.has("role.assign") && <Act url={`/api/admin/users/${u.id}/2fa/reset`} className="btn sm" confirm={`Turn off two-factor login for ${u.profile?.displayName ?? u.email}? Only do this after confirming who is asking. They will be signed out everywhere.`}>Reset two-factor login</Act>}
               {u.membershipStatus === "approved" && v.perms.has("membership.review") && <Act url={`/api/admin/users/${u.id}/membership/revoke`} promptReason="Reason for revoking membership:" className="btn sm danger">Remove Community membership</Act>}
               {u.membershipStatus === "none" && u.emailVerifiedAt && u.accountStatus === "active" && v.perms.has("membership.review") && <Act url={`/api/admin/users/${u.id}/membership/add`} className="btn sm primary" confirm={`Confirm ${u.profile?.displayName ?? u.email} has completed the audition and should be selected as a Community Associate?`}>Record selection: Add as Associate</Act>}
             </div>

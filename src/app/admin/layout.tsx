@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import { hasAdminAccess } from "@/lib/access";
@@ -12,10 +13,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const v = await getViewer();
   if (!v) redirect("/login?next=/admin");
   if (!hasAdminAccess(v)) notFound();
-  const [apps, reports, problems] = await Promise.all([
+  const [apps, reports, problems, me] = await Promise.all([
     v.perms.has("membership.review") ? db.membershipApplication.count({ where: { status: "pending" } }) : 0,
     v.perms.has("discussion.moderate") ? db.report.count({ where: { status: "open" } }) : 0,
     v.perms.has("problem.approve") ? db.problem.count({ where: { approval: "pending" } }) : 0,
+    db.user.findUnique({ where: { id: v.id }, select: { totpEnabledAt: true } }),
   ]);
   const p = (k: string) => v.perms.has(k);
   const items: (NavItem | null)[] = [
@@ -57,7 +59,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="container admin-shell" data-scene="quiet">
       <AdminNav items={nav} />
-      <div style={{ minWidth: 0 }}>{children}</div>
+      <div style={{ minWidth: 0 }}>
+        {!me?.totpEnabledAt && (
+          <p className="alert" role="status">
+            This account can change the whole site. Protect it with two-factor login: <Link href="/dashboard/settings#s-2fa" className="link">turn it on in Settings →</Link>
+          </p>
+        )}
+        {children}
+      </div>
     </div>
   );
 }

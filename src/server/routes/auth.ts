@@ -8,6 +8,7 @@ import { randomToken, safeEqual, sha256 } from "@/lib/crypto";
 import { sendTemplate } from "@/lib/email";
 import { clearLimit, rateLimit, refundLimit } from "@/lib/rate-limit";
 import { audit } from "@/lib/audit";
+import { consumeSecondFactor } from "../two-factor";
 import { body, clientIp, needUser, ok, router, viewerOf } from "../core";
 
 export const auth = router();
@@ -28,7 +29,7 @@ const loginAccountKey = (email: string) => `login-acct:${email}`;
 let dummy: Promise<string> | undefined;
 const dummyHash = () => (dummy ??= hashPassword("not-a-real-password-0"));
 
-async function issueToken(userId: string, type: "verify" | "reset", ttlMs: number) {
+async function issueToken(userId: string, type: "verify" | "reset" | "mfa", ttlMs: number) {
   const token = randomToken();
   await db.emailToken.updateMany({ where: { userId, type, usedAt: null }, data: { usedAt: new Date() } });
   await db.emailToken.create({ data: { userId, type, tokenHash: sha256(token), expiresAt: new Date(Date.now() + ttlMs) } });
@@ -38,6 +39,26 @@ async function issueToken(userId: string, type: "verify" | "reset", ttlMs: numbe
 async function startSession(c: Parameters<typeof setCookie>[0], userId: string) {
   const s = await createSession(userId, c.req.header("user-agent"));
   setCookie(c, SESSION_COOKIE, s.token, sessionCookieOptions(s.expiresAt));
+}
+
+// Between a correct password (or provider sign-in) and the authenticator code, the browser holds only this
+// short-lived, single-use ticket, never a session.
+const MFA_COOKIE = "cortex_mfa";
+const MFA_PATH = "/api/auth";
+
+/**
+ * Finishes a first-factor sign-in. Without 2FA it starts the session and returns `target`; with 2FA it hands out
+ * the pending ticket and returns the code page instead, so no route that signs someone in can skip the second step.
+ */
+async function finishSignIn(c: Parameters<typeof setCookie>[0], user: { id: string; totpEnabledAt: Date | null }, target: string) {
+  if (!user.totpEnabledAt) {
+    await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+    await startSession(c, user.id);
+    return target;
+  }
+  const ticket = await issueToken(user.id, "mfa", 5 * 60_000);
+  setCookie(c, MFA_COOKIE, ticket, { ...sessionCookieOptions(new Date(Date.now() + 5 * 60_000)), path: MFA_PATH });
+  return `/login/2fa?next=${encodeURIComponent(target)}`;
 }
 
 auth.post("/register", async (c) => {
@@ -58,7 +79,7 @@ auth.post("/register", async (c) => {
 });
 
 auth.post("/login", async (c) => {
-  const d = await body(c, z.object({ email, password: z.string().min(1).max(128) }));
+  const d = await body(c, z.object({ email, password: z.string().min(1).max(128), next: z.string().max(500).optional() }));
   // Per-IP cap stops one address spraying passwords across many accounts; the IP+account cap stops one address
   // hammering one account. The account-only cap stops guessing spread across many IPs. Each attempt reserves a slot
   // atomically BEFORE the password check (so a parallel burst cannot overshoot), and a successful sign-in refunds it,
@@ -73,9 +94,30 @@ auth.post("/login", async (c) => {
   if (!user || !valid) throw new HttpError(401, "Incorrect email or password."); // the reserved slot stays used
   await refundLimit(loginAccountKey(d.email));
   if (user.accountStatus !== "active") throw new HttpError(403, "This account has been restricted. Contact the society if you think this is a mistake.");
+  const slug = user.profile?.slug ?? null;
+  // The login page may ask to land on the member's own profile before it knows the slug.
+  const target = safePath(d.next?.replace("{profileSlug}", slug ? encodeURIComponent(slug) : "")) ?? "/dashboard";
+  const dest = await finishSignIn(c, user, target);
+  return ok(c, { verified: !!user.emailVerifiedAt, profileSlug: slug, dest, twoFactor: dest !== target });
+});
+
+// Second step of a 2FA sign-in: the pending ticket from finishSignIn plus an authenticator or recovery code.
+auth.post("/login/2fa", async (c) => {
+  const { code } = await body(c, z.object({ code: z.string().trim().min(6).max(20) }));
+  const ticket = getCookie(c, MFA_COOKIE);
+  const t = ticket ? await db.emailToken.findUnique({ where: { tokenHash: sha256(ticket) } }) : null;
+  if (!t || t.type !== "mfa" || t.usedAt || t.expiresAt < new Date()) throw new HttpError(401, "Your sign-in timed out. Enter your password again.");
+  await rateLimit(`mfa:${t.userId}`, 10, 15 * 60_000, "Too many incorrect codes. Try again in a few minutes.");
+  if (!(await consumeSecondFactor(t.userId, code))) throw new HttpError(401, "That code is not right. Check your authenticator app and try again.", { code: "Incorrect code." });
+  // Single use: claim the ticket atomically, so a replayed request cannot open a second session.
+  const claimed = await db.emailToken.updateMany({ where: { id: t.id, usedAt: null }, data: { usedAt: new Date() } });
+  if (claimed.count !== 1) throw new HttpError(401, "Your sign-in timed out. Enter your password again.");
+  deleteCookie(c, MFA_COOKIE, { path: MFA_PATH });
+  const user = await db.user.findUniqueOrThrow({ where: { id: t.userId } });
+  if (user.accountStatus !== "active") throw new HttpError(403, "This account has been restricted. Contact the society if you think this is a mistake.");
   await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
   await startSession(c, user.id);
-  return ok(c, { verified: !!user.emailVerifiedAt, profileSlug: user.profile?.slug ?? null });
+  return ok(c);
 });
 
 auth.post("/logout", async (c) => {
@@ -250,7 +292,5 @@ auth.get("/oauth/:provider/callback", async (c) => {
   if ("error" in r) return back(r.error);
   const user = await db.user.findUniqueOrThrow({ where: { id: r.userId } });
   if (user.accountStatus !== "active") return back("suspended");
-  await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
-  await startSession(c, user.id);
-  return c.redirect(st.n ?? "/dashboard");
+  return c.redirect(await finishSignIn(c, user, st.n ?? "/dashboard"));
 });

@@ -9,6 +9,7 @@ import { db, ENCRYPTED_FIELDS } from "../src/lib/db";
 import { isEncrypted } from "../src/lib/crypto";
 
 const TABLE: Record<keyof typeof ENCRYPTED_FIELDS, string> = {
+  user: "User",
   profile: "Profile",
   membershipApplication: "MembershipApplication",
   eventRegistration: "EventRegistration",

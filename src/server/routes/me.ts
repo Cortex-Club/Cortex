@@ -2,7 +2,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { HttpError } from "@/lib/auth";
+import { HttpError, verifyPassword } from "@/lib/auth";
+import { generateSecret, verifyTotp } from "@/lib/totp";
 import { DEFAULT_EMAIL_PREFS, PROFILE_INTERESTS } from "@/lib/constants";
 import { audit } from "@/lib/audit";
 import { rateLimit } from "@/lib/rate-limit";
@@ -11,6 +12,7 @@ import { randomToken } from "@/lib/crypto";
 import { body, need, needUser, ok, router } from "../core";
 import { serializeProfile, profileInclude } from "../profiles";
 import { UPLOAD_DIR, sniffImage } from "../media";
+import { consumeSecondFactor, newRecoveryCodes, setupQr, twoFactorOff } from "../two-factor";
 
 export const me = router();
 
@@ -142,4 +144,57 @@ me.delete("/oauth/:provider", async (c) => {
   await db.oAuthAccount.delete({ where: { userId_provider: { userId: v.id, provider } } });
   await audit(v.id, "auth.oauth_unlink", { type: "user", id: v.id }, { provider });
   return ok(c);
+});
+
+// ─── Two-factor login ───
+// Turning 2FA on or off needs proof beyond the session cookie: the password to start, a live code to finish or stop.
+const code = z.object({ code: z.string().trim().min(6).max(20) });
+
+me.post("/2fa/setup", async (c) => {
+  const v = needUser(c);
+  await rateLimit(`2fa-setup:${v.id}`, 10, 3600_000);
+  const d = await body(c, z.object({ password: z.string().max(128).default("") }));
+  const user = await db.user.findUniqueOrThrow({ where: { id: v.id }, select: { email: true, passwordHash: true, totpEnabledAt: true } });
+  if (user.totpEnabledAt) throw new HttpError(409, "Two-factor login is already on.");
+  // Google/GitHub-only accounts have no password; their sign-in itself was the provider's check.
+  if (user.passwordHash && !(await verifyPassword(d.password, user.passwordHash))) throw new HttpError(422, "Your password is incorrect.", { password: "Incorrect password." });
+  const secret = generateSecret();
+  await db.user.update({ where: { id: v.id }, data: { totpSecret: secret, totpLastStep: null } });
+  return ok(c, { secret, qr: await setupQr(user.email, secret) });
+});
+
+me.post("/2fa/enable", async (c) => {
+  const v = needUser(c);
+  await rateLimit(`2fa-enable:${v.id}`, 10, 15 * 60_000, "Too many incorrect codes. Try again in a few minutes.");
+  const d = await body(c, code);
+  const user = await db.user.findUniqueOrThrow({ where: { id: v.id }, select: { totpSecret: true, totpEnabledAt: true } });
+  if (user.totpEnabledAt) throw new HttpError(409, "Two-factor login is already on.");
+  if (!user.totpSecret) throw new HttpError(409, "Start the setup again.");
+  const step = verifyTotp(user.totpSecret, d.code, null);
+  if (step === null) throw new HttpError(422, "That code is not right. Check the time on your phone and try again.", { code: "Incorrect code." });
+  const { codes, hashes } = newRecoveryCodes();
+  await db.user.update({ where: { id: v.id }, data: { totpEnabledAt: new Date(), totpLastStep: step, recoveryCodes: hashes } });
+  await audit(v.id, "auth.2fa_enable", { type: "user", id: v.id });
+  return ok(c, { recoveryCodes: codes });
+});
+
+me.post("/2fa/disable", async (c) => {
+  const v = needUser(c);
+  await rateLimit(`2fa-check:${v.id}`, 10, 15 * 60_000, "Too many incorrect codes. Try again in a few minutes.");
+  const d = await body(c, code);
+  if (!(await consumeSecondFactor(v.id, d.code))) throw new HttpError(422, "That code is not right.", { code: "Incorrect code." });
+  await db.user.update({ where: { id: v.id }, data: twoFactorOff });
+  await audit(v.id, "auth.2fa_disable", { type: "user", id: v.id });
+  return ok(c);
+});
+
+me.post("/2fa/recovery-codes", async (c) => {
+  const v = needUser(c);
+  await rateLimit(`2fa-check:${v.id}`, 10, 15 * 60_000, "Too many incorrect codes. Try again in a few minutes.");
+  const d = await body(c, code);
+  if (!(await consumeSecondFactor(v.id, d.code))) throw new HttpError(422, "That code is not right.", { code: "Incorrect code." });
+  const { codes, hashes } = newRecoveryCodes();
+  await db.user.update({ where: { id: v.id }, data: { recoveryCodes: hashes } });
+  await audit(v.id, "auth.2fa_recovery_codes", { type: "user", id: v.id });
+  return ok(c, { recoveryCodes: codes });
 });
