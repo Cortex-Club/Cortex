@@ -23,6 +23,8 @@ jobs:
   migrate:
     # Only the reviewed code on main may migrate production, and only with the phrase typed exactly.
     if: github.ref == 'refs/heads/main' && inputs.confirm == 'migrate production'
+    # PRODUCTION_DATABASE_URL lives on this environment, so only jobs that name it can read the secret.
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
