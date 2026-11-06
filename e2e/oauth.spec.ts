@@ -83,3 +83,15 @@ test("connect and disconnect from Settings", async ({ page, baseURL }) => {
   await expect(page.locator(".connected li", { hasText: "Google" }).getByRole("link", { name: "Connect" })).toBeVisible();
   expect(await providersOf(u.id)).toEqual([]);
 });
+
+test("connecting a new sign-in method needs a recent sign-in", async ({ page, baseURL }) => {
+  const u = await signedInUser(page, baseURL!, "Stale Session");
+  // As if this session cookie had been stolen an hour ago.
+  await sql(`UPDATE "Session" SET "createdAt" = now() - interval '1 hour' WHERE "userId" = $1`, u.id);
+  await oauthAs(page, baseURL!, { id: `g-${uniq()}`, email: `thief-${uniq()}@e2e.cortex`, verified: true, name: "Thief" });
+  await page.goto("/dashboard/settings");
+  await page.locator(".connected li", { hasText: "Google" }).getByRole("link", { name: "Connect" }).click();
+  await expect(page).toHaveURL(/oauth_error=reauth/);
+  await expect(page.getByText("sign in again, then connect it within 10 minutes")).toBeVisible();
+  expect(await providersOf(u.id)).toEqual([]);
+});

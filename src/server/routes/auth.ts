@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { db } from "@/lib/db";
-import { HttpError, SESSION_COOKIE, createSession, destroySession, grantRole, hashPassword, sessionCookieOptions, verifyPassword } from "@/lib/auth";
+import { HttpError, SESSION_COOKIE, createSession, destroySession, grantRole, hashPassword, sessionCookieOptions, sessionIsFresh, verifyPassword } from "@/lib/auth";
 import { appUrl, safePath, uniqueSlug } from "@/lib/utils";
 import { authUrl, fetchIdentity, isProvider, type Identity, type Provider } from "@/lib/oauth";
 import { randomToken, safeEqual, sha256 } from "@/lib/crypto";
@@ -278,6 +278,9 @@ auth.get("/oauth/:provider/callback", async (c) => {
     // Already signed in: this is "Connect" from Settings. Only a verified account may attach logins, so a
     // squatter on an unverified address cannot plant one before the real owner arrives.
     if (!v.emailVerified) return back("unverified_account");
+    // A new way to sign in is as strong as a password: a stolen session cookie alone must not be able to attach
+    // the thief's own Google/GitHub account and keep access after the owner signs out.
+    if (!(await sessionIsFresh(getCookie(c, SESSION_COOKIE)))) return back("reauth");
     const linked = await db.oAuthAccount.findUnique({ where: { provider_providerAccountId: { provider: p, providerAccountId: id.id } } });
     if (linked && linked.userId !== v.id) return back("taken");
     if (!linked) {

@@ -3,13 +3,13 @@ import path from "node:path";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCookie } from "hono/cookie";
-import { HttpError, SESSION_COOKIE, verifyPassword } from "@/lib/auth";
+import { HttpError, SESSION_COOKIE, sessionIsFresh, verifyPassword } from "@/lib/auth";
 import { generateSecret, verifyTotp } from "@/lib/totp";
 import { DEFAULT_EMAIL_PREFS, PROFILE_INTERESTS } from "@/lib/constants";
 import { audit } from "@/lib/audit";
 import { rateLimit } from "@/lib/rate-limit";
 import { parseJson, parseList, toList } from "@/lib/utils";
-import { randomToken, sha256 } from "@/lib/crypto";
+import { randomToken } from "@/lib/crypto";
 import { body, need, needUser, ok, router } from "../core";
 import { serializeProfile, profileInclude } from "../profiles";
 import { UPLOAD_DIR, sniffImage } from "../media";
@@ -164,9 +164,7 @@ me.post("/2fa/setup", async (c) => {
   } else {
     // Google/GitHub-only accounts have no password to re-check, so a stolen session cookie alone could otherwise
     // turn 2FA on and lock the owner out. Require a sign-in from the last 10 minutes: signing in again is the re-check.
-    const token = getCookie(c, SESSION_COOKIE);
-    const s = token ? await db.session.findUnique({ where: { tokenHash: sha256(token) }, select: { createdAt: true } }) : null;
-    if (!s || Date.now() - s.createdAt.getTime() > 10 * 60_000) throw new HttpError(403, "For your security, sign out and sign in again with Google or GitHub, then set up two-factor login within 10 minutes.");
+    if (!(await sessionIsFresh(getCookie(c, SESSION_COOKIE)))) throw new HttpError(403, "For your security, sign out and sign in again with Google or GitHub, then set up two-factor login within 10 minutes.");
   }
   const secret = generateSecret();
   await db.user.update({ where: { id: v.id }, data: { totpSecret: secret, totpLastStep: null } });
