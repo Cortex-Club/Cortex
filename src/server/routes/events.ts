@@ -87,6 +87,8 @@ events.post("/:slug/register", async (c) => {
   const associatedUser = viewer?.emailVerified && !viewer.suspended ? viewer : null;
   if (associatedUser && d.email !== associatedUser.email.toLowerCase()) throw new HttpError(422, "Use the verified email address on your CORTEX account.", { email: "Use your account email." });
   await rateLimit(`event-register:${e.id}:${clientIp(c)}`, 20, 60 * 60_000, "Too many registration attempts. Please try again later.");
+  // Cap how many addresses one IP can register across all events, so the form cannot be used to spam strangers.
+  await rateLimit(`event-register-ip:${clientIp(c)}`, 40, 60 * 60_000, "Too many registration attempts. Please try again later.");
   // An address that a verified CORTEX account owns can only be registered by that account, signed in. (Whether an
   // email has an account is already visible from sign-up, so this message reveals nothing new.)
   if (!associatedUser) {
@@ -121,8 +123,12 @@ events.post("/:slug/register", async (c) => {
         ? tx.eventRegistration.update({ where: { id: previous.id }, data })
         : tx.eventRegistration.create({ data: { ...data, eventId: e.id } });
     });
-    sendTemplate(d.email, "eventRegistration", { name: d.name, event: e.title, startsAt: e.startsAt.toLocaleString("en-IN", { timeZone: e.timezone, dateStyle: "long", timeStyle: "short" }), code: registration.code, waitlisted: registration.status === "waitlisted", url: `${appUrl()}/events/${e.slug}`, meetingUrl: registration.status === "confirmed" ? e.meetingUrl : null }, `event-registration:${registration.id}:${registration.code}`);
-    return c.json({ ok: true, code: registration.code, status: registration.status, confirmationSent: !!process.env.SMTP_HOST }, 201);
+    // Guests never prove they own the address, so cap the confirmation mail one address can receive per day.
+    // Only successful registrations are charged, and hitting the cap skips the email, never the registration,
+    // so a stranger cannot use someone's address to lock them out of registering.
+    const mail = !!associatedUser || await rateLimit(`event-register-email:${d.email}`, 5, 24 * 60 * 60_000).then(() => true, () => false);
+    if (mail) sendTemplate(d.email, "eventRegistration", { name: d.name, event: e.title, startsAt: e.startsAt.toLocaleString("en-IN", { timeZone: e.timezone, dateStyle: "long", timeStyle: "short" }), code: registration.code, waitlisted: registration.status === "waitlisted", url: `${appUrl()}/events/${e.slug}`, meetingUrl: registration.status === "confirmed" ? e.meetingUrl : null }, `event-registration:${registration.id}:${registration.code}`);
+    return c.json({ ok: true, code: registration.code, status: registration.status, confirmationSent: mail && !!process.env.SMTP_HOST }, 201);
   } catch (err) {
     if (err instanceof HttpError) throw err;
     if (typeof err === "object" && err !== null && "code" in err && err.code === "P2002") throw new HttpError(409, "This email is already registered for this event.");
@@ -150,7 +156,8 @@ adminEvents.get("/:id/registrations.csv", async (c) => {
   const event = await db.event.findUnique({ where: { id: c.req.param("id") } });
   if (!event) throw new HttpError(404, "Event not found.");
   const rows = await db.eventRegistration.findMany({ where: { eventId: event.id }, orderBy: { createdAt: "asc" } });
-  const quote = (value: string) => `"${(/^[=+\-@]/.test(value) ? "'" : "") + value.replace(/"/g, '""')}"`;
+  // Spreadsheets run cells starting with = + - @ (and tab / carriage return before them) as formulas.
+  const quote = (value: string) => `"${(/^[=+\-@\t\r]/.test(value) ? "'" : "") + value.replace(/"/g, '""')}"`;
   const csv = ["Name,Email,Status,Registration code,Registered at,Answers", ...rows.map((r) => [r.name, r.email, r.status, r.code, r.createdAt.toISOString(), JSON.stringify(parseJson<Record<string, string>>(r.answers, {}))].map(quote).join(","))].join("\r\n");
   c.header("Content-Type", "text/csv; charset=utf-8");
   c.header("Content-Disposition", `attachment; filename="${event.slug}-registrations.csv"`);

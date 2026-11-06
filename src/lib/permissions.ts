@@ -5,7 +5,6 @@
 export const PERMISSIONS = {
   // account / profile
   "profile.edit_own": "Edit own profile and settings",
-  "directory.view": "View the member directory",
   // discussions
   "discussion.participate": "Ask, answer, reply and vote on blog discussions",
   "report.create": "Report content",
@@ -40,7 +39,9 @@ export const PERMISSIONS = {
 
 export type Permission = keyof typeof PERMISSIONS;
 
-const REGISTERED: Permission[] = ["profile.edit_own", "directory.view", "discussion.participate", "report.create", "library.save"];
+// The member directory is public by design (public profiles only; contact details are gated in serializeProfile),
+// so there is deliberately no "directory.view" permission that would suggest otherwise.
+const REGISTERED: Permission[] = ["profile.edit_own", "discussion.participate", "report.create", "library.save"];
 const MEMBER: Permission[] = [
   ...REGISTERED,
   "blog.create",

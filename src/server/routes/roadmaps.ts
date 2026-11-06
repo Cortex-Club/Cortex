@@ -36,7 +36,7 @@ roadmaps.post("/:id/save", async (c) => {
   const v = need(c, "library.save");
   const id = c.req.param("id");
   if (!(await db.roadmap.findFirst({ where: { id, status: "published" } }))) throw new HttpError(404, "Roadmap not found.");
-  const d = await body(c, z.object({ goal: z.string().trim().max(300).nullable().optional(), targetDate: z.string().nullable().optional(), saved: z.boolean().default(true) }));
+  const d = await body(c, z.object({ goal: z.string().trim().max(300).nullable().optional(), targetDate: z.string().nullable().optional().refine((v) => !v || !Number.isNaN(Date.parse(v)), "Enter a valid date."), saved: z.boolean().default(true) }));
   const key = { userId_roadmapId: { userId: v.id, roadmapId: id } };
   if (!d.saved) {
     await db.roadmapSave.deleteMany({ where: { userId: v.id, roadmapId: id } });

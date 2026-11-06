@@ -60,7 +60,7 @@ describe("utils", () => {
 describe("contact privacy serializer", () => {
   it("never includes contact for visitors or non-members", () => {
     expect(serializeProfile(profileRow(), null).contact).toBeUndefined();
-    expect(serializeProfile(profileRow(), viewer({ isMember: false, perms: ["directory.view"] })).contact).toBeUndefined();
+    expect(serializeProfile(profileRow(), viewer({ isMember: false, perms: ["profile.edit_own"] })).contact).toBeUndefined();
   });
   it("shows only the fields the owner enabled to approved members", () => {
     const m = viewer({ isMember: true, perms: ["member.contact_view"] });
@@ -294,5 +294,18 @@ describe("account lockout", () => {
     await expect(rateLimit(k, 2, 60_000)).rejects.toThrow();
     await clearLimit(k); // password reset
     await rateLimit(k, 2, 60_000);
+  });
+});
+
+describe("markdown images", () => {
+  it("loads only uploaded /media images; outside images become links", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { createElement } = await import("react");
+    const { Markdown } = await import("@/components/ui/markdown");
+    const html = (md: string) => renderToStaticMarkup(createElement(Markdown, { children: md }));
+    expect(html("![chart](/media/abc_1.png)")).toContain('<img src="/media/abc_1.png" alt="chart" loading="lazy"/>');
+    const outside = html("![pixel](https://tracker.example/p.gif)");
+    expect(outside).not.toContain("<img");
+    expect(outside).toContain('href="https://tracker.example/p.gif"');
   });
 });
