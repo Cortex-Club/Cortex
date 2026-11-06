@@ -16,7 +16,8 @@ const password = z
   .string()
   .min(10, "Use at least 10 characters.")
   .max(128)
-  .refine((p) => /[A-Za-z]/.test(p) && /\d/.test(p), "Include at least one letter and one number.");
+  .refine((p) => /[A-Za-z]/.test(p) && /\d/.test(p), "Include at least one letter and one number.")
+  .refine((p) => !/^(password\d+|123456789\w*)$/i.test(p.trim()), "Please choose a less common password.");
 const email = z.string().trim().toLowerCase().email("Enter a valid email address.").max(200);
 
 let dummy: Promise<string> | undefined;

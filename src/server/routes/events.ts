@@ -120,7 +120,7 @@ events.post("/:slug/register", async (c) => {
         : tx.eventRegistration.create({ data: { ...data, eventId: e.id } });
     });
     sendTemplate(d.email, "eventRegistration", { name: d.name, event: e.title, startsAt: e.startsAt.toLocaleString("en-IN", { timeZone: e.timezone, dateStyle: "long", timeStyle: "short" }), code: registration.code, waitlisted: registration.status === "waitlisted", url: `${appUrl()}/events/${e.slug}`, meetingUrl: registration.status === "confirmed" ? e.meetingUrl : null }, `event-registration:${registration.id}:${registration.code}`);
-    return c.json({ ok: true, code: registration.code, status: registration.status, emailDeliveryConfigured: !!process.env.SMTP_HOST }, 201);
+    return c.json({ ok: true, code: registration.code, status: registration.status, confirmationSent: !!process.env.SMTP_HOST }, 201);
   } catch (err) {
     if (err instanceof HttpError) throw err;
     if (typeof err === "object" && err !== null && "code" in err && err.code === "P2002") throw new HttpError(409, "This email is already registered for this event.");

@@ -14,7 +14,7 @@ export function EventRegistrationForm({ slug, questions, buttonLabel = "Complete
   const [busy, setBusy] = useState(false);
   const hydrated = useHydrated();
   const [error, setError] = useState("");
-  const [result, setResult] = useState<{ code: string; status: string; emailDeliveryConfigured: boolean } | null>(null);
+  const [result, setResult] = useState<{ code: string; status: string; confirmationSent: boolean } | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -22,7 +22,7 @@ export function EventRegistrationForm({ slug, questions, buttonLabel = "Complete
     setBusy(true);
     setError("");
     try {
-      const res = await api<{ code: string; status: string; emailDeliveryConfigured: boolean }>(`/api/events/${encodeURIComponent(slug)}/register`, { body: { name, email, answers, consent, _cortex_hp: typeof trap === "string" ? trap : "" } });
+      const res = await api<{ code: string; status: string; confirmationSent: boolean }>(`/api/events/${encodeURIComponent(slug)}/register`, { body: { name, email, answers, consent, _cortex_hp: typeof trap === "string" ? trap : "" } });
       setResult(res);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Registration could not be submitted. Try again.");
@@ -35,7 +35,7 @@ export function EventRegistrationForm({ slug, questions, buttonLabel = "Complete
     <div className="alert ok" role="status">
       <b>{result.status === "waitlisted" ? "You’re on the waitlist." : "Your place is confirmed."}</b>
       <p style={{ margin: "8px 0" }}>Your reference code: <strong className="mono">{result.code}</strong>. Keep it for event check-in.</p>
-      {result.emailDeliveryConfigured && <p className="small">A confirmation has also been sent to {email}.</p>}
+      {result.confirmationSent && <p className="small">A confirmation has also been sent to {email}.</p>}
       {signedIn && <p className="small">You can find your event registration in your account dashboard.</p>}
       {!signedIn && <p className="small">You can <a className="link" href="/register">create a CORTEX account</a> separately if you’d like a member profile.</p>}
     </div>

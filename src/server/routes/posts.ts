@@ -5,7 +5,7 @@ import { excerptOf, slugify, uniqueSlug } from "@/lib/utils";
 import { notifyUser } from "@/lib/email";
 import { appUrl } from "@/lib/utils";
 import { rateLimit, rejectDuplicate } from "@/lib/rate-limit";
-import { body, need, needUser, ok, router, viewerOf } from "../core";
+import { body, clientIp, need, needUser, ok, router, viewerOf } from "../core";
 import { getDiscussion, getPostForViewer, listPosts } from "../posts";
 
 export const posts = router();
@@ -125,7 +125,14 @@ posts.delete("/:id", async (c) => {
 });
 
 posts.post("/:id/view", async (c) => {
-  await db.post.updateMany({ where: { id: c.req.param("id"), status: "published" }, data: { viewCount: { increment: 1 } } });
+  const id = c.req.param("id");
+  try {
+    await rateLimit(`post:view:${id}:${clientIp(c)}`, 5, 60_000);
+    await db.post.updateMany({ where: { id, status: "published" }, data: { viewCount: { increment: 1 } } });
+  } catch (err) {
+    if (err instanceof HttpError && err.status === 429) return ok(c);
+    throw err;
+  }
   return ok(c);
 });
 

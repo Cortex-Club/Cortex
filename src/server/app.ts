@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { HttpError } from "@/lib/auth";
+import { safeEqual } from "@/lib/crypto";
 import { processOutbox } from "@/lib/email";
 import { db } from "@/lib/db";
 import { errorHandler, loadViewer, originGuard, ok, type Ctx, type Env } from "./core";
@@ -67,7 +68,8 @@ app.route("/admin/events", adminEvents);
 // Email retry worker. Vercel Cron calls it with GET (see vercel.json); external schedulers may POST.
 const runOutbox = async (c: Ctx) => {
   const secret = process.env.CRON_SECRET;
-  if (!secret || c.req.header("authorization") !== `Bearer ${secret}`) throw new HttpError(401, "Unauthorized.");
+  const authHeader = c.req.header("authorization") ?? "";
+  if (!secret || !safeEqual(authHeader, `Bearer ${secret}`)) throw new HttpError(401, "Unauthorized.");
   return ok(c, { processed: await processOutbox(100) });
 };
 app.get("/cron/email", runOutbox);
