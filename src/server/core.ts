@@ -91,8 +91,10 @@ export async function loadViewer(c: Ctx, next: () => Promise<void>) {
 export function errorHandler(err: Error, c: Context) {
   if (err instanceof HttpError) return c.json({ error: err.message, fields: err.fields }, err.status as 400);
   if (err instanceof ZodError) return c.json({ error: "Please check the highlighted fields.", fields: flattenZod(err) }, 422);
-  console.error("[api] unhandled", err);
-  return c.json({ error: "Something went wrong on our side. Please try again." }, 500);
+  // The ref in the response matches the log line, so a reported error can be found in the Vercel logs.
+  const ref = crypto.randomUUID().slice(0, 8);
+  console.error(`[api] unhandled ref=${ref} ${c.req.method} ${c.req.path}`, err);
+  return c.json({ error: `Something went wrong on our side. Please try again. (ref ${ref})`, ref }, 500);
 }
 
 export const ok = (c: Context, data: Record<string, unknown> = {}) => c.json({ ok: true, ...data });

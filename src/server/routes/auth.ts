@@ -85,6 +85,14 @@ auth.post("/logout", async (c) => {
   return ok(c);
 });
 
+// Ends every session except this one (a lost phone, a shared computer).
+auth.post("/logout-others", async (c) => {
+  const v = needUser(c);
+  const keep = getCookie(c, SESSION_COOKIE);
+  const { count } = await db.session.deleteMany({ where: { userId: v.id, ...(keep ? { NOT: { tokenHash: sha256(keep) } } : {}) } });
+  return ok(c, { ended: count });
+});
+
 auth.get("/me", (c) => {
   const v = viewerOf(c);
   if (!v) return c.json({ user: null });
