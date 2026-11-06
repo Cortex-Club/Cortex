@@ -1,6 +1,10 @@
 /* Site chrome: backdrop, opening sequence, header, menus, footer, wordmark. Layers (z-index):
    0 backdrop · 1 content · 40 header · 45 mobile menu · 60 dialogs/cookie · 70 grain · 90 loader. */
 
+/* The footer always starts below the fold, so content streaming in after the loading skeleton pushes it down
+   off-screen instead of visibly (that jump scored 0.39 layout shift, "poor"). */
+#main { min-height: 100svh; }
+
 .scene-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 .scene-bg canvas { display: block; }
 body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
@@ -40,7 +44,7 @@ html[data-loader="1"] .loader { position: fixed; inset: 0; z-index: 90; display:
 .ld-tag span, .ld-meta { opacity: 0; }
 
 /* ── Announcement ── */
-.announce { position: relative; z-index: 41; display: flex; justify-content: center; gap: 12px; padding: 9px 16px; font-size: 0.82rem; background: var(--accent); color: var(--accent-fg); }
+.announce { position: relative; z-index: 41; display: flex; justify-content: center; gap: 12px; padding: 9px 16px; font-size: 0.82rem; background: var(--accent-fill); color: var(--accent-fg); }
 .announce b { font: 600 0.7rem/1.6 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; }
 
 /* ── Header: floating glass bar ── */
@@ -96,7 +100,7 @@ html.menu-open { overflow: hidden; }
 .footer-top { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1.2fr; gap: 40px; }
 .footer-lede p { max-width: 34ch; color: var(--muted); font-size: 0.92rem; }
 .footer-c { width: 44px; height: 44px; color: var(--accent); margin-bottom: 18px; }
-.site-footer h4 { font: 500 0.72rem/1 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 18px; }
+.site-footer .footer-heading { font: 500 0.72rem/1 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 18px; }
 .site-footer ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 0.94rem; }
 .site-footer ul a:hover { color: var(--accent); }
 .footer-mark { display: flex; justify-content: space-between; margin: 64px 0 0; overflow: hidden; font: 800 clamp(4rem, 19.5vw, 19rem)/0.8 var(--font-mark); letter-spacing: -0.02em; color: color-mix(in srgb, var(--fg) 92%, transparent); user-select: none; }

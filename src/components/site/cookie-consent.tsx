@@ -57,13 +57,14 @@ export function CookieConsent({ analyticsId, nonce }: { analyticsId: string; non
       `}</Script>
       <Script id="cortex-ga-src" nonce={nonce} src={`https://www.googletagmanager.com/gtag/js?id=${safeId}`} strategy="afterInteractive" />
     </>}
-    {show && <aside className="cookie-consent" role="dialog" aria-label="Cookie preferences">
+    {/* A non-modal dialog: role="dialog" is not allowed on <aside>, so this is a <div>. */}
+    {show && <div className="cookie-consent" role="dialog" aria-modal="false" aria-label="Cookie preferences">
       <div className="cookie-consent-copy"><strong>Choose optional analytics</strong><p>Essential storage keeps sign-in and site preferences working. If configured, Google Analytics loads only after you accept. <Link href="/privacy">Privacy policy</Link></p></div>
       <div className="cookie-consent-actions">
         <button type="button" className="btn sm" onClick={() => save("rejected")}>Reject optional</button>
         <button type="button" className="btn sm primary" onClick={() => save("accepted")}>Accept analytics</button>
       </div>
-    </aside>}
+    </div>}
   </>;
 }
 

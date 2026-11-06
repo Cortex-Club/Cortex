@@ -34,6 +34,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
           <div className="field"><label htmlFor="scope">Show</label><select id="scope" name="scope" className="input" defaultValue={sp.scope ?? "members"}><option value="members">Community members</option><option value="all">Everyone with a public profile</option></select></div>
         </FilterForm>
         <p className="muted small">{res.total} {res.total === 1 ? "profile" : "profiles"}</p>
+        <h2 className="sr-only">Members</h2>
         {res.items.length ? (
           <div className="grid c3">
             {res.items.map((m) => (
