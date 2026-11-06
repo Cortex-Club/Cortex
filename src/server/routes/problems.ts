@@ -15,7 +15,12 @@ problems.get("/", async (c) => {
   return c.json(await listProblems(viewerOf(c), { q: q.q, difficulty: q.difficulty, stage: q.stage, concept: q.concept, page: Number(q.page) || 1 }));
 });
 
-const httpsUrl = (host?: string) => z.string().trim().url("Enter a full URL.").refine((u) => /^https?:\/\//.test(u) && (!host || new URL(u).hostname.replace(/^www\./, "").endsWith(host)), host ? `Use a ${host} link.` : "Use an http(s) link.");
+/** Exact host or a subdomain of it: "evilgithub.com" must not pass as "github.com". */
+export const hostMatches = (url: string, host: string) => {
+  const h = new URL(url).hostname.replace(/^www\./, "");
+  return h === host || h.endsWith(`.${host}`);
+};
+const httpsUrl = (host?: string) => z.string().trim().url("Enter a full URL.").refine((u) => /^https?:\/\//.test(u) && (!host || hostMatches(u, host)), host ? `Use a ${host} link.` : "Use an http(s) link.");
 
 export const problemSchema = z.object({
   title: z.string().trim().min(6, "Give the problem a clear title.").max(160),

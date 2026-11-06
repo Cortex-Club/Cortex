@@ -54,9 +54,12 @@ auth.post("/register", async (c) => {
 
 auth.post("/login", async (c) => {
   const d = await body(c, z.object({ email, password: z.string().min(1).max(128) }));
-  // Per-IP cap stops one address spraying passwords across many accounts; per-account cap stops targeted guessing.
+  // Per-IP cap stops one address spraying passwords across many accounts; the IP+account cap stops one address
+  // hammering one account; the account-only cap stops guessing spread across many IPs. That last one is looser so a
+  // stranger cannot lock the real owner out cheaply.
   await rateLimit(`login-ip:${clientIp(c)}`, 50, 15 * 60_000, "Too many sign-in attempts. Try again in a few minutes.");
   await rateLimit(`login:${clientIp(c)}:${d.email}`, 8, 15 * 60_000, "Too many sign-in attempts. Try again in a few minutes.");
+  await rateLimit(`login-acct:${d.email}`, 30, 15 * 60_000, "Too many sign-in attempts for this account. Try again in a few minutes.");
   const user = await db.user.findUnique({ where: { email: d.email }, include: { profile: { select: { slug: true } } } });
   // Constant-ish work either way so response timing does not reveal whether the account exists.
   // An account without a password (Google/GitHub only) never matches; the dummy compare only evens out timing.

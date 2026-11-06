@@ -54,6 +54,9 @@ teams.patch("/:id", async (c) => {
   const v = need(c, "team.collaborate");
   const team = await leadOf(c.req.param("id"), v);
   const d = await body(c, teamSchema.partial().extend({ status: z.enum(TEAM_STATUS).optional() }));
+  // A lead may archive their own team, but an archived team is frozen for everyone except moderators, so a
+  // moderator's archive cannot be undone by the lead.
+  if (team.status === "archived" && !v.perms.has("team.moderate")) throw new HttpError(403, "This team is archived. Ask a moderator to restore it.");
   const { skills, problemId, ...rest } = d;
   // Same rule as creating a team: only an approved challenge can be linked.
   if (problemId && !(await db.problem.findFirst({ where: { id: problemId, approval: "approved" } }))) throw new HttpError(422, "That challenge does not exist.", { problemId: "Choose an approved challenge." });

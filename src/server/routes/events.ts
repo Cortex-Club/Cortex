@@ -105,6 +105,8 @@ events.post("/:slug/register", async (c) => {
   }
   try {
     const registration = await db.$transaction(async (tx) => {
+      // Serialise registrations per event: without this row lock, two requests can both count "one seat left".
+      await tx.$queryRaw`SELECT id FROM "Event" WHERE id = ${e.id} FOR UPDATE`;
       const previousByEmail = await tx.eventRegistration.findUnique({ where: { eventId_email: { eventId: e.id, email: d.email } } });
       const previousByUser = associatedUser ? await tx.eventRegistration.findUnique({ where: { eventId_userId: { eventId: e.id, userId: associatedUser.id } } }) : null;
       if (previousByEmail && previousByUser && previousByEmail.id !== previousByUser.id) throw new HttpError(409, "An event registration already exists for this account or email.");
@@ -202,6 +204,7 @@ adminEvents.post("/:id/registrations/:registrationId/cancel", async (c) => {
   if (registration.status === "cancelled") throw new HttpError(409, "This registration is already cancelled.");
   const promote = registration.status === "confirmed";
   await db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Event" WHERE id = ${eventId} FOR UPDATE`; // same lock as registering
     await tx.eventRegistration.update({ where: { id: registration.id }, data: { status: "cancelled" } });
     if (promote) {
       const next = await tx.eventRegistration.findFirst({ where: { eventId, status: "waitlisted" }, orderBy: { createdAt: "asc" } });
