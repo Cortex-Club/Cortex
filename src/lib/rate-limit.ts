@@ -73,16 +73,12 @@ export async function rateLimit(key: string, limit: number, windowMs: number, me
   }
 }
 
-/** True when `key` has already used up `limit` in its current window. Reads only: does not count as a request. */
-export async function overLimit(key: string, limit: number): Promise<boolean> {
+/** Give back one request taken by rateLimit() (e.g. a reserved login attempt that turned out to succeed). */
+export async function refundLimit(key: string) {
   const bucketKey = digest(key);
-  const now = new Date();
-  try {
-    const bucket = await db.rateLimitBucket.findUnique({ where: { key: bucketKey } });
-    if (bucket) return bucket.resetAt > now && bucket.count >= limit;
-  } catch { /* table not migrated / DB down: fall through to the per-instance buckets */ }
   const local = fallbackBuckets.get(bucketKey);
-  return !!local && local.reset > now.getTime() && local.count >= limit;
+  if (local && local.count > 0) local.count -= 1;
+  await db.rateLimitBucket.updateMany({ where: { key: bucketKey, count: { gt: 0 } }, data: { count: { decrement: 1 } } }).catch(() => undefined);
 }
 
 /** Forget a key's window entirely (e.g. after the account owner proves themselves by resetting the password). */

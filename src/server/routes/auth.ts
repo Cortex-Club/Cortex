@@ -6,7 +6,7 @@ import { appUrl, safePath, uniqueSlug } from "@/lib/utils";
 import { authUrl, fetchIdentity, isProvider, type Identity, type Provider } from "@/lib/oauth";
 import { randomToken, safeEqual, sha256 } from "@/lib/crypto";
 import { sendTemplate } from "@/lib/email";
-import { clearLimit, overLimit, rateLimit } from "@/lib/rate-limit";
+import { clearLimit, rateLimit, refundLimit } from "@/lib/rate-limit";
 import { audit } from "@/lib/audit";
 import { body, clientIp, needUser, ok, router, viewerOf } from "../core";
 
@@ -58,19 +58,18 @@ auth.post("/register", async (c) => {
 auth.post("/login", async (c) => {
   const d = await body(c, z.object({ email, password: z.string().min(1).max(128) }));
   // Per-IP cap stops one address spraying passwords across many accounts; the IP+account cap stops one address
-  // hammering one account. The account-only cap stops guessing spread across many IPs: it counts FAILED attempts
-  // only, and a password reset clears it, so a stranger who trips it cannot keep the real owner out.
+  // hammering one account. The account-only cap stops guessing spread across many IPs. Each attempt reserves a slot
+  // atomically BEFORE the password check (so a parallel burst cannot overshoot), and a successful sign-in refunds it,
+  // so only failures accumulate; a password reset clears it, so a stranger who trips it cannot keep the owner out.
   await rateLimit(`login-ip:${clientIp(c)}`, 50, 15 * 60_000, "Too many sign-in attempts. Try again in a few minutes.");
   await rateLimit(`login:${clientIp(c)}:${d.email}`, 8, 15 * 60_000, "Too many sign-in attempts. Try again in a few minutes.");
-  if (await overLimit(loginAccountKey(d.email), LOGIN_ACCOUNT_FAILURES)) throw new HttpError(429, "Too many failed sign-in attempts for this account. Reset your password to sign in now, or try again in a few minutes.");
+  await rateLimit(loginAccountKey(d.email), LOGIN_ACCOUNT_FAILURES, 15 * 60_000, "Too many failed sign-in attempts for this account. Reset your password to sign in now, or try again in a few minutes.");
   const user = await db.user.findUnique({ where: { email: d.email }, include: { profile: { select: { slug: true } } } });
   // Constant-ish work either way so response timing does not reveal whether the account exists.
   // An account without a password (Google/GitHub only) never matches; the dummy compare only evens out timing.
   const valid = user?.passwordHash ? await verifyPassword(d.password, user.passwordHash) : (await verifyPassword(d.password, await dummyHash()), false);
-  if (!user || !valid) {
-    await rateLimit(loginAccountKey(d.email), LOGIN_ACCOUNT_FAILURES, 15 * 60_000).catch(() => undefined); // record the failure
-    throw new HttpError(401, "Incorrect email or password.");
-  }
+  if (!user || !valid) throw new HttpError(401, "Incorrect email or password."); // the reserved slot stays used
+  await refundLimit(loginAccountKey(d.email));
   if (user.accountStatus !== "active") throw new HttpError(403, "This account has been restricted. Contact the society if you think this is a mistake.");
   await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
   await startSession(c, user.id);
