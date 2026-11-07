@@ -12,7 +12,9 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-event
 
 /* ── Wordmark (shared MazeC + ORTEX) ── */
 .wordmark { display: inline-flex; align-items: center; gap: 0.06em; font: 800 1.2rem/1 var(--font-mark); letter-spacing: 0.08em; color: var(--fg); }
-.wordmark .wm-c { width: 0.95em; height: 0.95em; color: var(--fg); }
+/* The maze C sits on the capitals: about their height (0.73em) plus a little overshoot, centred on them rather than
+   on the line box, which has descender room below the caps. */
+.wordmark .wm-c { width: 0.8em; height: 0.8em; translate: 0 -0.03em; color: var(--fg); }
 .wordmark .wm-x.accent { color: var(--accent); }
 
 /* ── Opening sequence ── */
@@ -26,7 +28,7 @@ html[data-loader="1"] .loader { position: fixed; inset: 0; z-index: 90; display:
 .ld-bottom { bottom: 0; }
 .ld-inner { position: relative; display: flex; flex-direction: column; align-items: center; gap: 22px; }
 .ld-mark { display: flex; align-items: center; gap: 0.04em; font: 800 clamp(3rem, 11vw, 9rem)/1 var(--font-mark); letter-spacing: 0.06em; }
-.ld-c { width: 0.92em; height: 0.92em; color: var(--ld-ink); }
+.ld-c { width: 0.8em; height: 0.8em; translate: 0 -0.05em; color: var(--ld-ink); } /* as .wm-c; .ld-rest adds 0.04em below */
 .ld-rest { display: inline-flex; overflow: hidden; padding-bottom: 0.04em; }
 .ld-rest span { display: inline-block; }
 .ld-rest .accent, .ld-tag .accent { color: var(--ld-accent); }
