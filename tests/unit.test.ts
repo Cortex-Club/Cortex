@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { appUrl, slugify, parseList, toList, excerptOf, readingMinutes, safePath } from "@/lib/utils";
+import { appUrl, describeDevice, slugify, parseList, toList, excerptOf, readingMinutes, safePath } from "@/lib/utils";
 import { authUrl, enabledProviders, pkceChallenge } from "@/lib/oauth";
 import { decryptField, encryptField, safeEqual } from "@/lib/crypto";
 import { canManageRoadmap, type Viewer } from "@/lib/auth";
@@ -308,6 +308,15 @@ describe("markdown images", () => {
     const outside = html("![pixel](https://tracker.example/p.gif)");
     expect(outside).not.toContain("<img");
     expect(outside).toContain('href="https://tracker.example/p.gif"');
+  });
+});
+
+describe("sign-in alert", () => {
+  it("summarises the browser without echoing the raw header", () => {
+    expect(describeDevice("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36")).toBe("Chrome on Windows");
+    expect(describeDevice("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1")).toBe("Safari on iOS");
+    expect(describeDevice("<script>alert(1)</script>")).toBe("a browser on an unknown device");
+    expect(templates.newSignIn({ name: "<b>x</b>", device: "Chrome on Windows", when: "today" }).html).not.toContain("<b>x</b>");
   });
 });
 

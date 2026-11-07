@@ -89,3 +89,10 @@ export function initials(name: string): string {
 /** A same-site path to redirect to, or null. One leading "/", then no "/" or "\\" (browsers read "/\\x" as "//x"),
  *  no control characters, and no "{...}" placeholders that the login form fills in. */
 export const safePath = (n?: string | null): string | null => (n && /^\/(?![/\\])[^\\{}\u0000-\u001f]*$/.test(n) ? n : null);
+
+/** "Chrome on Windows"-style summary of a User-Agent header, for the sign-in email; never the raw header. */
+export function describeDevice(ua: string) {
+  const browser = /Edg\//.test(ua) ? "Edge" : /OPR\/|Opera/.test(ua) ? "Opera" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "a browser";
+  const os = /Android/.test(ua) ? "Android" : /iPhone|iPad|iPod/.test(ua) ? "iOS" : /Windows/.test(ua) ? "Windows" : /Mac OS X|Macintosh/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : "an unknown device";
+  return `${browser} on ${os}`;
+}

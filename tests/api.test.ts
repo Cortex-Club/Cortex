@@ -651,6 +651,34 @@ d("CORTEX API", () => {
     });
   });
 
+  describe("maintenance", () => {
+    const cron = process.env.CRON_SECRET ? it : it.skip;
+    cron("daily cron applies the retention periods and keeps everything recent", async () => {
+      const day = 864e5, now = Date.now();
+      const old = await db.event.create({ data: { slug: `old-${uniq()}`, title: "Long-past meetup", summary: "Happened over a year ago.", description: "Old.", startsAt: new Date(now - 400 * day), createdById: (await db.user.findFirstOrThrow()).id } });
+      const fresh = await db.event.create({ data: { slug: `fresh-${uniq()}`, title: "Recent meetup", summary: "Happened last month.", description: "New.", startsAt: new Date(now - 30 * day), createdById: old.createdById } });
+      for (const e of [old, fresh]) await db.eventRegistration.create({ data: { eventId: e.id, name: "Attendee", email: `a-${uniq()}@test.cortex`, code: uniq() } });
+      const oldLog = await db.auditLog.create({ data: { action: "test.old", createdAt: new Date(now - 800 * day) } });
+      const newLog = await db.auditLog.create({ data: { action: "test.new" } });
+
+      const r = await fetch(`${BASE}/api/cron/email`, { headers: { Authorization: `Bearer ${process.env.CRON_SECRET}` } });
+      expect(r.status).toBe(200);
+      expect(await db.eventRegistration.count({ where: { eventId: old.id } })).toBe(0);
+      expect(await db.eventRegistration.count({ where: { eventId: fresh.id } })).toBe(1);
+      expect(await db.auditLog.findUnique({ where: { id: oldLog.id } })).toBeNull();
+      expect(await db.auditLog.findUnique({ where: { id: newLog.id } })).not.toBeNull();
+      expect((await fetch(`${BASE}/api/cron/email`)).status).toBe(401);
+    });
+
+    it("accepts CSP violation reports without an account and answers 204", async () => {
+      const r = await fetch(`${BASE}/api/csp-report`, { method: "POST", headers: { "Content-Type": "application/csp-report" }, body: JSON.stringify({ "csp-report": { "document-uri": `${BASE}/`, "effective-directive": "script-src-elem", "blocked-uri": "https://evil.example/x.js" } }) });
+      expect(r.status).toBe(204);
+      expect((await fetch(`${BASE}/api/csp-report`, { method: "POST", body: "not json" })).status).toBe(400);
+      // A report from a page whose URL holds a token is still accepted (the logger drops the query).
+      expect((await fetch(`${BASE}/api/csp-report`, { method: "POST", body: JSON.stringify({ "csp-report": { "document-uri": `${BASE}/reset-password?token=secret-reset-token`, "blocked-uri": "inline" } }) })).status).toBe(204);
+    });
+  });
+
   describe("two-factor login", () => {
     // The secret only ever leaves the server once, in the setup response, exactly as the user's app would see it.
     const codeFor = (secret: string, offsetSteps = 0) => totpAt(secret, Math.floor(Date.now() / 30_000) + offsetSteps);

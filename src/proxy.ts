@@ -22,6 +22,7 @@ export function proxy(request: NextRequest) {
     "font-src 'self' data:",
     "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
     "upgrade-insecure-requests",
+    "report-uri /api/csp-report",
   ].join("; ");
 
   const headers = new Headers(request.headers);
