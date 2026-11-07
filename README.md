@@ -150,7 +150,7 @@ Do not run destructive resets against Supabase. The old `storage/uploads` folder
 
 ## Backups
 
-`.github/workflows/backup.yml` runs on the 1st of every month (and on demand: **Actions → Back up production database → Run workflow**). It dumps the app's `public` schema with `pg_dump` 17, encrypts it with AES-256 using `BACKUP_PASSPHRASE`, and keeps it as a workflow artifact for 90 days. The dump is never stored unencrypted.
+`.github/workflows/backup.yml` runs every Monday (and on demand: **Actions → Back up production database → Run workflow**). It dumps the app's `public` schema with `pg_dump` 17, encrypts it with AES-256 using `BACKUP_PASSPHRASE`, and keeps it as a workflow artifact for 90 days. The dump is never stored unencrypted.
 
 One-time setup: **Settings → Environments → `production` → Add environment secret** named `BACKUP_PASSPHRASE`, 20+ random characters. Keep a copy somewhere safe outside GitHub (a password manager): without it the backups cannot be opened.
 

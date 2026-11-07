@@ -1,12 +1,12 @@
 name: Back up production database
 
-# Monthly encrypted pg_dump of the app's schema, kept as a private workflow artifact for 90 days. The Supabase free
+# Weekly encrypted pg_dump of the app's schema, kept as a private workflow artifact for 90 days. The Supabase free
 # plan has no point-in-time restore, so this is the copy to fall back on. Restore steps: README → "Backups".
 # Setup: add BACKUP_PASSPHRASE (20+ characters, stored somewhere safe outside GitHub) to the production environment.
 
 on:
   schedule:
-    - cron: "17 3 1 * *" # 03:17 UTC on the 1st of every month
+    - cron: "17 3 * * 1" # 03:17 UTC every Monday; with 90-day retention about 13 backups are kept
   workflow_dispatch:
 
 concurrency:
