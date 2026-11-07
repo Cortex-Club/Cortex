@@ -21,12 +21,12 @@ export async function SiteFooter() {
           </div>
           {COLUMNS.map((col) => (
             <nav key={col.title} aria-label={col.title}>
-              <h4>{col.title}</h4>
+              <h2 className="footer-heading">{col.title}</h2>
               <ul>{col.links.map(([label, href]) => <li key={href}><Link href={href}>{label}</Link></li>)}</ul>
             </nav>
           ))}
           <div>
-            <h4>Contact</h4>
+            <h2 className="footer-heading">Contact</h2>
             <ul>
               {c.email && <li><a href={`mailto:${c.email}`}>{c.email}</a></li>}
               {c.github && <li><a href={c.github} rel="noopener noreferrer" target="_blank">GitHub</a></li>}

@@ -27,6 +27,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
           <div className="field"><label htmlFor="skill">Skill</label><input id="skill" className="input" name="skill" defaultValue={sp.skill} placeholder="e.g. PyTorch" /></div>
           <div className="field"><label htmlFor="status">Status</label><select id="status" name="status" className="input" defaultValue={sp.status ?? ""}><option value="">Not archived</option>{TEAM_STATUS.map((s) => <option key={s} value={s}>{s}</option>)}</select></div>
         </FilterForm>
+        <h2 className="sr-only">Teams</h2>
         {res.items.length ? (
           <div className="grid c3">
             {res.items.map((t) => (

@@ -30,6 +30,7 @@ export default async function ProblemsPage({ searchParams }: { searchParams: Pro
           <div className="field"><label htmlFor="stage">Status</label>
             <select id="stage" name="stage" className="input" defaultValue={sp.stage ?? ""}><option value="">Any</option>{PROBLEM_STAGES.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}</select></div>
         </FilterForm>
+        <h2 className="sr-only">Challenges</h2>
         {res.items.length ? <div className="grid c3">{res.items.map((p) => <ProblemCard key={p.id} p={p} />)}</div> : <Empty>No challenges match. {canSuggest && <Link href="/problems/suggest" className="link">Suggest one</Link>}</Empty>}
         <Pagination page={res.page} pages={res.pages} base="/problems" params={{ q: sp.q, difficulty: sp.difficulty, stage: sp.stage }} />
       </div>

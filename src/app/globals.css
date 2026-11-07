@@ -35,6 +35,7 @@
   --line-strong: rgb(17 17 19 / 0.24);
   --accent: #c8102e;
   --accent-fg: #fff;
+  --accent-fill: var(--accent); /* background behind --accent-fg text */
   --glass: rgb(247 246 243 / 0.72);
   --shadow: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 20px 50px -30px rgb(60 20 20 / 0.35);
   --header-h: 72px;
@@ -51,6 +52,8 @@
   --line-strong: rgb(236 235 231 / 0.22);
   --accent: #ef2b47;
   --accent-fg: #fff;
+  /* Red text on this dark background needs the lighter red, white text on a red fill the darker one (4.9:1). */
+  --accent-fill: #dc1c37;
   --glass: rgb(16 16 18 / 0.66);
   --shadow: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 24px 60px -28px rgb(0 0 0 / 0.8);
   color-scheme: dark;
@@ -77,7 +80,7 @@
   h3 { font-size: 1.3rem; letter-spacing: -0.02em; line-height: 1.15; }
   h4 { font-size: 1rem; letter-spacing: -0.01em; }
   p { margin: 0 0 1em; text-wrap: pretty; }
-  ::selection { background: var(--accent); color: var(--accent-fg); }
+  ::selection { background: var(--accent-fill); color: var(--accent-fg); }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
   hr { border: 0; border-top: 1px solid var(--line); margin: 32px 0; }
   table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
@@ -96,7 +99,7 @@
 @layer components {
   .container { width: 100%; max-width: var(--maxw); margin-inline: auto; padding-inline: clamp(16px, 4vw, 40px); }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .skip-link { position: absolute; left: 16px; top: -60px; z-index: 200; background: var(--accent); color: var(--accent-fg); padding: 10px 16px; border-radius: 999px; }
+  .skip-link { position: absolute; left: 16px; top: -60px; z-index: 200; background: var(--accent-fill); color: var(--accent-fg); padding: 10px 16px; border-radius: 999px; }
   .skip-link:focus { top: 16px; }
   .muted { color: var(--muted); }
   .small { font-size: 0.875rem; }
@@ -125,12 +128,12 @@
   .btn:hover::before { transform: none; }
   .btn:active { transform: scale(0.98); }
   .btn:disabled, .btn[aria-disabled="true"] { opacity: .5; pointer-events: none; }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); }
   .btn.primary::before { background: var(--fg); }
   .btn.primary:hover { color: var(--bg); border-color: var(--fg); }
   .btn.danger { border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent); }
-  .btn.danger::before { background: var(--accent); }
-  .btn.danger:hover { color: var(--accent-fg); border-color: var(--accent); }
+  .btn.danger::before { background: var(--accent-fill); }
+  .btn.danger:hover { color: var(--accent-fg); border-color: var(--accent-fill); }
   .btn.sm { height: 36px; padding: 0 15px; font-size: 0.84rem; }
   .btn.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
   .btn .btn-arrow { transition: transform .45s var(--ease-out-expo); }

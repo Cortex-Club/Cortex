@@ -39,7 +39,7 @@
 .auth-foot { margin: 22px 0 0; padding-top: 20px; border-top: 1px solid color-mix(in srgb, var(--fg) 9%, transparent); text-align: center; }
 @keyframes auth-rise { from { opacity: 0; transform: translateY(28px) scale(.98); filter: blur(6px); } }
 @media (prefers-reduced-motion: reduce) { .auth-card { animation: none; } }
-.chip.solid { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.chip.solid { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); }
 .alert.warn { border-left-color: #d98a00; }
 .filters .field { flex: 1 1 160px; }
 .filters .field.grow { flex: 2 1 240px; }
@@ -92,7 +92,7 @@ details.panel > .inner { padding: 16px 18px 18px; border-top: 1px solid var(--li
 .admin-nav a { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 38px; padding: 0 12px; border-radius: 999px; font-size: 0.88rem; color: var(--muted); transition: background .2s, color .2s; }
 .admin-nav a:hover { color: var(--fg); background: color-mix(in srgb, var(--fg) 5%, transparent); }
 .admin-nav a[aria-current="page"] { color: var(--fg); background: color-mix(in srgb, var(--accent) 14%, transparent); }
-.admin-nav .count { min-width: 22px; padding: 2px 7px; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font: 600 0.68rem/1.3 var(--font-mono); text-align: center; }
+.admin-nav .count { min-width: 22px; padding: 2px 7px; border-radius: 999px; background: var(--accent-fill); color: var(--accent-fg); font: 600 0.68rem/1.3 var(--font-mono); text-align: center; }
 .admin-nav .grp { padding: 14px 12px 4px; font: 500 0.66rem var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 @media (max-width: 900px) {
   .admin-shell { grid-template-columns: 1fr; gap: 20px; }
