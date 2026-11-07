@@ -61,6 +61,7 @@ admin.post("/users/:id/status", async (c) => {
   if (id === v.id) throw new HttpError(409, "You cannot change your own account status.");
   const target = await db.user.findUnique({ where: { id }, include: { profile: true } });
   if (!target) throw new HttpError(404, "User not found.");
+  if (target.accountStatus === "deleted") throw new HttpError(409, "This account was deleted by its owner and cannot be restored.");
   await db.user.update({ where: { id }, data: { accountStatus: d.action === "suspend" ? "suspended" : "active" } });
   if (d.action === "suspend") await db.session.deleteMany({ where: { userId: id } });
   await audit(v.id, d.action === "suspend" ? "user.suspend" : "user.restore", { type: "user", id }, { reason: d.reason });

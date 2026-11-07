@@ -4,6 +4,8 @@ export type AuditAction =
   | "auth.register"
   | "auth.oauth_link"
   | "auth.oauth_unlink"
+  | "account.export"
+  | "account.delete"
   | "auth.2fa_enable"
   | "auth.2fa_disable"
   | "auth.2fa_recovery_codes"

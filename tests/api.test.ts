@@ -757,6 +757,63 @@ d("CORTEX API", () => {
     });
   });
 
+  describe("your data", () => {
+    it("exports your own data and none of the secrets", async () => {
+      const u = await registerVerified("Data Export");
+      await u.c.patch("/api/me/profile", { bio: "I like graphs.", contactPhone: "+91 99999 00000" });
+      const r = await u.c.get("/api/me/export");
+      expect(r.status).toBe(200);
+      expect(r.data.account.email).toBe(u.email);
+      expect(r.data.profile.bio).toBe("I like graphs.");
+      expect(r.data.profile.contactPhone).toBe("+91 99999 00000"); // decrypted for its owner
+      const text = JSON.stringify(r.data);
+      for (const secret of ["passwordHash", "totpSecret", "recoveryCodes", "tokenHash", "enc:v1:"]) expect(text).not.toContain(secret);
+      expect((await new Client().get("/api/me/export")).status).toBe(401);
+    });
+
+    it("never hands an unverified account the guest registrations made under its email", async () => {
+      const startsAt = new Date(Date.now() + 7 * 86400_000).toISOString();
+      const ev = await admin.post("/api/admin/events", { title: `Guest meetup ${uniq()}`, summary: "A meetup with a guest registration.", description: "Guests register without an account.", startsAt, published: true });
+      const email = `guest-${uniq()}@test.cortex`;
+      expect((await new Client().post(`/api/events/${ev.data.slug}/register`, { name: "Real Guest", email, consent: true, answers: {} })).status).toBe(201);
+      // Someone else signs up with that address but never verifies it.
+      const squatter = new Client();
+      expect((await squatter.post("/api/auth/register", { name: "Squatter", email, password: PASSWORD })).status).toBe(200);
+      expect((await squatter.get("/api/me/export")).data.eventRegistrations).toEqual([]);
+      expect((await squatter.post("/api/me/delete", { confirm: "delete my account", password: PASSWORD })).status).toBe(200);
+      expect(await db.eventRegistration.count({ where: { eventId: ev.data.id, email } })).toBe(1); // the guest's seat survives
+    });
+
+    it("deletes an account: login gone, profile gone, the email free again", async () => {
+      const u = await registerVerified("Leaving Soon");
+      expect((await u.c.post("/api/me/delete", { confirm: "yes", password: PASSWORD })).status).toBe(422);
+      expect((await u.c.post("/api/me/delete", { confirm: "delete my account", password: "wrong-password-1" })).status).toBe(422);
+      expect((await u.c.post("/api/me/delete", { confirm: "delete my account", password: PASSWORD })).status).toBe(200);
+
+      expect((await u.c.get("/api/auth/me")).data.user).toBeNull();
+      expect((await new Client().post("/api/auth/login", { email: u.email, password: PASSWORD })).status).toBe(401);
+      expect((await new Client().get(`/api/members/${u.slug}`)).status).toBe(404);
+      const row = await db.user.findUniqueOrThrow({ where: { id: u.id }, include: { profile: true } });
+      expect(row.accountStatus).toBe("deleted");
+      expect(row.passwordHash).toBeNull();
+      expect(row.profile?.displayName).toBe("Deleted member");
+      expect(await db.auditLog.count({ where: { targetId: u.id, action: "account.delete" } })).toBe(1);
+      // The address can sign up again as a brand-new account.
+      expect((await new Client().post("/api/auth/register", { name: "Back Again", email: u.email, password: PASSWORD })).status).toBe(200);
+      // Admins cannot "restore" a deleted account.
+      expect((await admin.post(`/api/admin/users/${u.id}/status`, { action: "restore" })).status).toBe(409);
+    });
+
+    it("needs a live 2FA code to delete an account that uses 2FA", async () => {
+      const u = await registerVerified("Careful Leaver");
+      const setup = await u.c.post("/api/me/2fa/setup", { password: PASSWORD });
+      expect((await u.c.post("/api/me/2fa/enable", { code: totpAt(setup.data.secret, Math.floor(Date.now() / 30_000)) })).status).toBe(200);
+      expect((await u.c.post("/api/me/delete", { confirm: "delete my account", password: PASSWORD })).status).toBe(422);
+      const used = (await db.user.findUniqueOrThrow({ where: { id: u.id } })).totpLastStep!;
+      expect((await u.c.post("/api/me/delete", { confirm: "delete my account", password: PASSWORD, code: totpAt(setup.data.secret, used + 1) })).status).toBe(200);
+    });
+  });
+
   describe("uploads", () => {
     it("accepts images by content and rejects everything else", async () => {
       const u = await registerVerified("Up Loader");
