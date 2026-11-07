@@ -17,6 +17,7 @@ export const ORG = {
   alternateName: "CORTEX AI-Focused Society",
   url: abs("/"),
   logo: abs("/icon.svg"),
+  sameAs: ["https://www.instagram.com/thecortex.dce/"],
   description: "A college-wide community at Dronacharya College of Engineering, Gurugram, for students interested in artificial intelligence, software, data and technology.",
   parentOrganization: { "@type": "CollegeOrUniversity", name: "Dronacharya College of Engineering", address: { "@type": "PostalAddress", addressLocality: "Gurugram", addressRegion: "Haryana", addressCountry: "IN" } },
 };
