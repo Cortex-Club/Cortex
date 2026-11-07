@@ -23,6 +23,7 @@ if (!process.env.DATABASE_URL) try { process.loadEnvFile(); } catch {}
  * profile: { create: { contactPhone } }) would bypass it. None exist; add the model's hook there if one appears.
  */
 export const ENCRYPTED_FIELDS = {
+  user: ["totpSecret"],
   profile: ["contactEmail", "contactPhone"],
   membershipApplication: ["collegeEmail", "experience", "motivation", "answers"],
   eventRegistration: ["answers"],
@@ -52,11 +53,13 @@ const decryptRead = <F extends string>(field: F) => ({ needs: { [field]: true } 
 function withFieldEncryption(client: PrismaClient) {
   return client.$extends({
     query: {
+      user: encryptWrites(ENCRYPTED_FIELDS.user),
       profile: encryptWrites(ENCRYPTED_FIELDS.profile),
       membershipApplication: encryptWrites(ENCRYPTED_FIELDS.membershipApplication),
       eventRegistration: encryptWrites(ENCRYPTED_FIELDS.eventRegistration),
     },
     result: {
+      user: { totpSecret: decryptRead("totpSecret") },
       profile: { contactEmail: decryptRead("contactEmail"), contactPhone: decryptRead("contactPhone") },
       membershipApplication: {
         collegeEmail: decryptRead("collegeEmail"),

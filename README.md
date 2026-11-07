@@ -49,6 +49,7 @@ tests/                 unit.test.ts (no server) and api.test.ts (against a runni
 - Production credentials are held in Vercel Project Settings → Environment Variables. The bootstrap command reads `ADMIN_EMAIL` and `ADMIN_PASSWORD` (or the `SEED_ADMIN_*` fallback). Never put actual credentials in this file, source code, Git, screenshots, or support messages.
 - Rotate credentials by updating both production variables, then run `npm run admin:sync:production` from a trusted machine with a private `.env.production` containing the matching production `DATABASE_URL` and admin variables. A changed password revokes that account's existing sessions. Do not run this during ordinary builds or deployments.
 - `npm run build` deliberately does not synchronize, create, or reset admin accounts.
+- Two-factor login (authenticator app codes): any account can turn it on at `/dashboard/settings`; admins see a reminder in `/admin` until they do. It applies to password and Google/GitHub sign-in alike. Each user gets 10 one-time recovery codes. If someone loses both phone and codes, an administrator with `role.assign` can use **Reset two-factor login** at `/admin/users` after confirming who is asking (audited, emailed to the user, and their sessions end).
 
 ### Roles and permissions
 

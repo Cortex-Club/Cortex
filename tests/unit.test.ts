@@ -10,6 +10,7 @@ import { DEFAULT_ROLES, PERMISSIONS } from "@/lib/permissions";
 import { hasAdminAccess } from "@/lib/access";
 import { LEADERSHIP_POSTS, titleRank } from "@/lib/leadership";
 import { Hono } from "hono";
+import { base32Decode, base32Encode, totpAt, verifyTotp } from "@/lib/totp";
 import { z } from "zod";
 import { body, errorHandler, originGuard, type Env } from "@/server/core";
 import { hostMatches } from "@/server/routes/problems";
@@ -316,5 +317,24 @@ describe("sign-in alert", () => {
     expect(describeDevice("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1")).toBe("Safari on iOS");
     expect(describeDevice("<script>alert(1)</script>")).toBe("a browser on an unknown device");
     expect(templates.newSignIn({ name: "<b>x</b>", device: "Chrome on Windows", when: "today" }).html).not.toContain("<b>x</b>");
+  });
+});
+
+describe("TOTP", () => {
+  // RFC 6238 appendix B, SHA-1, secret "12345678901234567890"; the 6-digit code is the last 6 of the 8-digit vector.
+  const secret = base32Encode(Buffer.from("12345678901234567890"));
+  it("matches the RFC 6238 test vectors", () => {
+    expect(totpAt(secret, Math.floor(59 / 30))).toBe("287082");
+    expect(totpAt(secret, Math.floor(1111111109 / 30))).toBe("081804");
+    expect(totpAt(secret, Math.floor(1234567890 / 30))).toBe("005924");
+    expect(base32Decode(secret).toString()).toBe("12345678901234567890");
+  });
+  it("accepts one step of drift, refuses replays and junk", () => {
+    const now = 1234567890_000, step = Math.floor(now / 30_000);
+    expect(verifyTotp(secret, totpAt(secret, step), null, now)).toBe(step);
+    expect(verifyTotp(secret, totpAt(secret, step - 1), null, now)).toBe(step - 1);
+    expect(verifyTotp(secret, totpAt(secret, step - 2), null, now)).toBeNull();
+    expect(verifyTotp(secret, totpAt(secret, step), step, now)).toBeNull(); // already used
+    expect(verifyTotp(secret, "12a456", null, now)).toBeNull();
   });
 });

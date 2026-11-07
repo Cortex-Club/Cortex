@@ -11,6 +11,7 @@ export const OAUTH_ERRORS: Record<string, string> = {
   unverified: "Your email isn't verified with that provider. Verify it there, or sign up with email below.",
   unverified_account: "Verify your email address before connecting other sign-in methods.",
   taken: "That account is already connected to a different CORTEX account.",
+  reauth: "For your security, sign out and sign in again, then connect it within 10 minutes.",
   suspended: "This account has been restricted. Contact the society if you think this is a mistake.",
 };
 
