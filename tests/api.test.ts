@@ -914,6 +914,27 @@ d("CORTEX API", () => {
       expect((await db.profile.findUniqueOrThrow({ where: { userId: u.id } })).displayName).toBe("Wendy Edited");
     });
 
+    it("never hands a username that a homepage position points at to someone else", async () => {
+      const holder = await registerVerified("Seat Holder");
+      const name = `seat-${uniq()}`.slice(0, 30);
+      expect((await holder.c.patch("/api/me/profile", { username: name })).status).toBe(200);
+      const pos = await admin.post("/api/admin/leadership", { group: "leadership", title: `Treasurer ${uniq()}`, profileSlug: name, visible: true, sortOrder: 99 });
+      expect(pos.status).toBe(200);
+      const entry = await db.leadershipEntry.findFirstOrThrow({ where: { profileSlug: name } });
+
+      // An orphaned link (no profile behind it any more) still reserves the name.
+      await db.leadershipEntry.create({ data: { group: "leadership", name: "Orphan", title: "Orphan seat", profileSlug: `orphan-${name}`.slice(0, 30) } });
+      const squatter = await registerVerified("Seat Squatter");
+      expect((await squatter.c.patch("/api/me/profile", { username: `orphan-${name}`.slice(0, 30) })).status).toBe(409);
+
+      // Deleting the account vacates the position, so nobody inherits it.
+      expect((await holder.c.post("/api/me/delete", { password: PASSWORD, confirm: "delete my account" })).status).toBe(200);
+      const after = await db.leadershipEntry.findUniqueOrThrow({ where: { id: entry.id } });
+      expect(after.profileSlug).toBeNull();
+      expect(after.name).toBe("Vacant");
+      await db.leadershipEntry.deleteMany({ where: { OR: [{ id: entry.id }, { profileSlug: `orphan-${name}`.slice(0, 30) }] } });
+    });
+
     it("sends a brand-new account to the welcome step after sign-in", async () => {
       const c = new Client();
       const email = `fresh-${uniq()}@test.cortex`;

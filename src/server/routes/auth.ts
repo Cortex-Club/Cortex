@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { HttpError, SESSION_COOKIE, createSession, destroySession, grantRole, hashPassword, sessionCookieOptions, sessionIsFresh, verifyPassword } from "@/lib/auth";
 import { appUrl, describeDevice, safePath, uniqueSlug } from "@/lib/utils";
 import { importAvatar } from "../media";
+import { usernameAvailable } from "../profile-update";
 import { authUrl, fetchIdentity, isProvider, type Identity, type Provider } from "@/lib/oauth";
 import { randomToken, safeEqual, sha256 } from "@/lib/crypto";
 import { sendTemplate } from "@/lib/email";
@@ -78,7 +79,7 @@ auth.post("/register", async (c) => {
   const d = await body(c, z.object({ name: z.string().trim().min(2, "Enter your name.").max(80), email, password }));
   if (await db.user.findUnique({ where: { email: d.email } })) throw new HttpError(409, "An account with this email already exists.", { email: "Already registered — try signing in." });
 
-  const slug = await uniqueSlug(d.name, async (s) => !!(await db.profile.findUnique({ where: { slug: s } })));
+  const slug = await uniqueSlug(d.name, async (s) => !(await usernameAvailable(s)));
   const user = await db.user.create({
     data: { email: d.email, passwordHash: await hashPassword(d.password), profile: { create: { slug, displayName: d.name } } },
   });
@@ -270,7 +271,7 @@ async function resolveUser(p: Provider, id: Identity): Promise<{ userId: string 
 
   const name = (id.name?.trim() || id.email.split("@")[0]!).slice(0, 80);
   // A GitHub handle is already a username people know you by: start from it (the welcome step can change it).
-  const slug = await uniqueSlug(id.login ?? name, async (s) => !!(await db.profile.findUnique({ where: { slug: s } })));
+  const slug = await uniqueSlug(id.login ?? name, async (s) => !(await usernameAvailable(s)));
   const user = await db.user.create({
     data: {
       email: id.email, passwordHash: null, emailVerifiedAt: new Date(),

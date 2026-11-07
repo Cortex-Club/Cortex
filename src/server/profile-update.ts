@@ -50,9 +50,18 @@ export const profileSchema = z.object({
 });
 export type ProfileInput = z.infer<typeof profileSchema>;
 
+/**
+ * Is this username free for `userId`? Homepage positions link to a profile by username, so a name that a
+ * position still points at stays taken even with no profile behind it: otherwise whoever claimed it next would
+ * inherit the title ("Vice President") and the homepage slot.
+ */
 export async function usernameAvailable(username: string, userId?: string) {
-  const p = await db.profile.findUnique({ where: { slug: username }, select: { userId: true } });
-  return !p || p.userId === userId;
+  const [p, linked] = await Promise.all([
+    db.profile.findUnique({ where: { slug: username }, select: { userId: true } }),
+    db.leadershipEntry.findFirst({ where: { profileSlug: username }, select: { id: true } }),
+  ]);
+  if (p) return p.userId === userId;
+  return !linked;
 }
 
 /**
