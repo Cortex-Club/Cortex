@@ -6,6 +6,7 @@ import { parseList, toList } from "@/lib/utils";
 import { getSetting } from "@/server/site";
 import { rateLimit } from "@/lib/rate-limit";
 import { body, need, ok, router } from "../core";
+import { checkAnswers } from "../profile-update";
 
 export const membership = router();
 
@@ -60,14 +61,7 @@ membership.post("/", async (c) => {
   if (v.membership === "approved") throw new HttpError(409, "You are already a CORTEX member.");
   const d = await body(c, applicationSchema);
 
-  const extra = await db.applicationField.findMany({ where: { active: true } });
-  const fields: Record<string, string> = {};
-  for (const f of extra) {
-    const val = (d.answers[f.key] ?? "").trim();
-    if (f.required && !val) throw new HttpError(422, "Please check the highlighted fields.", { [`answers.${f.key}`]: `${f.label} is required.` });
-    if (f.type === "select" && val && !parseList(f.options).includes(val)) throw new HttpError(422, "Please check the highlighted fields.", { [`answers.${f.key}`]: "Choose one of the options." });
-    if (val) fields[f.key] = val;
-  }
+  const fields = await checkAnswers("join", d.answers);
   if (d.preferredDivisionId && !(await db.division.findUnique({ where: { id: d.preferredDivisionId } }))) throw new HttpError(422, "Unknown division.", { preferredDivisionId: "Pick one of the listed divisions." });
 
   const { interests, skills, answers: _a, ...rest } = d;
@@ -83,7 +77,7 @@ membership.post("/", async (c) => {
 /** Public config the application form renders from (core fields are fixed; extra fields are admin-managed). */
 membership.get("/form", async (c) => {
   const [fields, divisions] = await Promise.all([
-    db.applicationField.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
+    db.applicationField.findMany({ where: { active: true, form: "join" }, orderBy: { sortOrder: "asc" } }),
     db.division.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true } }),
   ]);
   return c.json({ fields: fields.map((f) => ({ key: f.key, label: f.label, help: f.help, type: f.type, options: parseList(f.options), required: f.required })), divisions });

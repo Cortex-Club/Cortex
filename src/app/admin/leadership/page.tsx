@@ -4,6 +4,7 @@ import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Act } from "@/components/ui/act";
 import { AutoForm, type FieldDef } from "@/components/ui/auto-form";
+import { Avatar } from "@/components/ui/misc";
 
 export const metadata: Metadata = { title: "Team page" };
 
@@ -13,13 +14,15 @@ export default async function Leadership() {
   const [rows, divisions, profiles] = await Promise.all([
     db.leadershipEntry.findMany({ orderBy: [{ group: "asc" }, { sortOrder: "asc" }] }),
     db.division.findMany({ orderBy: { sortOrder: "asc" } }),
-    db.profile.findMany({ where: { isPublic: true, user: { accountStatus: "active", emailVerifiedAt: { not: null } } }, select: { slug: true, displayName: true, branch: true, academicYear: true }, orderBy: { displayName: "asc" } }),
+    db.profile.findMany({ where: { isPublic: true, user: { accountStatus: "active", emailVerifiedAt: { not: null } } }, select: { slug: true, displayName: true, branch: true, academicYear: true, avatarUrl: true }, orderBy: { displayName: "asc" } }),
   ]);
+  // Type a username or name: the browser filters this list as you type (a native <datalist>).
   const profileOptions = profiles.map((p) => ({ value: p.slug, label: `${p.displayName}${p.branch || p.academicYear ? ` · ${[p.branch, p.academicYear].filter(Boolean).join(" · ")}` : ""}` }));
+  const bySlug = new Map(profiles.map((p) => [p.slug, p]));
   const fields: FieldDef[] = [
     { name: "group", label: "Group", type: "select", required: true, options: [{ value: "leadership", label: "Society leadership" }, { value: "division_lead", label: "Division lead" }, { value: "member", label: "Team member" }] },
     { name: "title", label: "Role / title", required: true },
-    { name: "profileSlug", label: "Assign a public account", type: "select", options: profileOptions, help: "The person's name, profile photo, GitHub, X and interests will come from their public profile." },
+    { name: "profileSlug", label: "Link a person by username", placeholder: "Start typing a username or name", suggestions: profileOptions, help: "Their name, photo, GitHub, X and interests come from their profile, and the title above shows as a tag on it." },
     { name: "name", label: "Display name if no account is linked", help: "Leave blank when assigning a profile above." },
     { name: "divisionId", label: "Division", type: "select", options: divisions.map((d) => ({ value: d.id, label: d.name })) },
     { name: "photoUrl", label: "Photo if no account is linked", type: "image" },
@@ -45,7 +48,7 @@ export default async function Leadership() {
       <details className="panel"><summary>Add a person</summary><div className="inner"><AutoForm columns url="/api/admin/leadership" submitLabel="Add" reset initial={{ group: "leadership", visible: true, sortOrder: 0 }} fields={fields} successMessage="Added." /></div></details>
       {rows.map((r) => (
         <details key={r.id} className="panel">
-          <summary><span><b>{r.name}</b> <span className="muted small">{r.title} · {r.group.replace("_", " ")}</span> {!r.visible && <span className="chip">hidden</span>}</span></summary>
+          <summary><span>{r.profileSlug && <Avatar name={r.name} src={bySlug.get(r.profileSlug)?.avatarUrl} />}<b>{r.name}</b> {r.profileSlug && <span className="mono small">@{r.profileSlug}</span>} <span className="muted small">{r.title} · {r.group.replace("_", " ")}</span> {!r.visible && <span className="chip">hidden</span>}</span></summary>
           <div className="inner stack">
             <AutoForm columns url={`/api/admin/leadership/${r.id}`} method="PUT" submitLabel="Save" fields={fields}
               initial={{ group: r.group, name: r.name, title: r.title, divisionId: r.divisionId ?? "", photoUrl: r.photoUrl ?? "", bio: r.bio ?? "", profileSlug: r.profileSlug ?? "", githubUrl: r.githubUrl ?? "", xUrl: r.xUrl ?? "", linkedinUrl: r.linkedinUrl ?? "", sortOrder: r.sortOrder, visible: r.visible }} />

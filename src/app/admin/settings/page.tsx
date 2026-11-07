@@ -35,23 +35,32 @@ export default async function PlatformSettings() {
     <div className="stack">
       <h1 style={{ fontSize: "1.6rem" }}>Platform settings</h1>
 
-      <section className="card stack" aria-labelledby="app-f">
-        <h2 id="app-f" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Membership application fields</h2>
-        <p className="small muted">The core fields (name, branch, year, interests, skills, division, GitHub, X, experience, motivation) are fixed. Add extra questions here; they are stored with each application.</p>
-        {fields.map((f) => (
-          <details key={f.id} className="panel">
-            <summary><span><b>{f.label}</b> <span className="muted small mono">{f.key}</span> {!f.active && <span className="chip">inactive</span>}</span></summary>
-            <div className="inner stack">
-              <AutoForm columns url={`/api/admin/application-fields/${f.id}`} method="PUT" submitLabel="Save" fields={FIELD_DEF} initial={{ label: f.label, help: f.help ?? "", type: f.type, options: parseList(f.options), sortOrder: f.sortOrder, required: f.required, active: f.active }} />
-              {f.active && <Act url={`/api/admin/application-fields/${f.id}`} method="DELETE" confirm="Deactivate this question? Past answers are kept." className="btn sm danger">Deactivate</Act>}
-            </div>
-          </details>
-        ))}
-        <details className="panel"><summary>Add a question</summary><div className="inner">
-          <AutoForm columns url="/api/admin/application-fields" submitLabel="Add question" reset initial={{ type: "text", active: true, sortOrder: fields.length }} successMessage="Question added."
-            fields={[{ name: "key", label: "Key (a-z, 0-9, _)", required: true, help: "Used internally; cannot be changed later." }, ...FIELD_DEF]} />
-        </div></details>
-      </section>
+      {([
+        { form: "join", title: "Membership application questions", text: "The core fields (name, branch, year, interests, skills, division, GitHub, X, experience, motivation) are fixed. Add extra questions here; they are stored with each application." },
+        { form: "welcome", title: "Welcome questions for new accounts", text: "Asked once, right after someone signs up (with Google, GitHub or email), after username, photo, branch, year, skills and interests. For example: how did you hear about CORTEX? Answers are shown to admins on Users & roles." },
+      ] as const).map((g) => {
+        const list = fields.filter((f) => f.form === g.form);
+        return (
+          <section key={g.form} className="card stack" aria-labelledby={`app-f-${g.form}`}>
+            <h2 id={`app-f-${g.form}`} style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>{g.title}</h2>
+            <p className="small muted">{g.text}</p>
+            {list.length === 0 && <p className="small muted">No questions yet.</p>}
+            {list.map((f) => (
+              <details key={f.id} className="panel">
+                <summary><span><b>{f.label}</b> <span className="muted small mono">{f.key}</span> {f.required && <span className="chip">required</span>} {!f.active && <span className="chip">inactive</span>}</span></summary>
+                <div className="inner stack">
+                  <AutoForm columns url={`/api/admin/application-fields/${f.id}`} method="PUT" submitLabel="Save" extra={{ form: f.form }} fields={FIELD_DEF} initial={{ label: f.label, help: f.help ?? "", type: f.type, options: parseList(f.options), sortOrder: f.sortOrder, required: f.required, active: f.active }} />
+                  {f.active && <Act url={`/api/admin/application-fields/${f.id}`} method="DELETE" confirm="Deactivate this question? Past answers are kept." className="btn sm danger">Deactivate</Act>}
+                </div>
+              </details>
+            ))}
+            <details className="panel"><summary>Add a question</summary><div className="inner">
+              <AutoForm columns url="/api/admin/application-fields" submitLabel="Add question" reset extra={{ form: g.form }} initial={{ type: g.form === "welcome" ? "select" : "text", active: true, sortOrder: list.length }} successMessage="Question added."
+                fields={[{ name: "key", label: "Key (a-z, 0-9, _)", required: true, help: "Used internally; cannot be changed later." }, ...FIELD_DEF]} />
+            </div></details>
+          </section>
+        );
+      })}
 
       <section className="card stack" aria-labelledby="mail">
         <h2 id="mail" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Email delivery</h2>

@@ -56,6 +56,7 @@ export async function signedInUser(page: Page, baseURL: string, name: string) {
   expect(reg.status, JSON.stringify(reg.data)).toBe(200);
   const token = await tokenFromEmail(email, "verifyEmail");
   expect((await api(page.request, baseURL, "/api/auth/verify", { token })).status).toBe(200);
+  expect((await api(page.request, baseURL, "/api/me/welcome", { answers: {} })).status).toBe(200);
   const me = await page.request.get("/api/auth/me").then((r) => r.json());
   return { email, id: me.user.id as string, slug: me.user.slug as string };
 }

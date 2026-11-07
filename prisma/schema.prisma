@@ -75,6 +75,8 @@ model Profile {
   isPublic     Boolean   @default(true) // non-members choose whether to appear in the directory
   divisionId   String?
   division     Division? @relation(fields: [divisionId], references: [id], onDelete: SetNull)
+  onboardingAnswers String @default("{}") // JSON answers to the admin-managed welcome questions (admins only)
+  onboardedAt  DateTime? // null until the welcome step is done; sign-in sends these accounts to /welcome
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
@@ -318,6 +320,7 @@ model ApplicationField {
   required  Boolean @default(false)
   active    Boolean @default(true)
   sortOrder Int     @default(0)
+  form      String  @default("join") // join (membership application) | welcome (asked once, right after sign-up)
 }
 
 model MediaAsset {

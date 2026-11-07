@@ -48,7 +48,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
                 </div>
                 <div className="chips" style={{ margin: "14px 0 8px" }}>
                   {m.isMember ? <span className="chip solid">Member</span> : <span className="chip">Registered</span>}
-                  {m.isLead && <span className="chip on">Division lead</span>}
+                  {m.titles[0] && <span className="chip title-tag">{m.titles[0]}</span>}
                   {m.division && <span className="chip">{m.division.name}</span>}
                 </div>
                 {m.skills.length > 0 && <div className="chips"><span className="small muted">Skills</span>{m.skills.slice(0, 4).map((s) => <span key={s} className="chip">{s}</span>)}</div>}

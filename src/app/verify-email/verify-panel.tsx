@@ -28,7 +28,7 @@ export function VerifyPanel({ token, signedIn, verified, email }: { token?: stri
     return (
       <>
         <p className="alert ok">Your email is verified. You now have full access to your account.</p>
-        <Link href="/dashboard" className="btn primary">Go to dashboard</Link>
+        <Link href="/welcome?next=/dashboard" className="btn primary">Continue</Link>
       </>
     );
   }

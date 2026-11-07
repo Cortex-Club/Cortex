@@ -75,7 +75,7 @@ async function main() {
           passwordHash,
           emailVerifiedAt: new Date(),
           membershipStatus: "approved",
-          profile: { create: { slug: slugTaken ? `${baseSlug}-${Date.now()}` : baseSlug, displayName: "CORTEX Admin", bio: "Platform administrator." } },
+          profile: { create: { slug: slugTaken ? `${baseSlug}-${Date.now()}` : baseSlug, displayName: "CORTEX Admin", bio: "Platform administrator.", onboardedAt: new Date() } },
         },
       });
       await db.userRole.createMany({ data: roleKeys.map((key) => ({ userId: createdUser.id, roleId: roles.get(key)!.id })) });

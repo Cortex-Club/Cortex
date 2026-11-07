@@ -84,3 +84,7 @@ export const DEFAULT_JOIN = {
     "CORTEX will contact you with the selection outcome",
   ],
 };
+
+export const ROLE_LABEL: Record<string, string> = { member: "Community member", associate: "Associate", cortex_team_lead: "Team Lead", division_lead: "Division Lead", treasurer: "Treasurer", president: "President", vice_president: "Vice President", faculty_coordinator: "Faculty Coordinator", admin: "Administrator", user: "Learner" };
+/** Roles shown as a public tag on someone's profile. "admin" is deliberately absent: never advertise who holds it. */
+export const PUBLIC_TITLE_ROLES = ["president", "vice_president", "faculty_coordinator", "treasurer", "cortex_team_lead", "division_lead"] as const;

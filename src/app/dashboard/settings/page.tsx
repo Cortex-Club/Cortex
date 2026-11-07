@@ -46,8 +46,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               url="/api/me/profile"
               method="PATCH"
               submitLabel="Save profile"
-              initial={{ displayName: p.displayName, avatarUrl: p.avatarUrl ?? "", branch: p.branch ?? "", academicYear: p.academicYear ?? "", bio: p.bio ?? "", skills: parseList(p.skills), githubUrl: p.githubUrl ?? "", xUrl: p.xUrl ?? "", divisionId: p.divisionId ?? "", isPublic: p.isPublic }}
+              initial={{ username: p.slug, displayName: p.displayName, avatarUrl: p.avatarUrl ?? "", branch: p.branch ?? "", academicYear: p.academicYear ?? "", bio: p.bio ?? "", skills: parseList(p.skills), githubUrl: p.githubUrl ?? "", xUrl: p.xUrl ?? "", divisionId: p.divisionId ?? "", isPublic: p.isPublic }}
               fields={[
+                { name: "username", label: "Username", required: true, autoComplete: "username", help: `Your profile link is /members/${p.slug}. 3–30 lowercase letters, numbers or hyphens. Must be unique.` },
                 { name: "displayName", label: "Display name", required: true },
                 { name: "avatarUrl", label: "Profile photo", type: "image" },
                 { name: "branch", label: "Branch", type: "select", options: BRANCHES.map((b) => ({ value: b, label: b })) },

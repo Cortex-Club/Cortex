@@ -3,6 +3,7 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { db } from "@/lib/db";
 import { HttpError, SESSION_COOKIE, createSession, destroySession, grantRole, hashPassword, sessionCookieOptions, sessionIsFresh, verifyPassword } from "@/lib/auth";
 import { appUrl, describeDevice, safePath, uniqueSlug } from "@/lib/utils";
+import { importAvatar } from "../media";
 import { authUrl, fetchIdentity, isProvider, type Identity, type Provider } from "@/lib/oauth";
 import { randomToken, safeEqual, sha256 } from "@/lib/crypto";
 import { sendTemplate } from "@/lib/email";
@@ -59,6 +60,9 @@ const MFA_PATH = "/api/auth";
  * the pending ticket and returns the code page instead, so no route that signs someone in can skip the second step.
  */
 async function finishSignIn(c: Parameters<typeof setCookie>[0], user: { id: string; totpEnabledAt: Date | null }, target: string) {
+  // A new account answers the welcome questions (username, branch, year…) once, before going on.
+  const profile = await db.profile.findUnique({ where: { userId: user.id }, select: { onboardedAt: true } });
+  if (profile && !profile.onboardedAt && !target.startsWith("/welcome")) target = `/welcome?next=${encodeURIComponent(target)}`;
   if (!user.totpEnabledAt) {
     await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
     await startSession(c, user.id);
@@ -106,7 +110,7 @@ auth.post("/login", async (c) => {
   // The login page may ask to land on the member's own profile before it knows the slug.
   const target = safePath(d.next?.replace("{profileSlug}", slug ? encodeURIComponent(slug) : "")) ?? "/dashboard";
   const dest = await finishSignIn(c, user, target);
-  return ok(c, { verified: !!user.emailVerifiedAt, profileSlug: slug, dest, twoFactor: dest !== target });
+  return ok(c, { verified: !!user.emailVerifiedAt, profileSlug: slug, dest, twoFactor: !!user.totpEnabledAt });
 });
 
 // Second step of a 2FA sign-in: the pending ticket from finishSignIn plus an authenticator or recovery code.
@@ -227,6 +231,18 @@ auth.get("/oauth/:provider/start", async (c) => {
   return c.redirect(url);
 });
 
+/**
+ * After an account gains a Google/GitHub login, borrow what the provider knows: the profile photo (copied into
+ * our media store) and, for GitHub, the profile link. Only fills empty fields, never overwrites the user's own.
+ */
+async function fillFromProvider(userId: string, p: Provider, id: Identity) {
+  const profile = await db.profile.findUnique({ where: { userId }, select: { avatarUrl: true, githubUrl: true } });
+  if (!profile) return;
+  const githubUrl = p === "github" && id.login && !profile.githubUrl ? `https://github.com/${id.login}` : undefined;
+  const avatarUrl = profile.avatarUrl ? undefined : (await importAvatar(userId, id.avatarUrl)) ?? undefined;
+  if (githubUrl || avatarUrl) await db.profile.update({ where: { userId }, data: { githubUrl, avatarUrl } });
+}
+
 /** Finds or creates the user this provider identity belongs to, or returns an error code. */
 async function resolveUser(p: Provider, id: Identity): Promise<{ userId: string } | { error: string }> {
   const linked = await db.oAuthAccount.findUnique({ where: { provider_providerAccountId: { provider: p, providerAccountId: id.id } } });
@@ -248,11 +264,13 @@ async function resolveUser(p: Provider, id: Identity): Promise<{ userId: string 
       ]),
     ]);
     await audit(existing.id, "auth.oauth_link", { type: "user", id: existing.id }, { provider: p, auto: true });
+    await fillFromProvider(existing.id, p, id);
     return { userId: existing.id };
   }
 
   const name = (id.name?.trim() || id.email.split("@")[0]!).slice(0, 80);
-  const slug = await uniqueSlug(name, async (s) => !!(await db.profile.findUnique({ where: { slug: s } })));
+  // A GitHub handle is already a username people know you by: start from it (the welcome step can change it).
+  const slug = await uniqueSlug(id.login ?? name, async (s) => !!(await db.profile.findUnique({ where: { slug: s } })));
   const user = await db.user.create({
     data: {
       email: id.email, passwordHash: null, emailVerifiedAt: new Date(),
@@ -262,6 +280,7 @@ async function resolveUser(p: Provider, id: Identity): Promise<{ userId: string 
   });
   await grantRole(user.id, "user");
   await audit(user.id, "auth.register", { type: "user", id: user.id }, { provider: p });
+  await fillFromProvider(user.id, p, id);
   return { userId: user.id };
 }
 
@@ -295,6 +314,7 @@ auth.get("/oauth/:provider/callback", async (c) => {
       if (await db.oAuthAccount.findUnique({ where: { userId_provider: { userId: v.id, provider: p } } })) return back("taken");
       await db.oAuthAccount.create({ data: { userId: v.id, provider: p, providerAccountId: id.id, email: id.email } });
       await audit(v.id, "auth.oauth_link", { type: "user", id: v.id }, { provider: p });
+      await fillFromProvider(v.id, p, id);
     }
     return c.redirect(`/dashboard/settings?oauth_linked=${p}`);
   }

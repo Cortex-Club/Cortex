@@ -29,7 +29,7 @@ export default async function JoinPage() {
   const [join, divisions, extra] = await Promise.all([
     getSetting("join"),
     db.division.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true } }),
-    db.applicationField.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
+    db.applicationField.findMany({ where: { active: true, form: "join" }, orderBy: { sortOrder: "asc" } }),
   ]);
   const [app, profile] = v
     ? await Promise.all([db.membershipApplication.findFirst({ where: { userId: v.id }, orderBy: { createdAt: "desc" } }), db.profile.findUnique({ where: { userId: v.id } })])

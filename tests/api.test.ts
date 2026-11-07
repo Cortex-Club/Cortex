@@ -685,6 +685,7 @@ d("CORTEX API", () => {
 
     it("needs the password to start, a live code to finish, then a code at every sign-in", async () => {
       const u = await registerVerified("Two Factor");
+      await u.c.post("/api/me/welcome", { answers: {} }); // past the welcome step, so sign-in lands where asked
       expect((await u.c.post("/api/me/2fa/setup", { password: "wrong-password-1" })).status).toBe(422);
       const setup = await u.c.post("/api/me/2fa/setup", { password: PASSWORD });
       expect(setup.status).toBe(200);
@@ -865,6 +866,60 @@ d("CORTEX API", () => {
       expect((await fetch(`${BASE}${ok.data.url}`)).status).toBe(200);
       expect((await send(Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"), "x.png", "image/png")).status).toBe(415);
       expect((await send(Buffer.from("<?php echo 1;"), "x.jpg", "image/jpeg")).status).toBe(415);
+    });
+  });
+
+  describe("usernames, welcome step and profile titles", () => {
+    it("lets a user pick a unique, valid username and keeps homepage links on rename", async () => {
+      const a = await registerVerified("Uname Alice");
+      const b = await registerVerified("Uname Bob");
+      const wanted = `alice-${uniq()}`.slice(0, 30);
+      expect((await a.c.patch("/api/me/profile", { username: "Bad Name!" })).status).toBe(422);
+      expect((await a.c.patch("/api/me/profile", { username: "admin" })).status).toBe(422);
+      expect((await a.c.patch("/api/me/profile", { username: wanted })).status).toBe(200);
+      const taken = await b.c.patch("/api/me/profile", { username: wanted });
+      expect(taken.status).toBe(409);
+      expect(taken.data.fields.username).toBeTruthy();
+      expect((await b.c.get(`/api/me/username-available?u=${wanted}`)).data.available).toBe(false);
+
+      // A homepage position linked to the old username follows the rename, and shows as a tag on the profile.
+      const pos = await admin.post("/api/admin/leadership", { group: "leadership", title: `Vice President ${uniq()}`, profileSlug: `@${wanted}`, visible: true, sortOrder: 99 });
+      expect(pos.status).toBe(200);
+      const renamed = `al-${uniq()}`.slice(0, 30);
+      expect((await a.c.patch("/api/me/profile", { username: renamed })).status).toBe(200);
+      const entry = await db.leadershipEntry.findFirstOrThrow({ where: { profileSlug: renamed } });
+      expect((await new Client().get(`/api/members/${renamed}`)).data.profile.titles).toContain(entry.title);
+      expect((await new Client().get(`/api/members/${wanted}`)).status).toBe(404);
+      await db.leadershipEntry.delete({ where: { id: entry.id } });
+    });
+
+    it("asks new accounts the welcome questions once, and admins can edit anyone's profile", async () => {
+      const u = await registerVerified("Welcome Wendy");
+      expect((await db.profile.findUniqueOrThrow({ where: { userId: u.id } })).onboardedAt).toBeNull();
+      const bad = await u.c.post("/api/me/welcome", { branch: "CSE", answers: { heard_from: "Carrier pigeon" } });
+      expect(bad.status).toBe(422);
+      const ok = await u.c.post("/api/me/welcome", { branch: "CSE", academicYear: "1st year", skills: ["python"], interests: [], answers: { heard_from: "Instagram" } });
+      expect(ok.status).toBe(200);
+      const p = await db.profile.findUniqueOrThrow({ where: { userId: u.id } });
+      expect(p.onboardedAt).not.toBeNull();
+      expect(JSON.parse(p.onboardingAnswers)).toEqual({ heard_from: "Instagram" });
+
+      // Signing in again no longer detours through /welcome.
+      const login = await new Client().post("/api/auth/login", { email: u.email, password: PASSWORD });
+      expect(login.data.dest).not.toContain("/welcome");
+
+      const other = await registerVerified("Not Admin");
+      expect((await other.c.patch(`/api/admin/users/${u.id}/profile`, { displayName: "Hijacked" })).status).toBe(403);
+      expect((await admin.patch(`/api/admin/users/${u.id}/profile`, { displayName: "Wendy Edited", academicYear: "2nd year" })).status).toBe(200);
+      expect((await db.profile.findUniqueOrThrow({ where: { userId: u.id } })).displayName).toBe("Wendy Edited");
+    });
+
+    it("sends a brand-new account to the welcome step after sign-in", async () => {
+      const c = new Client();
+      const email = `fresh-${uniq()}@test.cortex`;
+      expect((await c.post("/api/auth/register", { name: "Fresh Person", email, password: PASSWORD })).status).toBe(200);
+      const login = await new Client().post("/api/auth/login", { email, password: PASSWORD, next: "/events" });
+      expect(login.data.dest).toBe(`/welcome?next=${encodeURIComponent("/events")}`);
     });
   });
 });

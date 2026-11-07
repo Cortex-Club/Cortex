@@ -6,7 +6,9 @@ import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Act } from "@/components/ui/act";
 import { AutoForm } from "@/components/ui/auto-form";
-import { FilterForm, Pagination, fmtDate } from "@/components/ui/misc";
+import { Avatar, FilterForm, Pagination, fmtDate } from "@/components/ui/misc";
+import { ACADEMIC_YEARS, BRANCHES } from "@/lib/constants";
+import { parseJson } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Users & roles" };
 
@@ -18,22 +20,28 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const canRoles = v.perms.has("role.assign");
   const where: Prisma.UserWhereInput = {};
-  if (sp.q) where.OR = [{ email: { contains: sp.q, mode: "insensitive" } }, { profile: { displayName: { contains: sp.q, mode: "insensitive" } } }];
+  // "@name" searches usernames only; plain text matches a username, a name or an email.
+  const q = sp.q?.trim();
+  const handle = q?.replace(/^@/, "").toLowerCase();
+  if (q && handle) where.OR = q.startsWith("@") ? [{ profile: { slug: { contains: handle } } }] : [{ email: { contains: q, mode: "insensitive" } }, { profile: { displayName: { contains: q, mode: "insensitive" } } }, { profile: { slug: { contains: handle } } }];
   if (sp.membership) where.membershipStatus = sp.membership;
   if (sp.status) where.accountStatus = sp.status;
   if (sp.role) where.roles = { some: { role: { key: sp.role } } };
   const page = Math.max(1, Number(sp.page) || 1);
-  const [rows, total, divisions] = await Promise.all([
+  const [rows, total, divisions, welcomeQs] = await Promise.all([
     db.user.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * 25, take: 25, include: { profile: true, roles: { include: { role: true, division: true } } } }),
     db.user.count({ where }),
     db.division.findMany({ orderBy: { sortOrder: "asc" } }),
+    db.applicationField.findMany({ where: { form: "welcome" }, select: { key: true, label: true } }),
   ]);
+  const qLabel = new Map(welcomeQs.map((x) => [x.key, x.label]));
+  const opts = (xs: readonly string[]) => xs.map((x) => ({ value: x, label: x }));
   return (
     <div className="stack">
       <h1 style={{ fontSize: "1.6rem" }}>Users &amp; roles</h1>
       <p className="small muted">People create a Learner account at <Link href="/register" className="link">Sign up</Link> and apply during an open audition window. Select applicants only after their audition. Add an account directly as an Associate only when their selection has already been completed outside the application form. Officer roles require a verified, active account; Team Leads also need approved Community membership and a division.</p>
       <FilterForm action="/admin/users">
-        <div className="field grow"><label htmlFor="q">Search</label><input id="q" name="q" className="input" defaultValue={sp.q} placeholder="Name or email" /></div>
+        <div className="field grow"><label htmlFor="q">Search</label><input id="q" name="q" className="input" defaultValue={sp.q} placeholder="Name, email or @username" /></div>
         <div className="field"><label htmlFor="membership">Membership</label><select id="membership" name="membership" className="input" defaultValue={sp.membership ?? ""}><option value="">Any</option><option value="none">Not applied</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>
         <div className="field"><label htmlFor="role">Role</label><select id="role" name="role" className="input" defaultValue={sp.role ?? ""}><option value="">Any</option><option value="president">President</option><option value="vice_president">Vice President</option><option value="faculty_coordinator">Faculty Coordinator</option><option value="admin">Administrator</option><option value="treasurer">Treasurer</option><option value="cortex_team_lead">Community member · Team Lead</option><option value="division_lead">Division lead (legacy)</option><option value="associate">Community member · Associate</option><option value="member">Community member (legacy)</option></select></div>
         <div className="field"><label htmlFor="status">Account</label><select id="status" name="status" className="input" defaultValue={sp.status ?? ""}><option value="">Any</option><option value="active">Active</option><option value="suspended">Suspended</option></select></div>
@@ -43,7 +51,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         <details key={u.id} className="panel">
           <summary>
             <span>
-              <b>{u.profile?.displayName}</b> <span className="muted small">{u.email}</span>{" "}
+              <Avatar name={u.profile?.displayName ?? "?"} src={u.profile?.avatarUrl} /> <b>{u.profile?.displayName}</b> <span className="mono small">@{u.profile?.slug}</span> <span className="muted small">{u.email}</span>{" "}
               {!u.emailVerifiedAt && <span className="chip">unverified</span>} {u.accountStatus === "suspended" && <span className="chip solid">suspended</span>} {u.accountStatus === "deleted" && <span className="chip">deleted</span>} {u.totpEnabledAt && <span className="chip">2FA</span>}{" "}
               {u.roles.filter((r) => r.role.key !== "user").map((r) => <span key={r.id} className="chip on">{["division_lead", "cortex_team_lead"].includes(r.role.key) ? `lead · ${r.division?.name}` : r.role.name}</span>)}
             </span>
@@ -58,6 +66,30 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               {u.membershipStatus === "approved" && v.perms.has("membership.review") && <Act url={`/api/admin/users/${u.id}/membership/revoke`} promptReason="Reason for revoking membership:" className="btn sm danger">Remove Community membership</Act>}
               {u.membershipStatus === "none" && u.emailVerifiedAt && u.accountStatus === "active" && v.perms.has("membership.review") && <Act url={`/api/admin/users/${u.id}/membership/add`} className="btn sm primary" confirm={`Confirm ${u.profile?.displayName ?? u.email} has completed the audition and should be selected as a Community Associate?`}>Record selection: Add as Associate</Act>}
             </div>
+            {u.profile && Object.keys(parseJson<Record<string, string>>(u.profile.onboardingAnswers, {})).length > 0 && (
+              <dl className="answers small">
+                {Object.entries(parseJson<Record<string, string>>(u.profile.onboardingAnswers, {})).map(([k, val]) => <div key={k}><dt className="muted">{qLabel.get(k) ?? k}</dt><dd>{val}</dd></div>)}
+              </dl>
+            )}
+            {u.profile && (
+              <details className="panel sub">
+                <summary>Edit profile</summary>
+                <div className="inner">
+                  <AutoForm columns url={`/api/admin/users/${u.id}/profile`} method="PATCH" submitLabel="Save profile"
+                    initial={{ username: u.profile.slug, displayName: u.profile.displayName, avatarUrl: u.profile.avatarUrl ?? "", branch: u.profile.branch ?? "", academicYear: u.profile.academicYear ?? "", githubUrl: u.profile.githubUrl ?? "", xUrl: u.profile.xUrl ?? "", bio: u.profile.bio ?? "" }}
+                    fields={[
+                      { name: "username", label: "Username", required: true, help: "Unique. Changing it changes their profile link; homepage positions follow." },
+                      { name: "displayName", label: "Display name", required: true },
+                      { name: "avatarUrl", label: "Profile photo", type: "image" },
+                      { name: "branch", label: "Branch", type: "select", options: opts(BRANCHES) },
+                      { name: "academicYear", label: "Year", type: "select", options: opts(ACADEMIC_YEARS) },
+                      { name: "githubUrl", label: "GitHub URL", type: "url" },
+                      { name: "xUrl", label: "X URL", type: "url" },
+                      { name: "bio", label: "Bio", type: "textarea", rows: 3, full: true },
+                    ]} />
+                </div>
+              </details>
+            )}
             {canRoles && (
               <div>
                 <h4 style={{ fontSize: "0.7rem", letterSpacing: "0.18em" }} className="muted">Roles</h4>
