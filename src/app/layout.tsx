@@ -11,6 +11,7 @@ import { SiteFooter } from "@/components/site/footer";
 import { Loader } from "@/components/site/loader";
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
 import { SceneMount } from "@/components/scene/scene-mount";
+import { JsonLd, ORG, abs } from "@/components/seo/json-ld";
 import "./globals.css";
 import "./site.css";
 import "./home.css";
@@ -23,9 +24,12 @@ const mark = Orbitron({ subsets: ["latin"], weight: ["600", "700", "800"], varia
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),
-  title: { default: "CORTEX · AI-Focused Society", template: "%s · CORTEX" },
+  title: { default: "CORTEX · AI Society at Dronacharya College of Engineering", template: "%s · CORTEX" },
   description: "A college-wide community at Dronacharya College of Engineering for students interested in artificial intelligence, software, data and technology.",
   openGraph: { title: "CORTEX · Beyond the obvious.", description: "A college-wide community for students curious about AI, software, data and technology.", type: "website", siteName: "CORTEX", locale: "en_IN" },
+  // "./" resolves to each page's own path without the query string, so filtered or tracked URLs
+  // (?page=2, ?utm_source=…) are not indexed as duplicates.
+  alternates: { canonical: "./" },
 };
 export const viewport: Viewport = { themeColor: "#09090a" };
 
@@ -56,6 +60,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <SiteHeader />
         <main id="main">{children}</main>
         <SiteFooter />
+        <JsonLd data={{ "@graph": [ORG, { "@type": "WebSite", "@id": abs("/#site"), name: "CORTEX", url: abs("/"), publisher: { "@id": ORG["@id"] }, inLanguage: "en-IN" }] }} />
         <CookieConsent analyticsId={process.env.GOOGLE_ANALYTICS_ID ?? ""} nonce={nonce} />
         <Analytics />
         <SpeedInsights />

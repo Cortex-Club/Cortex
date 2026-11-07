@@ -36,7 +36,7 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [{
     // Pages only: skip the API, static assets, uploaded media and metadata images.
-    source: "/((?!api|_next/static|_next/image|media/|icon.svg|favicon.ico|opengraph-image|twitter-image|robots.txt|sitemap.xml).*)",
+    source: "/((?!api|_next/static|_next/image|media/|icon.svg|favicon.ico|opengraph-image|twitter-image|robots.txt|sitemap.xml|llms.txt).*)",
     missing: [
       { type: "header", key: "next-router-prefetch" },
       { type: "header", key: "purpose", value: "prefetch" },

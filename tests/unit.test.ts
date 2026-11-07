@@ -10,6 +10,7 @@ import { DEFAULT_ROLES, PERMISSIONS } from "@/lib/permissions";
 import { hasAdminAccess } from "@/lib/access";
 import { LEADERSHIP_POSTS, titleRank } from "@/lib/leadership";
 import { Hono } from "hono";
+import { jsonLdString } from "@/components/seo/json-ld";
 import { base32Decode, base32Encode, totpAt, verifyTotp } from "@/lib/totp";
 import { z } from "zod";
 import { body, errorHandler, originGuard, type Env } from "@/server/core";
@@ -336,5 +337,14 @@ describe("TOTP", () => {
     expect(verifyTotp(secret, totpAt(secret, step - 2), null, now)).toBeNull();
     expect(verifyTotp(secret, totpAt(secret, step), step, now)).toBeNull(); // already used
     expect(verifyTotp(secret, "12a456", null, now)).toBeNull();
+  });
+});
+
+describe("structured data", () => {
+  it("cannot be broken out of with a closing script tag", () => {
+    const out = jsonLdString({ "@type": "Article", headline: "</script><script>alert(1)</script>" });
+    expect(out).not.toContain("<");
+    expect(JSON.parse(out).headline).toBe("</script><script>alert(1)</script>");
+    expect(JSON.parse(out)["@context"]).toBe("https://schema.org");
   });
 });

@@ -8,6 +8,7 @@ import { can, getViewer } from "@/lib/auth";
 import { parseJson } from "@/lib/utils";
 import { EventRegistrationForm } from "@/components/events/event-registration-form";
 import { PageHead } from "@/components/ui/page-head";
+import { JsonLd, ORG, abs } from "@/components/seo/json-ld";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,20 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   const canRegister = registrationWindowOpen && (hasCapacity || event.allowWaitlist);
   const existing = viewer ? await db.eventRegistration.findFirst({ where: { eventId: event.id, userId: viewer.id }, select: { status: true, code: true } }) : null;
 
+  // The meeting link is only for confirmed attendees, so the online location points at this page instead.
+  const page = abs(`/events/${event.slug}`);
+  const places = [...(event.venue ? [{ "@type": "Place", name: event.venue, address: event.venue }] : []), ...(event.meetingUrl ? [{ "@type": "VirtualLocation", url: page }] : [])];
   return <>
+    <JsonLd data={{
+      "@type": "Event", name: event.title, description: event.summary, url: page,
+      startDate: event.startsAt.toISOString(), ...(event.endsAt && { endDate: event.endsAt.toISOString() }),
+      eventStatus: "https://schema.org/EventScheduled",
+      eventAttendanceMode: `https://schema.org/${event.venue && event.meetingUrl ? "Mixed" : event.meetingUrl ? "Online" : "Offline"}EventAttendanceMode`,
+      location: places.length === 1 ? places[0] : places.length ? places : { "@type": "Place", name: "Dronacharya College of Engineering", address: "Gurugram, Haryana, India" },
+      image: event.coverImage ? abs(event.coverImage) : abs("/opengraph-image"),
+      organizer: { "@type": "Organization", "@id": ORG["@id"], name: ORG.name, url: ORG.url },
+      ...(canRegister && { offers: { "@type": "Offer", price: 0, priceCurrency: "INR", availability: `https://schema.org/${hasCapacity ? "InStock" : "SoldOut"}`, url: page } }),
+    }} />
     <PageHead eyebrow={`${event.category} · CORTEX events`} title={event.title} actions={<Link href="/events" className="btn">All upcoming events</Link>}>{event.summary}</PageHead>
     <div className="container event-detail" style={{ paddingBottom: 80, "--event-accent": event.accentColor } as CSSProperties}>
       <div className="event-main">

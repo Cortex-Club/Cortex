@@ -6,6 +6,7 @@ import { getRoadmap } from "@/server/roadmaps";
 import { DifficultyChip } from "@/components/ui/misc";
 import { PageHead } from "@/components/ui/page-head";
 import { RoadmapView } from "./roadmap-view";
+import { JsonLd, ORG, abs } from "@/components/seo/json-ld";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,14 @@ export default async function RoadmapPage({ params }: { params: Promise<{ slug: 
   const resumeId = r.lastTopicId && topics.find((t) => t.id === r.lastTopicId && !t.done)?.id ? r.lastTopicId : topics.find((t) => !t.done)?.id ?? null;
   return (
     <>
+      {r.status === "published" && <JsonLd data={{
+        "@type": "Course", name: r.title, description: r.description, url: abs(`/learn/${slug}`), about: r.topic,
+        educationalLevel: r.difficulty, isAccessibleForFree: true, inLanguage: "en",
+        ...(r.prerequisites && { coursePrerequisites: r.prerequisites }),
+        ...(r.estimatedHours && { timeRequired: `PT${r.estimatedHours}H` }),
+        syllabusSections: r.stages.map((s) => ({ "@type": "Syllabus", name: s.title })),
+        provider: { "@type": "Organization", "@id": ORG["@id"], name: ORG.name, url: ORG.url },
+      }} />}
       <PageHead
         eyebrow={`Learning Hub · ${r.topic}`}
         title={r.title}
