@@ -814,6 +814,41 @@ d("CORTEX API", () => {
     });
   });
 
+  describe("search and answer engines", () => {
+    const ld = async (path: string) => {
+      const html = await (await fetch(`${BASE}${path}`)).text();
+      return { html, data: [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]!)) };
+    };
+
+    it("describes the site, events and the join FAQ as schema.org data, with a canonical URL", async () => {
+      const home = await ld("/?utm_source=test");
+      expect(home.data.flatMap((d) => d["@graph"] ?? []).map((n: { "@type": string }) => n["@type"])).toEqual(["Organization", "WebSite"]);
+      expect(home.html).toMatch(/<link rel="canonical" href="https?:\/\/[^"?]+"/); // the query string is not part of it
+
+      const join = await ld("/join");
+      const faq = join.data.find((d) => d["@type"] === "FAQPage");
+      expect(faq.mainEntity.length).toBeGreaterThan(3);
+      expect(join.html).toContain(faq.mainEntity[0].name); // also shown on the page, not only in markup
+
+      const by = (await db.user.findFirstOrThrow()).id;
+      const ev = await db.event.create({ data: { slug: `seo-${uniq()}`, title: "Intro to </script> transformers", summary: "A hands-on session.", description: "Details.", startsAt: new Date(Date.now() + 864e5), venue: "Seminar Hall", meetingUrl: "https://meet.example/secret-room", published: true, createdById: by } });
+      const page = await ld(`/events/${ev.slug}`);
+      const e = page.data.find((d) => d["@type"] === "Event");
+      expect(e.name).toBe("Intro to </script> transformers");
+      expect(e.eventAttendanceMode).toBe("https://schema.org/MixedEventAttendanceMode");
+      expect(JSON.stringify(e)).not.toContain("secret-room"); // the meeting link stays private
+    });
+
+    it("serves llms.txt with the main pages", async () => {
+      const r = await fetch(`${BASE}/llms.txt`);
+      expect(r.status).toBe(200);
+      expect(r.headers.get("content-type")).toContain("text/plain");
+      const text = await r.text();
+      expect(text.startsWith("# CORTEX")).toBe(true);
+      expect(text).toContain("/join");
+    });
+  });
+
   describe("uploads", () => {
     it("accepts images by content and rejects everything else", async () => {
       const u = await registerVerified("Up Loader");

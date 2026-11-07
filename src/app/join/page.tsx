@@ -8,6 +8,18 @@ import { getSetting } from "@/server/site";
 import { AutoForm, type FieldDef } from "@/components/ui/auto-form";
 import { fmtDate } from "@/components/ui/misc";
 import { PageHead } from "@/components/ui/page-head";
+import { JsonLd } from "@/components/seo/json-ld";
+
+// Shown on the page and as FAQPage structured data: answer engines quote questions and answers like these directly.
+// Each answer must stay true to the rest of this page; edit both together.
+const FAQ: [string, string][] = [
+  ["What is CORTEX?", "CORTEX is a college-wide AI-focused society at Dronacharya College of Engineering, Gurugram, for students interested in artificial intelligence, software, data and technology. It runs events, a Learning Hub of roadmaps, research resources, coding challenges and student teams."],
+  ["Who can join CORTEX?", "Students from every branch and year who are interested in AI, software, data or technology are welcome to learn with CORTEX. Anyone can create a free Learner account to explore roadmaps, resources, challenges and events."],
+  ["What is the difference between an account and Community membership?", "A Learner account lets you learn, save resources and register for events. Community membership is a separate, selective pathway with auditions; members can publish articles, suggest challenges and create teams. An account or an application alone does not make someone a Community member."],
+  ["When do membership applications open?", "A new application window opens after a session ends, when current third-year members move into fourth year, or when a Community position becomes vacant. The Apply button appears on this page while a window is open."],
+  ["How does selection work?", "Create an account, verify your email and submit the membership application while a window is open. Selection includes auditions, and CORTEX contacts applicants about audition arrangements and the outcome."],
+  ["Do I need to be a member to attend CORTEX events?", "No. Event registration is open to visitors; members and Learner accounts are not required unless an event says otherwise."],
+];
 
 export const metadata: Metadata = { title: "Join CORTEX", description: "CORTEX welcomes interested students from every branch. Learn how Community membership auditions work and when applications open." };
 export const dynamic = "force-dynamic";
@@ -84,6 +96,11 @@ export default async function JoinPage() {
             <div className="card"><h3>Selection process</h3><p className="small muted">Applications open after a session ends as current third-year members move into fourth year, or when a Community position becomes vacant. Selection includes auditions.</p><ol className="small stack" style={{ paddingLeft: 18, margin: 0 }}>{join.process.map((b) => <li key={b}>{b}</li>)}</ol></div>
           </aside>
         </div>
+        <section aria-labelledby="faq" style={{ marginTop: 64, maxWidth: 820 }}>
+          <h2 id="faq">Frequently asked questions</h2>
+          {FAQ.map(([q, a]) => <details key={q} className="card" style={{ marginTop: 12 }}><summary style={{ cursor: "pointer", fontWeight: 600 }}>{q}</summary><p className="muted" style={{ margin: "12px 0 0" }}>{a}</p></details>)}
+          <JsonLd data={{ "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }} />
+        </section>
         <style>{`@media (max-width: 900px){ .grid[style*="360px"]{ grid-template-columns: 1fr !important; } }`}</style>
       </div>
     </>

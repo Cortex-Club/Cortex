@@ -12,6 +12,7 @@ import { Discussion } from "./discussion";
 import { ReportButton } from "./report-button";
 import { ViewPing } from "./view-ping";
 import { readingMinutes } from "@/lib/utils";
+import { JsonLd, ORG, abs } from "@/components/seo/json-ld";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,13 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   return (
     <article className="container" style={{ paddingTop: 48, paddingBottom: 80 }}>
       {published && <ViewPing id={post.id} />}
+      {published && <JsonLd data={{
+        "@type": "Article", headline: post.title, description: post.excerpt ?? undefined, url: abs(`/insights/${post.slug}`),
+        datePublished: (post.publishedAt ?? post.updatedAt).toISOString(), dateModified: post.updatedAt.toISOString(),
+        image: post.coverUrl ? abs(post.coverUrl) : abs("/opengraph-image"), articleSection: post.category?.name,
+        author: { "@type": "Person", name: post.author.name, ...(post.author.slug && { url: abs(`/members/${post.author.slug}`) }) },
+        publisher: { "@id": ORG["@id"] },
+      }} />}
       {!published && (
         <div className="alert warn" role="status">
           {post.status === "draft" ? "This is a draft — only you can see it." : `This article was removed by a moderator${post.removedReason ? `: ${post.removedReason}` : "."}`}
