@@ -54,7 +54,7 @@ export async function exportAccount(userId: string) {
  * The User row stays only as that anonymous author.
  */
 export async function deleteAccount(userId: string) {
-  const u = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true, emailVerifiedAt: true, roles: { select: { role: { select: { key: true } } } } } });
+  const u = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true, emailVerifiedAt: true, profile: { select: { slug: true } }, roles: { select: { role: { select: { key: true } } } } } });
   // Email-matched rows (guest registrations, queued mail) are theirs only if they verified the address.
   const byEmail = !!u.emailVerifiedAt;
   if (u.roles.some((r) => (ADMIN_ROLE_KEYS as readonly string[]).includes(r.role.key))) {
@@ -82,6 +82,8 @@ export async function deleteAccount(userId: string) {
     db.teamRequest.deleteMany({ where: { userId } }),
     db.chapterMember.deleteMany({ where: { userId } }),
     ...(byEmail ? [db.emailOutbox.deleteMany({ where: { toEmail: u.email } })] : []),
+    // A position linked to this username must not pass to whoever claims the name next.
+    ...(u.profile ? [db.leadershipEntry.updateMany({ where: { profileSlug: u.profile.slug }, data: { name: "Vacant", profileSlug: null, photoUrl: null, bio: null, githubUrl: null, xUrl: null, linkedinUrl: null } })] : []),
     db.profile.update({
       where: { userId },
       data: { slug: gone, displayName: "Deleted member", avatarUrl: null, branch: null, academicYear: null, bio: null, skills: "[]", interests: "[]", githubUrl: null, xUrl: null, contactEmail: null, contactPhone: null, showEmail: false, showPhone: false, isPublic: false, divisionId: null },

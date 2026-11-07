@@ -28,10 +28,11 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
         <aside className="card stack">
           <Avatar name={p.name} src={p.avatarUrl} size="lg" />
           <div>
-            <h1 style={{ fontSize: "1.4rem", margin: "8px 0 6px" }}>{p.name}</h1>
+            <h1 style={{ fontSize: "1.4rem", margin: "8px 0 2px" }}>{p.name}</h1>
+            <p className="mono small muted" style={{ margin: "0 0 10px" }}>@{p.slug}</p>
+            {p.titles.length > 0 && <div className="chips title-tags" style={{ marginBottom: 8 }}>{p.titles.map((t) => <span key={t} className="chip title-tag">{t}</span>)}</div>}
             <div className="chips">
               {p.isMember ? <span className="chip solid">Community member</span> : <span className="chip">Learner</span>}
-              {p.isLead && <span className="chip on">Division lead</span>}
             </div>
           </div>
           <dl className="small" style={{ margin: 0, display: "grid", gap: 8 }}>

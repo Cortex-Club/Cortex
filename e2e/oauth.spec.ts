@@ -1,6 +1,9 @@
-import { test, expect, api, sql, emailFor, oauthAs, signedInUser, uniq, PASSWORD } from "./fixtures";
+import { test, expect, api, sql, emailFor, oauthAs, signedInUser, uniq, PASSWORD, formReady } from "./fixtures";
 
-const userByEmail = async (email: string) => (await sql<{ id: string; passwordHash: string | null }>(`SELECT id, "passwordHash" FROM "User" WHERE email = $1`, email))[0]!;
+// About the sign-in flow, not the backdrop: reduced motion stops the WebGL light redrawing in software rendering.
+test.use({ reducedMotion: "reduce" });
+
+const userByEmail = async (email: string) => (await sql<{ id: string; passwordHash: string | null; avatarUrl: string | null }>(`SELECT u.id, u."passwordHash", p."avatarUrl" FROM "User" u JOIN "Profile" p ON p."userId" = u.id WHERE u.email = $1`, email))[0]!;
 const providersOf = async (userId: string) => (await sql<{ provider: string }>(`SELECT provider FROM "OAuthAccount" WHERE "userId" = $1 ORDER BY provider`, userId)).map((r) => r.provider);
 
 const me = async (page: import("@playwright/test").Page) => (await page.request.get("/api/auth/me").then((r) => r.json())).user;
@@ -10,7 +13,19 @@ test("Continue with Google creates a verified, password-less account", async ({ 
   await oauthAs(page, baseURL!, { id: `g-${uniq()}`, email, verified: true, name: "Google Newcomer" });
   await page.goto("/register");
   await page.getByRole("link", { name: "Sign up with Google" }).click();
+  // A new account picks a username first; the Google photo is already imported.
+  await expect(page).toHaveURL(/\/welcome/);
+  await formReady(page);
+  expect((await userByEmail(email)).avatarUrl ?? "").toMatch(/^\/media\//);
+  await expect(page.getByText("Imported from your Google/GitHub account.")).toBeVisible();
+  const username = `gnew-${uniq()}`.slice(0, 30);
+  await page.getByLabel("Username").fill(username);
+  await expect(page.getByText(/Available/)).toBeVisible();
+  await page.getByLabel("Branch").selectOption("CSE");
+  await page.getByRole("radio", { name: "Instagram" }).click();
+  await page.getByRole("button", { name: "Finish and continue" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page.getByText(`@${username}`)).toBeVisible();
   const user = await me(page);
   expect(user).toMatchObject({ email, name: "Google Newcomer", emailVerified: true });
   expect((await userByEmail(email)).passwordHash).toBeNull();
@@ -32,6 +47,10 @@ test("GitHub sign-in links to the existing account with the same verified email"
   await page.getByRole("link", { name: "Continue with GitHub" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
   expect((await me(page)).id).toBe(existing.id);
+  // Linking fills the empty GitHub link and photo from the provider.
+  const [p] = await sql<{ githubUrl: string | null; avatarUrl: string | null }>(`SELECT "githubUrl", "avatarUrl" FROM "Profile" WHERE "userId" = $1`, existing.id);
+  expect(p.githubUrl).toBe("https://github.com/linked-owner");
+  expect(p.avatarUrl ?? "").toMatch(/^\/media\//);
   expect(await providersOf(existing.id)).toEqual(["github"]);
   // The password still works too.
   expect((await api(page.request, baseURL!, "/api/auth/login", { email: existing.email, password: PASSWORD })).status).toBe(200);
@@ -51,7 +70,7 @@ test("a squatter who registered someone else's email loses the account when the 
   await oauthAs(page, baseURL!, { id: `g-${uniq()}`, email: victimEmail, verified: true, name: "Real Owner" });
   await page.goto("/login");
   await page.getByRole("link", { name: "Continue with Google" }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page).toHaveURL(/\/welcome/); // the account is new to its real owner
 
   const user = await userByEmail(victimEmail);
   expect(user.passwordHash).toBeNull(); // squatter's password is gone

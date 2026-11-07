@@ -11,6 +11,7 @@ export type AuditAction =
   | "auth.2fa_recovery_codes"
   | "user.2fa_reset"
   | "user.suspend"
+  | "user.profile_edit"
   | "user.restore"
   | "role.grant"
   | "role.revoke"

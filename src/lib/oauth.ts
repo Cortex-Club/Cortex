@@ -9,7 +9,8 @@ import { appUrl } from "./utils";
 
 export const PROVIDERS = ["google", "github"] as const;
 export type Provider = (typeof PROVIDERS)[number];
-export type Identity = { id: string; email: string | null; emailVerified: boolean; name: string | null };
+/** `login` is the GitHub handle (null for Google); `avatarUrl` is the provider's profile photo, imported on sign-up. */
+export type Identity = { id: string; email: string | null; emailVerified: boolean; name: string | null; login: string | null; avatarUrl: string | null };
 
 const CONFIG = {
   google: { authorize: "https://accounts.google.com/o/oauth2/v2/auth", token: "https://oauth2.googleapis.com/token", api: "https://openidconnect.googleapis.com", scope: "openid email profile", env: "GOOGLE" },
@@ -81,13 +82,13 @@ export async function fetchIdentity(p: Provider, code: string, verifier: string)
   const get = <T>(url: string) => fetch(url, { headers: auth, signal: AbortSignal.timeout(10_000) }).then((r) => json<T>(r));
 
   if (p === "google") {
-    const u = await get<{ sub: string; email?: string; email_verified?: boolean; name?: string }>(`${ep.api}/v1/userinfo`);
-    return { id: u.sub, email: u.email?.toLowerCase() ?? null, emailVerified: u.email_verified === true, name: u.name ?? null };
+    const u = await get<{ sub: string; email?: string; email_verified?: boolean; name?: string; picture?: string }>(`${ep.api}/v1/userinfo`);
+    return { id: u.sub, email: u.email?.toLowerCase() ?? null, emailVerified: u.email_verified === true, name: u.name ?? null, login: null, avatarUrl: u.picture ?? null };
   }
   const [u, emails] = await Promise.all([
-    get<{ id: number; login: string; name: string | null }>(`${ep.api}/user`),
+    get<{ id: number; login: string; name: string | null; avatar_url?: string }>(`${ep.api}/user`),
     get<{ email: string; primary: boolean; verified: boolean }[]>(`${ep.api}/user/emails`),
   ]);
   const primary = emails.find((e) => e.primary && e.verified) ?? emails.find((e) => e.verified);
-  return { id: String(u.id), email: primary?.email.toLowerCase() ?? null, emailVerified: !!primary, name: u.name || u.login };
+  return { id: String(u.id), email: primary?.email.toLowerCase() ?? null, emailVerified: !!primary, name: u.name || u.login, login: u.login, avatarUrl: u.avatar_url ?? null };
 }

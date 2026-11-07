@@ -29,6 +29,7 @@ export function Act({
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [done, setDone] = useState(false);
 
   async function run() {
     if (confirm && !window.confirm(confirm)) return;
@@ -42,6 +43,8 @@ export function Act({
     setErr("");
     try {
       await api(url, { method, body: { ...body, ...extra } });
+      setDone(true);
+      setTimeout(() => setDone(false), 2000);
       if (redirect) router.push(redirect);
       if (onDone !== "none") router.refresh();
     } catch (e) {
@@ -54,7 +57,7 @@ export function Act({
   return (
     <span style={{ display: "inline-flex", flexDirection: "column", gap: 4 }}>
       <button type="button" className={className} onClick={run} disabled={busy} aria-busy={busy}>
-        {busy ? "…" : children}
+        {busy ? "…" : done ? <><span aria-hidden="true">✓</span> Done</> : children}
       </button>
       {err && <span className="err small" role="alert" style={{ color: "var(--accent)" }}>{err}</span>}
     </span>

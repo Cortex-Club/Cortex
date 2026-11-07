@@ -1,60 +1,20 @@
-import fs from "node:fs/promises";
-import path from "node:path";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { deleteCookie, getCookie } from "hono/cookie";
 import { HttpError, SESSION_COOKIE, sessionIsFresh, verifyPassword } from "@/lib/auth";
 import { generateSecret, verifyTotp } from "@/lib/totp";
-import { DEFAULT_EMAIL_PREFS, PROFILE_INTERESTS } from "@/lib/constants";
+import { DEFAULT_EMAIL_PREFS } from "@/lib/constants";
 import { audit } from "@/lib/audit";
 import { rateLimit } from "@/lib/rate-limit";
-import { parseJson, parseList, toList } from "@/lib/utils";
-import { randomToken } from "@/lib/crypto";
+import { parseJson } from "@/lib/utils";
 import { body, need, needUser, ok, router } from "../core";
 import { serializeProfile, profileInclude } from "../profiles";
-import { UPLOAD_DIR, sniffImage } from "../media";
+import { USERNAME_RULE, checkAnswers, profileSchema, updateProfile, usernameAvailable, usernameSchema } from "../profile-update";
+import { sniffImage, storeImage } from "../media";
 import { consumeSecondFactor, newRecoveryCodes, setupQr, twoFactorOff } from "../two-factor";
 import { deleteAccount, exportAccount } from "../account";
 
 export const me = router();
-
-const host = (allowed: string[]) => (v: string) => {
-  try {
-    const h = new URL(v).hostname.replace(/^www\./, "");
-    return allowed.includes(h);
-  } catch {
-    return false;
-  }
-};
-const optionalUrl = (hosts: string[], label: string) =>
-  z
-    .string()
-    .trim()
-    .max(200)
-    .transform((v) => (v === "" ? null : v))
-    .refine((v) => v === null || host(hosts)(v), `Enter a full ${label} URL (https://…).`)
-    .nullable()
-    .optional();
-const text = (max: number) => z.string().trim().max(max).transform((v) => (v === "" ? null : v)).nullable().optional();
-const list = z.array(z.string().trim().min(1).max(40)).max(20).optional();
-
-export const profileSchema = z.object({
-  displayName: z.string().trim().min(2).max(80).optional(),
-  branch: text(60),
-  academicYear: text(40),
-  bio: text(600),
-  skills: list,
-  interests: list,
-  githubUrl: optionalUrl(["github.com"], "GitHub"),
-  xUrl: optionalUrl(["x.com", "twitter.com"], "X"),
-  contactEmail: z.string().trim().max(200).transform((v) => (v === "" ? null : v)).refine((v) => v === null || /^\S+@\S+\.\S+$/.test(v), "Enter a valid email.").nullable().optional(),
-  contactPhone: text(30),
-  showEmail: z.boolean().optional(),
-  showPhone: z.boolean().optional(),
-  isPublic: z.boolean().optional(),
-  divisionId: z.string().nullable().optional(),
-  avatarUrl: z.string().max(200).regex(/^\/media\/[a-zA-Z0-9_-]+\.(png|jpg|webp|gif)$/, "Invalid image.").nullable().optional(),
-});
 
 me.get("/profile", async (c) => {
   const v = needUser(c);
@@ -65,24 +25,28 @@ me.get("/profile", async (c) => {
 me.patch("/profile", async (c) => {
   const v = need(c, "profile.edit_own");
   const d = await body(c, profileSchema);
-  const { skills, interests, divisionId, ...rest } = d;
-  let savedInterests: string[] | undefined;
-  if (interests !== undefined) {
-    const current = await db.profile.findUniqueOrThrow({ where: { userId: v.id }, select: { interests: true } });
-    const previouslySaved = new Set(parseList(current.interests));
-    savedInterests = [...new Set(interests.map((interest) => interest.trim()).filter(Boolean))];
-    const invalid = savedInterests.find((interest) => !PROFILE_INTERESTS.includes(interest as (typeof PROFILE_INTERESTS)[number]) && !previouslySaved.has(interest));
-    if (invalid) throw new HttpError(422, "Choose an interest from the list.", { interests: `“${invalid}” is not an available interest.` });
-  }
-  if (divisionId) {
-    if (!(await db.division.findUnique({ where: { id: divisionId } }))) throw new HttpError(422, "Unknown division.", { divisionId: "Pick one of the listed divisions." });
-    if (!v.isMember && !v.isAdmin) throw new HttpError(403, "Only CORTEX members can choose a division.");
-  }
-  await db.profile.update({
-    where: { userId: v.id },
-    data: { ...rest, ...(skills ? { skills: toList(skills) } : {}), ...(savedInterests !== undefined ? { interests: toList(savedInterests) } : {}), ...(divisionId !== undefined ? { divisionId } : {}) },
-  });
-  return ok(c);
+  const r = await updateProfile(v.id, d, { canPickDivision: v.isMember || v.isAdmin });
+  return ok(c, r);
+});
+
+/** Live hint for the username field. Rate-limited so it cannot be used to list every account. */
+me.get("/username-available", async (c) => {
+  const v = needUser(c);
+  await rateLimit(`username-check:${v.id}`, 120, 10 * 60_000, "Too many checks. Try again in a few minutes.");
+  const parsed = usernameSchema.safeParse(c.req.query("u") ?? "");
+  if (!parsed.success) return c.json({ available: false, reason: parsed.error.issues[0]?.message ?? USERNAME_RULE });
+  const available = await usernameAvailable(parsed.data, v.id);
+  return c.json({ available, reason: available ? null : "That username is taken." });
+});
+
+/** The one-time welcome step: core profile fields plus the admin-managed welcome questions. */
+me.post("/welcome", async (c) => {
+  const v = need(c, "profile.edit_own");
+  const d = await body(c, profileSchema.extend({ answers: z.record(z.string(), z.string().max(2000).nullable()).default({}) }));
+  const { answers, ...profile } = d;
+  const saved = await checkAnswers("welcome", answers);
+  const r = await updateProfile(v.id, profile, { canPickDivision: v.isMember || v.isAdmin, extra: { onboardingAnswers: JSON.stringify(saved), onboardedAt: new Date() } });
+  return ok(c, r);
 });
 
 me.patch("/settings", async (c) => {
@@ -112,22 +76,7 @@ me.post("/upload", async (c) => {
   const buf = Buffer.from(await file.arrayBuffer());
   const kind = sniffImage(buf);
   if (!kind) throw new HttpError(415, "Only PNG, JPEG, WebP or GIF images are allowed.");
-  const name = `${randomToken(12)}.${kind.ext}`;
-  const asset = { filename: name, originalName: file.name.slice(0, 120), mime: kind.mime, size: file.size, uploaderId: v.id, alt: (form["alt"] as string | undefined)?.slice(0, 200) };
-  try {
-    await db.mediaAsset.create({ data: { ...asset, data: new Uint8Array(buf) } });
-  } catch (error) {
-    // Vercel's filesystem is per-instance and ephemeral: a disk fallback there "succeeds" and then the image
-    // disappears. Fail loudly instead; the fix is applying the durable_uploads migration.
-    if (process.env.VERCEL) {
-      console.error("[upload] database storage failed", error);
-      throw new HttpError(503, "Image storage is temporarily unavailable. Please try again later.");
-    }
-    // Local/self-hosted: keep uploads usable before the additive media column is migrated.
-    await fs.mkdir(/*turbopackIgnore: true*/ UPLOAD_DIR, { recursive: true });
-    await fs.writeFile(path.join(/*turbopackIgnore: true*/ UPLOAD_DIR, name), buf);
-    await db.mediaAsset.create({ data: asset });
-  }
+  const name = await storeImage(buf, kind, { originalName: file.name, uploaderId: v.id, alt: form["alt"] as string | undefined });
   await audit(v.id, "media.upload", { type: "media", id: name });
   return c.json({ ok: true, url: `/media/${name}` });
 });

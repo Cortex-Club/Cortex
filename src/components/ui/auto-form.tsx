@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore, useState, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api-client";
 import { FilePicker } from "@/components/ui/file-picker";
@@ -17,6 +17,7 @@ export type FieldDef = {
   full?: boolean;
   autoComplete?: string;
   timezoneField?: string;
+  suggestions?: { value: string; label: string }[]; // text inputs: a native search-as-you-type list (<datalist>)
 };
 
 type Values = Record<string, unknown>;
@@ -114,9 +115,15 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false); // the button reads "✓ Saved" for a moment after a successful submit
   const hydrated = useHydrated();
+  useEffect(() => {
+    if (!done) return;
+    const t = setTimeout(() => setDone(false), 2500);
+    return () => clearTimeout(t);
+  }, [done]);
 
-  const set = (name: string, v: unknown) => setValues((cur) => { const n = structuredClone(cur); setDeep(n, name, v); return n; });
+  const set = (name: string, v: unknown) => { setDone(false); setValues((cur) => { const n = structuredClone(cur); setDeep(n, name, v); return n; }); };
 
   async function upload(name: string, file: File) {
     setBusy(true);
@@ -142,7 +149,9 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
       const payload = toPayload(fields, values, extra);
       payload._cortex_hp = typeof trap === "string" ? trap : "";
       const res = await api<Record<string, string>>(url, { method, body: payload });
-      setMessage({ kind: "ok", text: successMessage });
+      setDone(true);
+      // The button itself says "Saved"; only a message that tells the user something more is shown beside it.
+      setMessage(successMessage === "Saved." ? null : { kind: "ok", text: successMessage });
       if (reset) setValues(initialValues(fields, {}));
       const dest = redirect?.replace(/\{(\w+)\}/g, (_, k) => res[k] ?? "");
       if (dest && hard) { window.location.assign(dest); return; }
@@ -161,11 +170,7 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
   return (
     <form method="post" onSubmit={onSubmit}>
       <input type="text" name="_cortex_hp" className="honeypot" tabIndex={-1} autoComplete="off" aria-hidden="true" />
-      {message && (
-        <div className={`alert ${message.kind === "ok" ? "ok" : ""}`} role={message.kind === "err" ? "alert" : "status"}>
-          {message.text}
-        </div>
-      )}
+      {message?.kind === "err" && <div className="alert error" role="alert">{message.text}</div>}
       <div className={columns ? "form-grid" : undefined}>
         {fields.map((f) => {
           const id = `f-${f.name.replace(/\./g, "-")}`;
@@ -210,6 +215,7 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
                     <input
                       className="input"
                       {...common}
+                      list={f.suggestions ? `${id}-list` : undefined}
                       type={f.type === "list" ? "text" : f.type ?? "text"}
                       placeholder={f.placeholder ?? (f.type === "list" ? "Comma-separated" : undefined)}
                       autoComplete={f.autoComplete}
@@ -217,6 +223,7 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
                       onChange={(e) => set(f.name, e.target.value)}
                     />
                   )}
+                  {f.suggestions && <datalist id={`${id}-list`}>{f.suggestions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</datalist>}
                   {f.help && <span className="help">{f.help}</span>}
                 </>
               )}
@@ -225,9 +232,12 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
           );
         })}
       </div>
-      <div className="row" style={{ marginTop: 8 }}>
-        <button className="btn primary" type="submit" disabled={busy || !hydrated}>{busy ? "Working…" : submitLabel}</button>
+      <div className="row form-actions" style={{ marginTop: 8 }}>
+        <button className={`btn primary ${done ? "is-done" : ""}`} type="submit" disabled={busy || !hydrated}>
+          {busy ? "Saving…" : done ? <><span aria-hidden="true">✓</span> {successMessage === "Saved." ? "Saved" : "Done"}</> : submitLabel}
+        </button>
         {secondary}
+        <span className="form-note ok small" role="status">{message?.kind === "ok" ? message.text : ""}</span>
       </div>
       {footer}
     </form>

@@ -53,7 +53,7 @@ async function seedAdmin() {
   let user = await db.user.findUnique({ where: { email } });
   if (!user) {
     user = await db.user.create({
-      data: { email, passwordHash: await bcrypt.hash(password, 12), emailVerifiedAt: new Date(), membershipStatus: "approved", profile: { create: { slug: "cortex-admin", displayName: "CORTEX Admin", bio: "Platform administrator." } } },
+      data: { email, passwordHash: await bcrypt.hash(password, 12), emailVerifiedAt: new Date(), membershipStatus: "approved", profile: { create: { slug: "cortex-admin", displayName: "CORTEX Admin", bio: "Platform administrator.", onboardedAt: new Date() } } },
     });
     console.log(`Created administrator ${email} (password from SEED_ADMIN_PASSWORD) — change it after first login.`);
   }

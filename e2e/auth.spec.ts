@@ -32,8 +32,12 @@ test("sign up, verify email, sign out, sign back in, reset the password", async 
   await expect(page.getByText("Incorrect email or password.")).toBeVisible();
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).not.toHaveURL(/\/login/);
+  await expect(page).toHaveURL(/\/welcome/);
   expect((await page.request.get("/api/auth/me").then((r) => r.json())).user.email).toBe(email);
+  await formReady(page);
+  await page.getByLabel("Year").selectOption("1st year");
+  await page.getByRole("button", { name: "Finish and continue" }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
 
   await api(page.request, baseURL!, "/api/auth/logout");
   await page.goto("/forgot-password");

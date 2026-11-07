@@ -2,11 +2,12 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import type { Viewer } from "@/lib/auth";
 import { parseList } from "@/lib/utils";
+import { PUBLIC_TITLE_ROLES, ROLE_LABEL } from "@/lib/constants";
 
-type ProfileRow = Prisma.ProfileGetPayload<{ include: { user: { select: { id: true; membershipStatus: true; roles: { include: { role: true } } } }; division: true } }>;
+type ProfileRow = Prisma.ProfileGetPayload<{ include: { user: { select: { id: true; membershipStatus: true; roles: { include: { role: true; division: true } } } }; division: true } }>;
 
 export const profileInclude = {
-  user: { select: { id: true, membershipStatus: true, roles: { include: { role: true } } } },
+  user: { select: { id: true, membershipStatus: true, roles: { include: { role: true, division: true } } } },
   division: true,
 } satisfies Prisma.ProfileInclude;
 
@@ -23,6 +24,7 @@ export type PublicProfile = {
   xUrl: string | null;
   isMember: boolean;
   isLead: boolean;
+  titles: string[]; // public tags: officer roles plus homepage team positions linked to this profile
   division: { slug: string; name: string } | null;
   // Present ONLY when the owner enabled visibility AND the viewer is an approved member (or the owner).
   contact?: { email?: string; phone?: string };
@@ -32,8 +34,15 @@ export type PublicProfile = {
  * The single place a profile becomes public JSON. Contact details are stripped here, so every code path
  * (directory, profile page, search, API) inherits identical privacy behaviour.
  */
-export function serializeProfile(p: ProfileRow, viewer: Viewer | null): PublicProfile {
-  const isMember = p.user.membershipStatus === "approved" && p.user.roles.some((r) => r.role.key === "member");
+export function serializeProfile(p: ProfileRow, viewer: Viewer | null, positions: string[] = []): PublicProfile {
+  const keys = p.user.roles.map((r) => r.role.key);
+  // Same rule as the viewer's own isMember (src/lib/auth.ts): any Community role with approved membership.
+  const isMember = p.user.membershipStatus === "approved" && ["member", "associate", "cortex_team_lead", "division_lead"].some((k) => keys.includes(k));
+  const roleTitles = p.user.roles
+    .filter((r) => (PUBLIC_TITLE_ROLES as readonly string[]).includes(r.role.key))
+    .map((r) => (r.division ? `${ROLE_LABEL[r.role.key] ?? r.role.name} · ${r.division.name}` : ROLE_LABEL[r.role.key] ?? r.role.name));
+  // A position title says it best ("Vice President"), so it comes first; a role it repeats is dropped.
+  const titles = [...new Set([...positions, ...roleTitles.filter((t) => !positions.some((pos) => pos.toLowerCase() === t.toLowerCase()))])];
   const out: PublicProfile = {
     slug: p.slug,
     name: p.displayName,
@@ -47,6 +56,7 @@ export function serializeProfile(p: ProfileRow, viewer: Viewer | null): PublicPr
     xUrl: p.xUrl,
     isMember,
     isLead: p.user.roles.some((r) => r.role.key === "division_lead"),
+    titles,
     division: p.division ? { slug: p.division.slug, name: p.division.name } : null,
   };
   const isOwner = viewer?.id === p.userId;
@@ -102,7 +112,16 @@ export async function listMembers(viewer: Viewer | null, f: DirectoryFilters) {
     }),
     db.profile.count({ where }),
   ]);
-  return { items: rows.map((r) => serializeProfile(r, viewer)), total, page, pages: Math.max(1, Math.ceil(total / PAGE)) };
+  const positions = await positionTitles(rows.map((r) => r.slug));
+  return { items: rows.map((r) => serializeProfile(r, viewer, positions.get(r.slug))), total, page, pages: Math.max(1, Math.ceil(total / PAGE)) };
+}
+
+/** Visible homepage positions (e.g. "Vice President") linked to each of these usernames. */
+async function positionTitles(slugs: string[]) {
+  const rows = slugs.length ? await db.leadershipEntry.findMany({ where: { profileSlug: { in: slugs }, visible: true }, orderBy: { sortOrder: "asc" }, select: { profileSlug: true, title: true } }) : [];
+  const out = new Map<string, string[]>();
+  for (const r of rows) out.set(r.profileSlug!, [...(out.get(r.profileSlug!) ?? []), r.title]);
+  return out;
 }
 
 export async function getMember(viewer: Viewer | null, slug: string) {
@@ -110,7 +129,7 @@ export async function getMember(viewer: Viewer | null, slug: string) {
   if (!row || row.user.accountStatus !== "active" || !row.user.emailVerifiedAt) return null;
   const isOwner = viewer?.id === row.userId;
   if (!row.isPublic && !isOwner && !viewer?.isAdmin) return null;
-  const [posts, teams] = await Promise.all([
+  const [posts, teams, positions] = await Promise.all([
     db.post.findMany({
       where: { authorId: row.userId, status: "published" },
       orderBy: { publishedAt: "desc" },
@@ -121,6 +140,7 @@ export async function getMember(viewer: Viewer | null, slug: string) {
       where: { userId: row.userId, team: { status: { not: "archived" } } },
       include: { team: { select: { slug: true, name: true, status: true, description: true } } },
     }),
+    positionTitles([row.slug]),
   ]);
-  return { profile: serializeProfile(row as ProfileRow, viewer), posts, teams: teams.map((t) => ({ ...t.team, role: t.role })) };
+  return { profile: serializeProfile(row as ProfileRow, viewer, positions.get(row.slug)), posts, teams: teams.map((t) => ({ ...t.team, role: t.role })) };
 }

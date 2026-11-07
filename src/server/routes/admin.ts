@@ -12,6 +12,7 @@ import { decideApplication, appAnswers } from "../membership";
 import { UPLOAD_DIR } from "../media";
 import { SETTING_DEFAULTS } from "../site";
 import { twoFactorOff } from "../two-factor";
+import { profileSchema, updateProfile } from "../profile-update";
 import { ADMIN_ROLE_KEYS, DIVISION_LEAD_ROLE_KEYS, MANAGEABLE_ROLE_KEYS } from "@/lib/permissions";
 
 export const admin = router();
@@ -52,6 +53,17 @@ admin.get("/users", async (c) => {
     pages: Math.max(1, Math.ceil(total / 25)),
     items: rows.map((u) => ({ id: u.id, email: u.email, name: u.profile?.displayName, slug: u.profile?.slug, verified: !!u.emailVerifiedAt, status: u.accountStatus, membership: u.membershipStatus, createdAt: u.createdAt, roles: u.roles.map((r) => ({ key: r.role.key, division: r.division?.name ?? null })) })),
   });
+});
+
+/** Admins correct someone's public profile (username, photo, branch, year…) for them. */
+admin.patch("/users/:id/profile", async (c) => {
+  const v = need(c, "user.manage");
+  const d = await body(c, profileSchema.pick({ username: true, displayName: true, avatarUrl: true, branch: true, academicYear: true, githubUrl: true, xUrl: true, bio: true }));
+  const target = await db.user.findUnique({ where: { id: c.req.param("id") }, select: { id: true, profile: { select: { id: true } } } });
+  if (!target?.profile) throw new HttpError(404, "User not found.");
+  const r = await updateProfile(target.id, d, { canPickDivision: true });
+  await audit(v.id, "user.profile_edit", { type: "user", id: target.id }, { fields: Object.keys(d) });
+  return ok(c, r);
 });
 
 admin.post("/users/:id/status", async (c) => {
@@ -297,7 +309,7 @@ admin.post("/applications/:id/decision", async (c) => {
   return ok(c);
 });
 
-const fieldSchema = z.object({ key: z.string().trim().regex(/^[a-z][a-z0-9_]{1,30}$/, "Lowercase letters, numbers and underscores."), label: z.string().trim().min(2).max(120), help: z.string().trim().max(200).nullable().optional(), type: z.enum(["text", "textarea", "select"]), options: z.array(z.string().trim().min(1)).default([]), required: z.boolean().default(false), active: z.boolean().default(true), sortOrder: z.number().int().default(0) });
+const fieldSchema = z.object({ key: z.string().trim().regex(/^[a-z][a-z0-9_]{1,30}$/, "Lowercase letters, numbers and underscores."), label: z.string().trim().min(2).max(120), help: z.string().trim().max(200).nullable().optional(), type: z.enum(["text", "textarea", "select"]), options: z.array(z.string().trim().min(1)).default([]), required: z.boolean().default(false), active: z.boolean().default(true), sortOrder: z.number().int().default(0), form: z.enum(["join", "welcome"]).default("join") });
 admin.get("/application-fields", async (c) => {
   need(c, "settings.manage");
   const rows = await db.applicationField.findMany({ orderBy: { sortOrder: "asc" } });
@@ -524,7 +536,7 @@ const leadershipSchema = z.object({
   githubUrl: optLink(200),
   xUrl: optLink(200),
   linkedinUrl: optLink(200),
-  profileSlug: z.string().trim().max(80).nullable().optional(),
+  profileSlug: z.string().trim().max(80).transform((s) => s.replace(/^@/, "").toLowerCase()).nullable().optional(), // a username; "@name" is accepted
   divisionId: z.string().nullable().optional(),
   sortOrder: z.number().int().default(0),
   visible: z.boolean().default(true),
@@ -536,7 +548,7 @@ async function prepareLeadershipEntry(d: z.infer<typeof leadershipSchema>) {
       where: { slug: d.profileSlug, isPublic: true, user: { accountStatus: "active", emailVerifiedAt: { not: null } } },
       select: { displayName: true },
     });
-    if (!profile) throw new HttpError(422, "Choose an active public profile.", { profileSlug: "Only active, public profiles can be assigned to a homepage position." });
+    if (!profile) throw new HttpError(422, "No active public profile has that username.", { profileSlug: "No active, public profile has that username. Check the spelling, or ask them to make their profile public." });
     name = profile.displayName;
   }
   if (name.length < 2) throw new HttpError(422, "Choose a profile or enter a display name.", { name: "Link a public account or enter a name." });
