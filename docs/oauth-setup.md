@@ -9,7 +9,7 @@ Callback URL pattern: `<APP_URL>/api/auth/oauth/<provider>/callback`
 | Google | `http://localhost:3000/api/auth/oauth/google/callback` | `https://<your-domain>/api/auth/oauth/google/callback` |
 | GitHub | `http://localhost:3000/api/auth/oauth/github/callback` | `https://<your-domain>/api/auth/oauth/github/callback` |
 
-`<your-domain>` must match `APP_URL` in Vercel exactly (for example `cortex-club-website.vercel.app`).
+`<your-domain>` must match `APP_URL` in Vercel exactly (for example `www.thecortex.site`).
 
 ## Google
 
