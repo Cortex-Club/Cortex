@@ -35,7 +35,7 @@ async function seedStructure() {
   }
   if ((await db.leadershipEntry.count()) === 0) {
     await db.leadershipEntry.createMany({
-      data: LEADERSHIP_POSTS.map((title, i) => ({ group: "leadership", name: "To be announced", title, sortOrder: i })),
+      data: LEADERSHIP_POSTS.map((title, i) => ({ group: "leadership", name: "To be announced", title, sortOrder: i, year: new Date().getFullYear() })),
     });
   }
   if ((await db.applicationField.count()) === 0) {

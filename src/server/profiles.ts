@@ -3,6 +3,8 @@ import { db } from "@/lib/db";
 import type { Viewer } from "@/lib/auth";
 import { parseList } from "@/lib/utils";
 import { PUBLIC_TITLE_ROLES, ROLE_LABEL } from "@/lib/constants";
+import type { TeamShowcaseMember } from "@/components/site/team-showcase";
+import { currentTeamYear, getLeadership, teamYears } from "./site";
 
 type ProfileRow = Prisma.ProfileGetPayload<{ include: { user: { select: { id: true; membershipStatus: true; roles: { include: { role: true; division: true } } } }; division: true } }>;
 
@@ -116,12 +118,42 @@ export async function listMembers(viewer: Viewer | null, f: DirectoryFilters) {
   return { items: rows.map((r) => serializeProfile(r, viewer, positions.get(r.slug))), total, page, pages: Math.max(1, Math.ceil(total / PAGE)) };
 }
 
-/** Visible homepage positions (e.g. "Vice President") linked to each of these usernames. */
+/** Visible positions in the current team (e.g. "Vice President") linked to each of these usernames. Past teams' titles are not shown. */
 async function positionTitles(slugs: string[]) {
-  const rows = slugs.length ? await db.leadershipEntry.findMany({ where: { profileSlug: { in: slugs }, visible: true }, orderBy: { sortOrder: "asc" }, select: { profileSlug: true, title: true } }) : [];
+  if (!slugs.length) return new Map<string, string[]>();
+  const year = currentTeamYear(await teamYears());
+  const rows = await db.leadershipEntry.findMany({ where: { profileSlug: { in: slugs }, visible: true, year }, orderBy: { sortOrder: "asc" }, select: { profileSlug: true, title: true } });
   const out = new Map<string, string[]>();
   for (const r of rows) out.set(r.profileSlug!, [...(out.get(r.profileSlug!) ?? []), r.title]);
   return out;
+}
+
+/**
+ * One year's team as card data. A linked profile supplies name, photo, bio and links; entries linked to a profile
+ * that is no longer public are left out rather than shown half-filled.
+ */
+export async function getTeam(year: number): Promise<TeamShowcaseMember[]> {
+  const leadership = await getLeadership(year);
+  const slugs = [...new Set(leadership.map((p) => p.profileSlug).filter((s): s is string => !!s))];
+  const rows = slugs.length ? await db.profile.findMany({ where: { slug: { in: slugs }, isPublic: true, user: { accountStatus: "active", emailVerifiedAt: { not: null } } }, include: profileInclude }) : [];
+  const profiles = new Map(rows.map((p) => [p.slug, serializeProfile(p, null)]));
+  return leadership
+    .filter((p) => (p.profileSlug ? profiles.has(p.profileSlug) : p.name.trim()))
+    .map((p) => {
+      const pr = p.profileSlug ? profiles.get(p.profileSlug) : undefined;
+      return {
+        id: p.id, name: pr?.name ?? p.name, title: p.title, sortOrder: p.sortOrder, bio: pr?.bio ?? p.bio,
+        photoUrl: pr?.avatarUrl ?? p.photoUrl, githubUrl: pr?.githubUrl ?? p.githubUrl, xUrl: pr?.xUrl ?? p.xUrl, linkedinUrl: p.linkedinUrl,
+        profileSlug: pr ? p.profileSlug : null, interests: pr?.interests ?? [], division: pr?.division?.name ?? p.division?.name ?? null,
+        branch: pr?.branch ?? null, academicYear: pr?.academicYear ?? null,
+      };
+    });
+}
+
+/** The homepage's team: the current year's. */
+export async function getCurrentTeam() {
+  const year = currentTeamYear(await teamYears());
+  return { year, team: await getTeam(year) };
 }
 
 export async function getMember(viewer: Viewer | null, slug: string) {

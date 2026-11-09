@@ -39,6 +39,24 @@ function toCard(m: TeamShowcaseMember): ProfileCardData {
 
 
 
+const byRank = (members: TeamShowcaseMember[]) =>
+  [...members].sort((a, b) => titleRank(a.title) - titleRank(b.title) || a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+
+/** The same flip cards as the homepage, laid out in a grid (the /team page). One card is turned over at a time. */
+export function TeamGrid({ members }: { members: TeamShowcaseMember[] }) {
+  const cards = useMemo(() => byRank(members).map(toCard), [members]);
+  const [flipped, setFlipped] = useState<number | null>(null);
+  return (
+    <ul className="team-grid" role="list">
+      {cards.map((c, i) => (
+        <li key={`${c.name}-${c.title}-${i}`}>
+          <ProfileCard data={c} flipped={flipped === i} onFlip={(next) => setFlipped(next ? i : null)} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 // Phones get the plain row: the pinned wheel intro repaints every card on every scroll frame, which lags there.
 const PHONE = "(max-width: 767px)";
 const subscribe = (cb: () => void) => { const m = matchMedia(PHONE); m.addEventListener("change", cb); return () => m.removeEventListener("change", cb); };
@@ -48,7 +66,7 @@ const usePhone = () => useSyncExternalStore(subscribe, () => matchMedia(PHONE).m
  * Leadership, pinned while you scroll (not on phones): profile cards ride the upper half of a wheel under the title for half a
  * turn, then open out into the coverflow row. Clicking the front card flips it to its About side.
  */
-export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
+export function TeamCarousel({ members, year }: { members: TeamShowcaseMember[]; year: number }) {
   const [front, setFront] = useState(0);
   const [flipped, setFlipped] = useState<number | null>(null);
   const onSelectedChange = useCallback((i: number) => setFront(i), []);
@@ -60,10 +78,7 @@ export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
   // Same window the carousel uses to unfold (0.6 to 1), so the footer and cards move together.
   const unfold = useTransform(scrollYProgress, [0.6, 1], [0, 1]);
-  const ordered = useMemo(
-    () => [...members].sort((a, b) => titleRank(a.title) - titleRank(b.title) || a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)),
-    [members],
-  );
+  const ordered = useMemo(() => byRank(members), [members]);
   const cards = useMemo(() => ordered.map(toCard), [ordered]);
   const slides = useMemo<CoverflowSlide[]>(() => {
     return cards.map((c) => ({ src: c.avatarUrl, alt: `${c.name}, ${c.title}` }));
@@ -82,7 +97,7 @@ export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
       <motion.div className="team-stage" style={{ ["--m" as string]: still ? 1 : unfold }}>
         <div className="team-ring">
           <div className="team-head">
-            <p className="team-kicker"><span className="hero-dot" aria-hidden="true" />Leadership · {ordered.length} roles</p>
+            <p className="team-kicker"><span className="hero-dot" aria-hidden="true" />Team {year} · {ordered.length} roles</p>
             <h2 id="team-h" className="team-title">
               <span className="team-title-a">The people</span>
               <span className="team-title-b">behind <em>it.</em></span>
@@ -106,7 +121,10 @@ export function TeamCarousel({ members }: { members: TeamShowcaseMember[] }) {
         </div>
         <div className="team-foot">
           <p className="muted small">Tap the front card to see more.</p>
-          <Link href="/members" className="link team-dir">Member directory <ArrowRight size={14} /></Link>
+          <div className="row" style={{ gap: 20 }}>
+            <Link href="/team" className="link team-dir">Every year's team <ArrowRight size={14} /></Link>
+            <Link href="/members" className="link team-dir">Member directory <ArrowRight size={14} /></Link>
+          </div>
         </div>
       </motion.div>
     </div>

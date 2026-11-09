@@ -527,6 +527,8 @@ async function blastAnnouncement(id: string, title: string, bodyText: string) {
   for (const u of users) await notifyUser(u.id, "announcements", "announcement", (x) => ({ name: x.name, title, body: bodyText }), `ann:${id}:${u.id}`);
 }
 
+/** A team's year: past teams stay on /team, and a team can be added ahead of time for a future year. */
+const teamYear = z.number().int().min(2020).max(2100).default(() => new Date().getFullYear());
 const leadershipSchema = z.object({
   group: z.enum(["leadership", "division_lead", "member"]),
   name: z.string().trim().max(80).optional(),
@@ -540,6 +542,7 @@ const leadershipSchema = z.object({
   divisionId: z.string().nullable().optional(),
   sortOrder: z.number().int().default(0),
   visible: z.boolean().default(true),
+  year: teamYear,
 });
 async function prepareLeadershipEntry(d: z.infer<typeof leadershipSchema>) {
   let name = d.name?.trim() ?? "";
@@ -560,10 +563,11 @@ const positionSchema = z.object({
   divisionId: z.string().nullable().optional(),
   sortOrder: z.number().int().default(0),
   visible: z.boolean().default(true),
+  year: teamYear,
 });
 admin.get("/leadership", async (c) => {
   need(c, "site.manage");
-  return c.json({ items: await db.leadershipEntry.findMany({ orderBy: [{ group: "asc" }, { sortOrder: "asc" }] }) });
+  return c.json({ items: await db.leadershipEntry.findMany({ orderBy: [{ year: "desc" }, { group: "asc" }, { sortOrder: "asc" }] }) });
 });
 admin.post("/positions", async (c) => {
   const v = need(c, "site.manage");

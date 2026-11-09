@@ -5,7 +5,7 @@ import { MazeC } from "@/components/brand/logo";
 import { FooterMark } from "./footer-mark";
 
 const COLUMNS = [
-  { title: "Society", links: [["About", "/#about"], ["Divisions", "/#divisions"], ["Team", "/#team"], ["Events", "/events"], ["Join", "/join"]] },
+  { title: "Society", links: [["About", "/#about"], ["Divisions", "/#divisions"], ["Team", "/team"], ["Events", "/events"], ["Join", "/join"]] },
   { title: "Platform", links: [["Insights", "/insights"], ["Research Radar", "/research"], ["Learning Hub", "/learn"], ["Problem Lab", "/problems"], ["Teams", "/teams"], ["Members", "/members"]] },
 ] as const;
 

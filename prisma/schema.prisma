@@ -200,8 +200,10 @@ model LeadershipEntry {
   division    Division? @relation(fields: [divisionId], references: [id], onDelete: SetNull)
   sortOrder   Int       @default(0)
   visible     Boolean   @default(true)
+  year        Int // the team's year: the session that starts then (2026, 2027, ...)
 
   @@index([divisionId])
+  @@index([year])
 }
 
 // A chapter is an administrator-managed member batch/cohort. Membership changes are

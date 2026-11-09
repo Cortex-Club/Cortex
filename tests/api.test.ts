@@ -923,7 +923,7 @@ d("CORTEX API", () => {
       const entry = await db.leadershipEntry.findFirstOrThrow({ where: { profileSlug: name } });
 
       // An orphaned link (no profile behind it any more) still reserves the name.
-      await db.leadershipEntry.create({ data: { group: "leadership", name: "Orphan", title: "Orphan seat", profileSlug: `orphan-${name}`.slice(0, 30) } });
+      await db.leadershipEntry.create({ data: { group: "leadership", name: "Orphan", title: "Orphan seat", year: 2026, profileSlug: `orphan-${name}`.slice(0, 30) } });
       const squatter = await registerVerified("Seat Squatter");
       expect((await squatter.c.patch("/api/me/profile", { username: `orphan-${name}`.slice(0, 30) })).status).toBe(409);
 

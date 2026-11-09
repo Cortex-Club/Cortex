@@ -17,7 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const fixed: MetadataRoute.Sitemap = [
     ["", "weekly", 1], ["/privacy", "yearly", 0.25], ["/terms", "yearly", 0.25],
     ["/events", "weekly", 0.8], ["/insights", "daily", 0.8], ["/research", "weekly", 0.8],
-    ["/learn", "weekly", 0.8], ["/problems", "daily", 0.8], ["/teams", "daily", 0.7], ["/members", "weekly", 0.6], ["/join", "monthly", 0.6],
+    ["/learn", "weekly", 0.8], ["/problems", "daily", 0.8], ["/teams", "daily", 0.7], ["/team", "monthly", 0.7], ["/members", "weekly", 0.6], ["/join", "monthly", 0.6],
   ].map(([path, changeFrequency, priority]) => ({ url: `${base}${path}`, changeFrequency: changeFrequency as MetadataRoute.Sitemap[number]["changeFrequency"], priority: priority as number }));
   const dynamic: MetadataRoute.Sitemap = [
     ...posts.map((x) => ({ url: `${base}/insights/${x.slug}`, lastModified: x.updatedAt, changeFrequency: "weekly" as const, priority: 0.7 })),
