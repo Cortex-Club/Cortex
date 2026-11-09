@@ -7,9 +7,17 @@
  */
 
 import { memo, useEffect, useRef, type CSSProperties } from "react";
+import { getImageProps } from "next/image";
 import { EnvelopeSimple } from "@phosphor-icons/react";
 
 type Vars = Record<string, string | number>;
+
+/** Uploads (/media/...) go through the image optimizer: a resized WebP/AVIF instead of the original file, often a multi-MB PNG. */
+function sized(src: string, sizes: string) {
+  if (!src.startsWith("/media/")) return { src };
+  const { props } = getImageProps({ src, alt: "", fill: true, sizes });
+  return { src: props.src, srcSet: props.srcSet, sizes: props.sizes };
+}
 
 const THEMES: Record<"dark" | "light", Vars> = {
   dark: {
@@ -438,7 +446,7 @@ const ProfileCard = ({
           </span>
           {avatarUrl && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img className={PHOTO} style={PHOTO_STYLE} src={avatarUrl} alt={name || ""} loading="lazy" draggable={false} />
+            <img className={PHOTO} style={PHOTO_STYLE} {...sized(avatarUrl, "(max-width: 480px) 92vw, 360px")} alt={name || ""} loading="lazy" draggable={false} />
           )}
           {(name || title) && (
             <>
@@ -456,7 +464,7 @@ const ProfileCard = ({
             {miniAvatarUrl && (
               <span className={AVATAR}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className={AVATAR_IMAGE} src={miniAvatarUrl} alt="" loading="lazy" draggable={false} />
+                <img className={AVATAR_IMAGE} {...sized(miniAvatarUrl, "48px")} alt="" loading="lazy" draggable={false} />
               </span>
             )}
             <div className={META}>

@@ -1,20 +1,29 @@
 "use client";
 
-import { useRef } from "react";
-import { gsap, useGSAP, reducedMotion } from "../motion/gsap";
+import { useEffect, useRef } from "react";
 
 /** The oversized CORTEX sign-off: letters rise from below the footer edge as it scrolls into view. */
 export function FooterMark() {
   const ref = useRef<HTMLParagraphElement>(null);
-  useGSAP(() => {
-    if (reducedMotion()) return;
-    gsap.from(ref.current!.children, {
-      yPercent: 100,
-      ease: "none",
-      stagger: 0.05,
-      scrollTrigger: { trigger: ref.current, start: "top bottom", end: "bottom bottom", scrub: 0.6 },
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let revert = () => {};
+    let cancelled = false;
+    // Loaded on demand: the mark sits at the very bottom, so GSAP stays out of the first download.
+    import("../motion/gsap").then(({ gsap }) => {
+      if (cancelled || !ref.current) return;
+      const ctx = gsap.context(() => {
+        gsap.from(ref.current!.children, {
+          yPercent: 100,
+          ease: "none",
+          stagger: 0.05,
+          scrollTrigger: { trigger: ref.current, start: "top bottom", end: "bottom bottom", scrub: 0.6 },
+        });
+      }, ref);
+      revert = () => ctx.revert();
     });
-  }, { scope: ref });
+    return () => { cancelled = true; revert(); };
+  }, []);
   return (
     <p ref={ref} className="footer-mark" aria-hidden="true">
       {"CORTEX".split("").map((ch, i) => <span key={i} className={ch === "X" ? "accent" : undefined}>{ch}</span>)}
