@@ -2,8 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import Lenis from "lenis";
-import { gsap, ScrollTrigger, reducedMotion } from "./gsap";
+import type Lenis from "lenis";
 
 /**
  * Inertial scrolling (Lenis) driven by GSAP's ticker, so every ScrollTrigger scene reads the same smoothed
@@ -13,18 +12,25 @@ export function SmoothScroll() {
   const path = usePathname();
 
   useEffect(() => {
-    if (reducedMotion()) return;
-    const lenis = new Lenis({ duration: 1.15, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), anchors: { offset: -88 } });
-    (window as unknown as { __lenis?: Lenis }).__lenis = lenis;
-    lenis.on("scroll", ScrollTrigger.update);
-    const tick = (time: number) => lenis.raf(time * 1000);
-    gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(0);
-    return () => {
-      gsap.ticker.remove(tick);
-      lenis.destroy();
-      delete (window as unknown as { __lenis?: Lenis }).__lenis;
-    };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let stop = () => {};
+    let cancelled = false;
+    // Lenis and GSAP arrive just after the page is interactive instead of in its first download.
+    Promise.all([import("lenis"), import("./gsap")]).then(([{ default: Lenis }, { gsap, ScrollTrigger }]) => {
+      if (cancelled) return;
+      const lenis = new Lenis({ duration: 1.15, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), anchors: { offset: -88 } });
+      (window as unknown as { __lenis?: Lenis }).__lenis = lenis;
+      lenis.on("scroll", ScrollTrigger.update);
+      const tick = (time: number) => lenis.raf(time * 1000);
+      gsap.ticker.add(tick);
+      gsap.ticker.lagSmoothing(0);
+      stop = () => {
+        gsap.ticker.remove(tick);
+        lenis.destroy();
+        delete (window as unknown as { __lenis?: Lenis }).__lenis;
+      };
+    });
+    return () => { cancelled = true; stop(); };
   }, []);
 
   useEffect(() => {
@@ -32,7 +38,8 @@ export function SmoothScroll() {
       const lenis = (window as unknown as { __lenis?: Lenis }).__lenis;
       if (lenis) lenis.scrollTo(0, { immediate: true }); else window.scrollTo(0, 0);
     }
-    const id = window.setTimeout(() => ScrollTrigger.refresh(), 120);
+    // Pages with scroll scenes already have GSAP loaded; this only re-measures them.
+    const id = window.setTimeout(() => import("./gsap").then(({ ScrollTrigger }) => ScrollTrigger.refresh()), 120);
     return () => window.clearTimeout(id);
   }, [path]);
 

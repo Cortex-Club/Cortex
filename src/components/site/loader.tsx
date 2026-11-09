@@ -1,8 +1,7 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { MazeC } from "@/components/brand/logo";
-import { gsap, useGSAP } from "../motion/gsap";
 
 export const LOADER_DONE = "cortex:loaded";
 
@@ -15,7 +14,7 @@ export const LOADER_DONE = "cortex:loaded";
 export function Loader() {
   const root = useRef<HTMLDivElement>(null);
 
-  useGSAP(() => {
+  useEffect(() => {
     const html = document.documentElement;
     const done = () => {
       html.removeAttribute("data-loader");
@@ -24,25 +23,34 @@ export function Loader() {
     };
     if (html.dataset.loader !== "1") { window.dispatchEvent(new Event(LOADER_DONE)); return; }
 
-    const q = gsap.utils.selector(root);
-    const count = { v: 0 };
-    const out = q(".ld-count")[0] as HTMLElement;
-    const tl = gsap.timeline({ defaults: { ease: "expo.out" }, onComplete: done });
-    tl.to(count, { v: 100, duration: 2.1, ease: "power2.inOut", onUpdate: () => { out.textContent = String(Math.round(count.v)).padStart(3, "0"); } }, 0)
-      .to(q(".ld-bar i"), { scaleX: 1, duration: 2.1, ease: "power2.inOut" }, 0)
-      .fromTo(q(".ld-c"), { clipPath: "circle(0% at 50% 50%)", rotate: -40 }, { clipPath: "circle(75% at 50% 50%)", rotate: 0, duration: 1.3 }, 0.15)
-      .fromTo(q(".ld-rest span"), { y: 0, yPercent: 110 }, { y: 0, yPercent: 0, duration: 1, stagger: 0.06 }, 0.55)
-      .fromTo(q(".ld-tag span"), { y: 0, yPercent: 110, opacity: 0 }, { y: 0, yPercent: 0, opacity: 1, duration: 0.9, stagger: 0.08 }, 1.15)
-      .to(q(".ld-meta"), { opacity: 1, duration: 0.6 }, 0.2)
-      .to(q(".ld-inner"), { yPercent: -18, opacity: 0, duration: 0.7, ease: "power3.in" }, 2.25)
-      .to(q(".ld-top"), { yPercent: -100, duration: 0.95, ease: "expo.inOut" }, 2.45)
-      .to(q(".ld-bottom"), { yPercent: 100, duration: 0.95, ease: "expo.inOut" }, 2.45);
-
-    const skip = () => tl.progress(1);
-    window.addEventListener("keydown", skip, { once: true });
-    root.current?.addEventListener("click", skip, { once: true });
-    return () => window.removeEventListener("keydown", skip);
-  }, { scope: root });
+    // GSAP is fetched only when the sequence plays (once a session), not shipped with every page.
+    let cleanup = () => {};
+    let cancelled = false;
+    import("../motion/gsap").then(({ gsap }) => {
+      if (cancelled || !root.current) return;
+      const skip = () => tl.progress(1);
+      const q = gsap.utils.selector(root);
+      const count = { v: 0 };
+      const out = q(".ld-count")[0] as HTMLElement;
+      let tl!: gsap.core.Timeline;
+      const ctx = gsap.context(() => {
+        tl = gsap.timeline({ defaults: { ease: "expo.out" }, onComplete: done });
+        tl.to(count, { v: 100, duration: 2.1, ease: "power2.inOut", onUpdate: () => { out.textContent = String(Math.round(count.v)).padStart(3, "0"); } }, 0)
+          .to(q(".ld-bar i"), { scaleX: 1, duration: 2.1, ease: "power2.inOut" }, 0)
+          .fromTo(q(".ld-c"), { clipPath: "circle(0% at 50% 50%)", rotate: -40 }, { clipPath: "circle(75% at 50% 50%)", rotate: 0, duration: 1.3 }, 0.15)
+          .fromTo(q(".ld-rest span"), { y: 0, yPercent: 110 }, { y: 0, yPercent: 0, duration: 1, stagger: 0.06 }, 0.55)
+          .fromTo(q(".ld-tag span"), { y: 0, yPercent: 110, opacity: 0 }, { y: 0, yPercent: 0, opacity: 1, duration: 0.9, stagger: 0.08 }, 1.15)
+          .to(q(".ld-meta"), { opacity: 1, duration: 0.6 }, 0.2)
+          .to(q(".ld-inner"), { yPercent: -18, opacity: 0, duration: 0.7, ease: "power3.in" }, 2.25)
+          .to(q(".ld-top"), { yPercent: -100, duration: 0.95, ease: "expo.inOut" }, 2.45)
+          .to(q(".ld-bottom"), { yPercent: 100, duration: 0.95, ease: "expo.inOut" }, 2.45);
+      }, root);
+      window.addEventListener("keydown", skip, { once: true });
+      root.current.addEventListener("click", skip, { once: true });
+      cleanup = () => { window.removeEventListener("keydown", skip); ctx.revert(); };
+    }).catch(done); // the chunk failed to load: open the page rather than leave it covered
+    return () => { cancelled = true; cleanup(); };
+  }, []);
 
   return (
     <div ref={root} className="loader" role="presentation" aria-hidden="true">
