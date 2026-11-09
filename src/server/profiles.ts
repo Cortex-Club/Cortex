@@ -129,8 +129,9 @@ async function positionTitles(slugs: string[]) {
 }
 
 /**
- * One year's team as card data. A linked profile supplies name, photo, bio and links; entries linked to a profile
- * that is no longer public are left out rather than shown half-filled.
+ * One year's team as card data. A linked profile supplies name, bio and links, and its avatar when the entry has no
+ * card photo (an admin's card photo, often a cut-out, wins). Entries linked to a profile that is no longer public are
+ * left out rather than shown half-filled.
  */
 export async function getTeam(year: number): Promise<TeamShowcaseMember[]> {
   const leadership = await getLeadership(year);
@@ -143,7 +144,7 @@ export async function getTeam(year: number): Promise<TeamShowcaseMember[]> {
       const pr = p.profileSlug ? profiles.get(p.profileSlug) : undefined;
       return {
         id: p.id, name: pr?.name ?? p.name, title: p.title, sortOrder: p.sortOrder, bio: pr?.bio ?? p.bio,
-        photoUrl: pr?.avatarUrl ?? p.photoUrl, githubUrl: pr?.githubUrl ?? p.githubUrl, xUrl: pr?.xUrl ?? p.xUrl, linkedinUrl: p.linkedinUrl,
+        photoUrl: p.photoUrl ?? pr?.avatarUrl ?? null, githubUrl: pr?.githubUrl ?? p.githubUrl, xUrl: pr?.xUrl ?? p.xUrl, linkedinUrl: p.linkedinUrl,
         profileSlug: pr ? p.profileSlug : null, interests: pr?.interests ?? [], division: pr?.division?.name ?? p.division?.name ?? null,
         branch: pr?.branch ?? null, academicYear: pr?.academicYear ?? null,
       };

@@ -75,7 +75,9 @@ export function ProfileCard({ data, flipped, onFlip }: {
             {socials.map(({ href, label, Icon }) => (
               <a key={label} className="icon-btn" href={href} target="_blank" rel="noopener noreferrer nofollow" aria-label={label}><Icon size={16} /></a>
             ))}
-            {data.profileHref && <Link className="btn sm primary" href={data.profileHref}>Full profile <ArrowUpRight size={14} /></Link>}
+            {data.profileHref
+              ? <Link className="btn sm primary" href={data.profileHref}>Visit profile <ArrowUpRight size={14} /></Link>
+              : <span className="pc-meta">No public profile yet</span>}
           </div>
         </div>
       </div>
