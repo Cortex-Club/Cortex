@@ -184,3 +184,4 @@ The Vercel project is linked to this repository and deploys the `main` branch. A
 - Team members' public interests and profile links come from public profile fields. Private account email, authentication tokens, and password hashes are never part of the public profile payload.
 - New member interest options are maintained in `PROFILE_INTERESTS` in `src/lib/constants.ts`.
 - Admin changes to titles/content should be made in the admin console so the change is auditable and editable later.
+.
