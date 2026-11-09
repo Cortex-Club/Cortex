@@ -7,9 +7,8 @@ import { listPosts } from "@/server/posts";
 import { listResources } from "@/server/resources";
 import { listRoadmaps } from "@/server/roadmaps";
 import { listProblems } from "@/server/problems";
-import { getDivisions, getLeadership, getSetting } from "@/server/site";
-import { profileInclude, serializeProfile } from "@/server/profiles";
-import type { TeamShowcaseMember } from "@/components/site/team-showcase";
+import { getDivisions, getSetting } from "@/server/site";
+import { getCurrentTeam } from "@/server/profiles";
 import { Hero } from "@/components/home/hero";
 import { Tagline } from "@/components/home/tagline";
 import { Divisions } from "@/components/home/divisions";
@@ -22,13 +21,13 @@ export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const viewer = await getViewer();
-  const [hero, about, join, divisionSection, divisions, leadership, posts, resources, roadmaps, problems, memberCount, events] = await Promise.all([
+  const [hero, about, join, divisionSection, divisions, { year: teamYear, team }, posts, resources, roadmaps, problems, memberCount, events] = await Promise.all([
     getSetting("hero"),
     getSetting("about"),
     getSetting("join"),
     getSetting("divisionSection"),
     getDivisions(),
-    getLeadership(),
+    getCurrentTeam(),
     listPosts({ take: 3 }),
     listResources({ featured: true, take: 3 }, viewer?.id),
     listRoadmaps(viewer, { take: 3 }),
@@ -36,21 +35,6 @@ export default async function Home() {
     db.user.count({ where: { membershipStatus: "approved" } }),
     db.event.findMany({ where: { published: true, archived: false, startsAt: { gte: new Date() } }, orderBy: [{ featured: "desc" }, { startsAt: "asc" }], take: 4 }),
   ]);
-
-  const slugs = [...new Set(leadership.map((p) => p.profileSlug).filter((s): s is string => !!s))];
-  const rows = slugs.length ? await db.profile.findMany({ where: { slug: { in: slugs }, isPublic: true, user: { accountStatus: "active", emailVerifiedAt: { not: null } } }, include: profileInclude }) : [];
-  const profiles = new Map(rows.map((p) => [p.slug, serializeProfile(p, null)]));
-  const team: TeamShowcaseMember[] = leadership
-    .filter((p) => (p.profileSlug ? profiles.has(p.profileSlug) : p.name.trim()))
-    .map((p) => {
-      const pr = p.profileSlug ? profiles.get(p.profileSlug) : undefined;
-      return {
-        id: p.id, name: pr?.name ?? p.name, title: p.title, sortOrder: p.sortOrder, bio: pr?.bio ?? p.bio,
-        photoUrl: pr?.avatarUrl ?? p.photoUrl, githubUrl: pr?.githubUrl ?? p.githubUrl, xUrl: pr?.xUrl ?? p.xUrl, linkedinUrl: p.linkedinUrl,
-        profileSlug: pr ? p.profileSlug : null, interests: pr?.interests ?? [], division: pr?.division?.name ?? p.division?.name ?? null,
-        branch: pr?.branch ?? null, academicYear: pr?.academicYear ?? null,
-      };
-    });
 
   const post = posts.items[0];
   const resource = resources.items[0];
@@ -122,7 +106,7 @@ export default async function Home() {
       </section>
 
       <section className="team" id="team" data-scene="team" aria-labelledby="team-h">
-        <TeamCarousel members={team} />
+        <TeamCarousel members={team} year={teamYear} />
       </section>
 
       {/* The platform: four tools, each showing its latest real item. */}

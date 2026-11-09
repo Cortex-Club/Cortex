@@ -291,6 +291,30 @@ d("CORTEX API", () => {
       expect((await admin.post("/api/admin/leadership", { group: "member", title: "Unavailable", profileSlug: privateProfile.slug, visible: true, sortOrder: 3 })).status).toBe(422);
       await admin.del(`/api/admin/leadership/${row.id}`);
     });
+
+    it("files entries under a team year: a future team is on /team as upcoming, but not on the homepage or profile tags", async () => {
+      const now = new Date().getFullYear();
+      const future = now + 3;
+      const member = await registerVerified("Future Lead");
+      const title = `Future Chair ${uniq()}`;
+      const created = await admin.post("/api/admin/leadership", { group: "leadership", title, profileSlug: member.slug, visible: true, sortOrder: 0, year: future });
+      expect(created.status).toBe(200);
+      expect((await db.leadershipEntry.findUniqueOrThrow({ where: { id: created.data.id } })).year).toBe(future);
+
+      const teamPage = await fetch(`${BASE}/team?year=${future}`).then((r) => r.text());
+      expect(teamPage).toContain(title);
+      expect(teamPage).toContain(`${future} · Upcoming`);
+      expect(await fetch(`${BASE}/`).then((r) => r.text())).not.toContain(title);
+      expect((await member.c.get(`/api/members/${member.slug}`)).data.profile.titles).not.toContain(title);
+
+      // No year given: the entry joins this year's team.
+      const plain = await admin.post("/api/admin/leadership", { group: "member", name: "Plain Entry", title: `Plain Seat ${uniq()}`, visible: false, sortOrder: 0 });
+      expect(plain.status).toBe(200);
+      expect((await db.leadershipEntry.findUniqueOrThrow({ where: { id: plain.data.id } })).year).toBe(now);
+      expect((await admin.post("/api/admin/leadership", { group: "member", name: "Bad Year", title: "Seat", year: 1999 })).status).toBe(422);
+
+      await db.leadershipEntry.deleteMany({ where: { id: { in: [created.data.id, plain.data.id] } } });
+    });
   });
 
   describe("blog, discussion & moderation", () => {
@@ -923,7 +947,7 @@ d("CORTEX API", () => {
       const entry = await db.leadershipEntry.findFirstOrThrow({ where: { profileSlug: name } });
 
       // An orphaned link (no profile behind it any more) still reserves the name.
-      await db.leadershipEntry.create({ data: { group: "leadership", name: "Orphan", title: "Orphan seat", profileSlug: `orphan-${name}`.slice(0, 30) } });
+      await db.leadershipEntry.create({ data: { group: "leadership", name: "Orphan", title: "Orphan seat", year: 2026, profileSlug: `orphan-${name}`.slice(0, 30) } });
       const squatter = await registerVerified("Seat Squatter");
       expect((await squatter.c.patch("/api/me/profile", { username: `orphan-${name}`.slice(0, 30) })).status).toBe(409);
 

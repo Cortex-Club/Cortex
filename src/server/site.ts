@@ -20,9 +20,22 @@ export async function getDivisions() {
   return db.division.findMany({ orderBy: { sortOrder: "asc" } });
 }
 
-export async function getLeadership() {
-  const rows = await db.leadershipEntry.findMany({ where: { visible: true }, orderBy: [{ sortOrder: "asc" }], include: { division: { select: { name: true, slug: true } } } });
-  return rows;
+/** Years that have a visible team, newest first. */
+export async function teamYears() {
+  const rows = await db.leadershipEntry.groupBy({ by: ["year"], where: { visible: true }, orderBy: { year: "desc" } });
+  return rows.map((r) => r.year);
+}
+
+/**
+ * The team shown as current (homepage, profile tags): the newest year that has started. A team added ahead of time
+ * for a future year stays "upcoming" until its year comes; with only future teams, the nearest one is shown.
+ */
+export function currentTeamYear(years: number[], now = new Date().getFullYear()) {
+  return years.find((y) => y <= now) ?? years.at(-1) ?? now;
+}
+
+export async function getLeadership(year: number) {
+  return db.leadershipEntry.findMany({ where: { visible: true, year }, orderBy: [{ sortOrder: "asc" }], include: { division: { select: { name: true, slug: true } } } });
 }
 
 export async function getAnnouncements(take = 3) {
