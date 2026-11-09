@@ -275,9 +275,10 @@ export function CoverflowCarousel({
     return () => { cancelAnimationFrame(raf); io.disconnect(); };
   }, [autoRotate, loop, count, indexAt, paint, select]);
 
-  // Intro follows the progress value; reduced motion skips straight to the row.
+  // Intro follows the progress value; reduced motion skips straight to the row. Without an intro (phones: the
+  // first render can't know the screen size, so it starts with one), the cards go back to the plain row.
   React.useEffect(() => {
-    if (!introProgress) return;
+    if (!introProgress) { introRef.current = 1; paint(); return; }
     const holds = holdRef.current;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const apply = (v: number) => {
