@@ -87,7 +87,7 @@ export const DEFAULT_JOIN = {
   ],
 };
 
-export const ROLE_LABEL: Record<string, string> = { member: "Community member", associate: "Associate", cortex_team_lead: "Team Lead", division_lead: "Division Lead", treasurer: "Treasurer", president: "President", vice_president: "Vice President", faculty_coordinator: "Faculty Coordinator", junior_president: "Junior President", junior_vice_president: "Junior Vice President", admin: "Administrator", event_registrations: "Event registrations", user: "Learner" };
+export const ROLE_LABEL: Record<string, string> = { member: "Community member", associate: "Associate", cortex_team_lead: "Team Lead", division_lead: "Division Lead", treasurer: "Treasurer", president: "President", vice_president: "Vice President", faculty_coordinator: "Faculty Coordinator", junior_president: "Junior President", junior_vice_president: "Junior Vice President", admin: "Administrator", event_registrations: "Event registrations", lead: "Lead", user: "Learner" };
 /** A role key as people read it; roles admins create ("custom_event_head") fall back to their key as words. */
 export const roleLabel = (key: string) => ROLE_LABEL[key] ?? key.replace(/^custom_/, "").split("_").filter(Boolean).map((w) => w[0]!.toUpperCase() + w.slice(1)).join(" ");
 /** Access levels shown as a public tag (with their division). Every title is public too; access like "admin" never is. */
