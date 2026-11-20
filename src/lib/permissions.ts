@@ -69,6 +69,17 @@ export const DEFAULT_ROLES: { key: string; name: string; description: string; pe
   { key: "admin", name: "Administrator", description: "Full platform control", permissions: ADMIN },
 ];
 
+/**
+ * Roles that start with these permissions but that admins may edit, like the roles they create themselves
+ * (Admin → Settings → Roles). Created once (seed and migration); never overwritten afterwards.
+ */
+export const EDITABLE_DEFAULT_ROLES: { key: string; name: string; description: string; permissions: Permission[] }[] = [
+  { key: "junior_president", name: "Junior President", description: "Society junior president", permissions: MEMBER },
+  { key: "junior_vice_president", name: "Junior Vice President", description: "Society junior vice president", permissions: MEMBER },
+];
+/** Keys of roles admins create in Admin → Settings start with this, so they never collide with built-in roles. */
+export const CUSTOM_ROLE_PREFIX = "custom_";
+
 export const ADMIN_ROLE_KEYS = ["admin", "president", "vice_president", "faculty_coordinator"] as const;
 export const DIVISION_LEAD_ROLE_KEYS = ["division_lead", "cortex_team_lead"] as const;
 export const MANAGEABLE_ROLE_KEYS = [...ADMIN_ROLE_KEYS, ...DIVISION_LEAD_ROLE_KEYS, "treasurer"] as const;

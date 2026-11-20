@@ -3,10 +3,10 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
-import { HttpError, grantRole, revokeRole } from "@/lib/auth";
+import { HttpError, grantRole, revokeRole, type Viewer } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { notifyUser, sendTemplate } from "@/lib/email";
-import { parseList, toList, uniqueSlug } from "@/lib/utils";
+import { parseList, slugify, toList, uniqueSlug } from "@/lib/utils";
 import { CHOICE_TYPES, QUESTION_TYPES, type QuestionType } from "@/lib/constants";
 import { body, need, ok, router } from "../core";
 import { decideApplication, appAnswers } from "../membership";
@@ -14,7 +14,7 @@ import { UPLOAD_DIR } from "../media";
 import { SETTING_DEFAULTS } from "../site";
 import { twoFactorOff } from "../two-factor";
 import { profileSchema, updateProfile } from "../profile-update";
-import { ADMIN_ROLE_KEYS, DIVISION_LEAD_ROLE_KEYS, MANAGEABLE_ROLE_KEYS } from "@/lib/permissions";
+import { ADMIN_ROLE_KEYS, CUSTOM_ROLE_PREFIX, DIVISION_LEAD_ROLE_KEYS, MANAGEABLE_ROLE_KEYS, PERMISSIONS, STAFF_PERMISSIONS, type Permission } from "@/lib/permissions";
 
 export const admin = router();
 
@@ -107,7 +107,17 @@ admin.post("/users/:id/roles", async (c) => {
   const d = await body(c, z.object({ action: z.enum(["grant", "revoke"]), role: z.string().min(1), divisionId: z.string().nullable().optional() }));
   const target = await db.user.findUnique({ where: { id } });
   if (!target) throw new HttpError(404, "User not found.");
-  if (!(MANAGEABLE_ROLE_KEYS as readonly string[]).includes(d.role)) throw new HttpError(422, "That role cannot be assigned here.");
+  const roleRow = await db.role.findUnique({ where: { key: d.role }, include: { permissions: { include: { permission: true } } } });
+  const editable = !!roleRow && !roleRow.isSystem; // Junior officers and roles admins created
+  if (!roleRow || !((MANAGEABLE_ROLE_KEYS as readonly string[]).includes(d.role) || editable)) throw new HttpError(422, "That role cannot be assigned here.");
+  if (editable) {
+    const rolePerms = roleRow.permissions.map((rp) => rp.permission.key);
+    holdsAll(v, rolePerms, "You can only assign or remove a role whose permissions you hold yourself.");
+    if (d.action === "grant") {
+      if (!target.emailVerifiedAt || target.accountStatus !== "active") throw new HttpError(409, "Only verified, active accounts can receive this role.");
+      if (id === v.id && rolePerms.some((p) => (STAFF_PERMISSIONS as string[]).includes(p))) throw new HttpError(409, "A role with admin permissions must be assigned to another account.");
+    }
+  }
   const isDivisionLead = (DIVISION_LEAD_ROLE_KEYS as readonly string[]).includes(d.role);
   const isPrivileged = (ADMIN_ROLE_KEYS as readonly string[]).includes(d.role);
   if (d.action === "grant" && isPrivileged && id === v.id) throw new HttpError(409, "Administrative officer roles must be assigned to another verified account.");
@@ -158,6 +168,74 @@ admin.post("/users/:id/membership/revoke", async (c) => {
   await revokeRole(id, "cortex_team_lead");
   await db.chapterMember.updateMany({ where: { userId: id, status: "active" }, data: { status: "left", leftAt: new Date() } });
   await audit(v.id, "membership.revoke", { type: "user", id }, { reason });
+  return ok(c);
+});
+
+// ───────────── Editable roles (Junior officers and roles admins create) ─────────────
+// Built-in roles stay defined in src/lib/permissions.ts. Editable roles never count as administrative officers for
+// the "keep one admin" rule, and nobody can create, change, assign or delete one beyond their own permissions.
+
+/** Throws unless the viewer holds every permission listed: no one hands out (or takes away) more than they have. */
+function holdsAll(v: Viewer, perms: Iterable<string>, message: string) {
+  for (const p of perms) if (!v.perms.has(p)) throw new HttpError(403, message, { permissions: `Includes "${p}", which you do not have.` });
+}
+
+const roleSchema = z.object({
+  name: z.string().trim().min(2, "Give the role a name.").max(60),
+  description: z.string().trim().max(200).nullable().optional(),
+  permissions: z.array(z.enum(Object.keys(PERMISSIONS) as [Permission, ...Permission[]])).max(100).default([]),
+});
+
+async function permissionIds(keys: string[]) {
+  const rows = await db.permission.findMany({ where: { key: { in: keys } }, select: { id: true } });
+  if (rows.length !== new Set(keys).size) throw new HttpError(409, "Some permissions are missing from the database. Run the roles sync first.");
+  return rows.map((r) => r.id);
+}
+
+async function nameTaken(name: string, exceptId?: string) {
+  return !!(await db.role.findFirst({ where: { name: { equals: name, mode: "insensitive" }, ...(exceptId ? { id: { not: exceptId } } : {}) } }));
+}
+
+admin.post("/roles", async (c) => {
+  const v = need(c, "settings.manage");
+  const d = await body(c, roleSchema);
+  holdsAll(v, d.permissions, "You can only give a role permissions you hold yourself.");
+  if (await nameTaken(d.name)) throw new HttpError(409, "A role with that name already exists.", { name: "Already in use." });
+  const root = CUSTOM_ROLE_PREFIX + (slugify(d.name, 40).replace(/-/g, "_") || "role");
+  let key = root;
+  for (let i = 2; await db.role.findUnique({ where: { key } }); i++) key = `${root}_${i}`;
+  const ids = await permissionIds(d.permissions);
+  await db.role.create({ data: { key, name: d.name, description: d.description || null, isSystem: false, permissions: { create: ids.map((permissionId) => ({ permissionId })) } } });
+  await audit(v.id, "role.create", { type: "role", id: key }, { name: d.name, permissions: d.permissions });
+  return ok(c);
+});
+
+admin.put("/roles/:id", async (c) => {
+  const v = need(c, "settings.manage");
+  const d = await body(c, roleSchema);
+  const role = await db.role.findUnique({ where: { id: c.req.param("id") }, include: { permissions: { include: { permission: true } } } });
+  if (!role) throw new HttpError(404, "Role not found.");
+  if (role.isSystem) throw new HttpError(409, "Built-in roles cannot be edited here.");
+  holdsAll(v, [...role.permissions.map((rp) => rp.permission.key), ...d.permissions], "You can only edit a role within the permissions you hold yourself.");
+  if (await nameTaken(d.name, role.id)) throw new HttpError(409, "A role with that name already exists.", { name: "Already in use." });
+  const ids = await permissionIds(d.permissions);
+  await db.$transaction([
+    db.role.update({ where: { id: role.id }, data: { name: d.name, description: d.description || null } }),
+    db.rolePermission.deleteMany({ where: { roleId: role.id } }),
+    db.rolePermission.createMany({ data: ids.map((permissionId) => ({ roleId: role.id, permissionId })) }),
+  ]);
+  await audit(v.id, "role.update", { type: "role", id: role.key }, { name: d.name, permissions: d.permissions });
+  return ok(c);
+});
+
+admin.delete("/roles/:id", async (c) => {
+  const v = need(c, "settings.manage");
+  const role = await db.role.findUnique({ where: { id: c.req.param("id") }, include: { permissions: { include: { permission: true } }, _count: { select: { users: true } } } });
+  if (!role) throw new HttpError(404, "Role not found.");
+  if (role.isSystem) throw new HttpError(409, "Built-in roles cannot be deleted.");
+  holdsAll(v, role.permissions.map((rp) => rp.permission.key), "You can only delete a role within the permissions you hold yourself.");
+  await db.role.delete({ where: { id: role.id } }); // its assignments go with it (cascade)
+  await audit(v.id, "role.delete", { type: "role", id: role.key }, { name: role.name, holders: role._count.users });
   return ok(c);
 });
 
@@ -606,9 +684,10 @@ admin.post("/leadership/:id/vacate", async (c) => {
   if (!current) throw new HttpError(404, "Position not found.");
   const linked = current.profileSlug ? await db.profile.findUnique({ where: { slug: current.profileSlug }, select: { userId: true } }) : null;
   if (linked) {
-    const officerRole: Record<string, string> = { President: "president", "Vice President": "vice_president", "Faculty Coordinator": "faculty_coordinator" };
+    const officerRole: Record<string, string> = { President: "president", "Vice President": "vice_president", "Faculty Coordinator": "faculty_coordinator", "Junior President": "junior_president", "Junior Vice President": "junior_vice_president" };
     const role = officerRole[current.title];
-    if (role) {
+    if (role && !(ADMIN_ROLE_KEYS as readonly string[]).includes(role)) await revokeRole(linked.userId, role);
+    else if (role) {
       const otherAdmins = await db.userRole.count({ where: { userId: { not: linked.userId }, role: { key: { in: [...ADMIN_ROLE_KEYS] } }, user: { accountStatus: "active", emailVerifiedAt: { not: null } } } });
       const retainedOnSameAccount = await db.userRole.count({ where: { userId: linked.userId, role: { key: { in: [...ADMIN_ROLE_KEYS].filter((key) => key !== role) } } } });
       if (!otherAdmins && !retainedOnSameAccount) throw new HttpError(409, "Keep at least one verified, active administrative officer assigned before vacating this position.");

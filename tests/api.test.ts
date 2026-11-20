@@ -559,6 +559,62 @@ d("CORTEX API", () => {
       expect(log.data.items.length).toBeGreaterThan(0);
     });
 
+    it("grants Junior officer roles and lets admins create, assign, edit and delete roles without escalation", async () => {
+      const perms = async (c: Client) => (await c.get("/api/auth/me")).data.user.permissions as string[];
+      const roleId = async (key: string) => (await db.role.findUniqueOrThrow({ where: { key } })).id;
+
+      // Junior officers: assignable, start as member-level, shown as a public title.
+      const jr = await registerVerified("Junior Officer");
+      expect((await admin.post(`/api/admin/users/${jr.id}/roles`, { action: "grant", role: "junior_president" })).status).toBe(200);
+      expect(await perms(jr.c)).toContain("blog.create");
+      expect(await perms(jr.c)).not.toContain("user.manage");
+      expect((await new Client().get(`/api/members/${jr.slug}`)).data.profile.titles).toContain("Junior President");
+
+      // Only settings.manage may create roles; built-in roles stay locked.
+      const name = `Event Head ${uniq()}`;
+      expect((await jr.c.post("/api/admin/roles", { name, permissions: [] })).status).toBe(403);
+      expect((await admin.put(`/api/admin/roles/${await roleId("treasurer")}`, { name: "Treasurer", permissions: [] })).status).toBe(409);
+      expect((await admin.post("/api/admin/roles", { name, permissions: ["event.manage", "nope.fake"] })).status).toBe(422);
+      expect((await admin.post("/api/admin/roles", { name, permissions: ["event.manage"] })).status).toBe(200);
+      expect((await admin.post("/api/admin/roles", { name: name.toUpperCase(), permissions: [] })).status).toBe(409); // names are unique
+      const custom = await db.role.findFirstOrThrow({ where: { name } });
+      expect(custom.key.startsWith("custom_")).toBe(true);
+
+      // Assigning gives its permissions at once; editing changes them; revoking and deleting take them away.
+      const holder = await registerVerified("Event Head Holder");
+      expect((await admin.post(`/api/admin/users/${holder.id}/roles`, { action: "grant", role: custom.key })).status).toBe(200);
+      expect(await perms(holder.c)).toContain("event.manage");
+      expect((await admin.put(`/api/admin/roles/${custom.id}`, { name, permissions: ["event.registrations.view"] })).status).toBe(200);
+      expect(await perms(holder.c)).not.toContain("event.manage");
+      expect(await perms(holder.c)).toContain("event.registrations.view");
+
+      // A role manager without event permissions can't hand them out, edit or delete roles that carry them, or assign them.
+      const managerName = `Role Manager ${uniq()}`;
+      expect((await admin.post("/api/admin/roles", { name: managerName, permissions: ["settings.manage", "role.assign", "user.manage"] })).status).toBe(200);
+      const managerKey = (await db.role.findFirstOrThrow({ where: { name: managerName } })).key;
+      const manager = await registerVerified("Role Manager");
+      expect((await admin.post(`/api/admin/users/${manager.id}/roles`, { action: "grant", role: managerKey })).status).toBe(200);
+      expect((await manager.c.post("/api/admin/roles", { name: `Sneaky ${uniq()}`, permissions: ["event.manage"] })).status).toBe(403);
+      expect((await manager.c.put(`/api/admin/roles/${custom.id}`, { name, permissions: [] })).status).toBe(403);
+      expect((await manager.c.del(`/api/admin/roles/${custom.id}`)).status).toBe(403);
+      expect((await manager.c.post(`/api/admin/users/${manager.id}/roles`, { action: "grant", role: custom.key })).status).toBe(403);
+      expect((await manager.c.post(`/api/admin/users/${manager.id}/roles`, { action: "grant", role: "admin" })).status).toBe(409); // officers: never yourself
+      // …and a role with admin permissions can't be self-assigned even when you hold them.
+      expect((await manager.c.post(`/api/admin/users/${manager.id}/roles`, { action: "grant", role: managerKey })).status).toBe(409);
+
+      expect((await admin.post(`/api/admin/users/${holder.id}/roles`, { action: "revoke", role: custom.key })).status).toBe(200);
+      expect(await perms(holder.c)).not.toContain("event.registrations.view");
+      expect((await admin.post(`/api/admin/users/${holder.id}/roles`, { action: "grant", role: custom.key })).status).toBe(200);
+      expect((await admin.del(`/api/admin/roles/${custom.id}`)).status).toBe(200);
+      expect(await perms(holder.c)).not.toContain("event.registrations.view");
+      expect((await admin.del(`/api/admin/roles/${await roleId("admin")}`)).status).toBe(409);
+      expect(await db.auditLog.count({ where: { action: { in: ["role.create", "role.update", "role.delete"] }, targetId: custom.key } })).toBe(3);
+
+      // clean up
+      await db.role.delete({ where: { key: managerKey } });
+      await admin.post(`/api/admin/users/${jr.id}/roles`, { action: "revoke", role: "junior_president" });
+    });
+
     it("lets admins manage divisions while blocking members and visitors", async () => {
       const visitor = new Client();
       const member = await makeMember(admin, "Division Permissions");

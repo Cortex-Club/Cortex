@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { PERMISSIONS, DEFAULT_ROLES } from "@/lib/permissions";
+import { PERMISSIONS, DEFAULT_ROLES, STAFF_PERMISSIONS } from "@/lib/permissions";
 import { parseList } from "@/lib/utils";
 import { QUESTION_TYPES } from "@/lib/constants";
 import { Act } from "@/components/ui/act";
@@ -31,8 +31,18 @@ export default async function PlatformSettings() {
     db.emailOutbox.findMany({ where: { status: "failed" }, orderBy: { createdAt: "desc" }, take: 20 }),
     db.emailOutbox.count({ where: { status: "queued" } }),
     db.emailOutbox.count({ where: { status: "sent" } }),
-    db.role.findMany({ include: { permissions: { include: { permission: true } } } }),
+    db.role.findMany({ include: { permissions: { include: { permission: true } }, _count: { select: { users: true } } } }),
   ]);
+  // Roles are built-in (fixed in code) or editable: Junior officers plus any an admin created. Editable roles can only
+  // be given permissions the editor holds, so the list offers just those.
+  const editable = roles.filter((r) => !r.isSystem).sort((a, b) => Number(!a.key.startsWith("junior_")) - Number(!b.key.startsWith("junior_")) || a.name.localeCompare(b.name));
+  const staff = new Set<string>(STAFF_PERMISSIONS);
+  const permOptions = Object.entries(PERMISSIONS).filter(([k]) => v.perms.has(k)).map(([value, label]) => ({ value, label: staff.has(value) ? `${label} (admin)` : label }));
+  const ROLE_FIELDS: FieldDef[] = [
+    { name: "name", label: "Role name", required: true, placeholder: "e.g. Event Head" },
+    { name: "description", label: "Description", placeholder: "What this person does" },
+    { name: "permissions", label: "Permissions", type: "checkboxes", options: permOptions, full: true, help: "\"(admin)\" permissions open the admin console. Members-only features also need approved membership." },
+  ];
   const smtp = !!process.env.SMTP_HOST;
   return (
     <div className="stack">
@@ -73,15 +83,33 @@ export default async function PlatformSettings() {
         </tbody></table></div>}
       </section>
 
+      <section className="card stack" aria-labelledby="roles">
+        <h2 id="roles" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Roles you can edit</h2>
+        <p className="small muted">Junior officers and roles you create. Assign them in <a className="link" href="/admin/users">Users &amp; roles</a>; a role&apos;s holders get its permissions on their next page load. You can only give a role permissions you hold yourself.</p>
+        {editable.length === 0 && <p className="small muted">No editable roles yet.</p>}
+        {editable.map((r) => (
+          <details key={r.id} className="panel">
+            <summary><b>{r.name}</b> <span className="mono small muted">{r.key}</span> <span className="chip">{r._count.users} {r._count.users === 1 ? "holder" : "holders"}</span> <span className="chip">{r.permissions.length} permissions</span></summary>
+            <div className="inner stack">
+              <AutoForm columns url={`/api/admin/roles/${r.id}`} method="PUT" submitLabel="Save role" fields={ROLE_FIELDS} initial={{ name: r.name, description: r.description ?? "", permissions: r.permissions.map((p) => p.permission.key) }} />
+              <Act url={`/api/admin/roles/${r.id}`} method="DELETE" confirm={`Delete the role "${r.name}"? ${r._count.users} ${r._count.users === 1 ? "person loses" : "people lose"} it and its permissions.`} className="btn sm danger">Delete role</Act>
+            </div>
+          </details>
+        ))}
+        <details className="panel"><summary>Create a role</summary><div className="inner">
+          <AutoForm columns url="/api/admin/roles" submitLabel="Create role" reset successMessage="Role created. Assign it in Users & roles." fields={ROLE_FIELDS} initial={{ permissions: ["profile.edit_own", "discussion.participate", "report.create", "library.save"] }} />
+        </div></details>
+      </section>
+
       <section className="card stack" aria-labelledby="rbac">
-        <h2 id="rbac" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Roles &amp; permissions (read-only)</h2>
+        <h2 id="rbac" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Roles &amp; permissions</h2>
         <p className="small muted">Enforced on the server for every request. Defined in <span className="mono">src/lib/permissions.ts</span> and stored in the database, so new roles or permissions can be added without changing the enforcement code.</p>
         <div className="table-wrap"><table className="table"><thead><tr><th>Permission</th>{roles.map((r) => <th key={r.id}>{r.name}</th>)}</tr></thead><tbody>
           {Object.entries(PERMISSIONS).map(([k, d]) => (
             <tr key={k}><td><span className="mono">{k}</span><div className="small muted">{d}</div></td>{roles.map((r) => <td key={r.id}>{r.permissions.some((p) => p.permission.key === k) ? "●" : ""}</td>)}</tr>
           ))}
         </tbody></table></div>
-        <p className="small muted">{DEFAULT_ROLES.length} system roles. Visitors are anonymous and hold none of these permissions.</p>
+        <p className="small muted">{DEFAULT_ROLES.length} built-in roles (fixed in code) and {editable.length} editable. Visitors are anonymous and hold none of these permissions.</p>
       </section>
     </div>
   );

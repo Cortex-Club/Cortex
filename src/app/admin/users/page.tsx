@@ -28,12 +28,15 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   if (sp.status) where.accountStatus = sp.status;
   if (sp.role) where.roles = { some: { role: { key: sp.role } } };
   const page = Math.max(1, Number(sp.page) || 1);
-  const [rows, total, divisions, welcomeQs] = await Promise.all([
+  const [rows, total, divisions, welcomeQs, editableRoles] = await Promise.all([
     db.user.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * 25, take: 25, include: { profile: true, roles: { include: { role: true, division: true } } } }),
     db.user.count({ where }),
     db.division.findMany({ orderBy: { sortOrder: "asc" } }),
     db.applicationField.findMany({ where: { form: "welcome" }, select: { key: true, label: true } }),
+    // Junior officers first, then roles admins created, by name.
+    db.role.findMany({ where: { isSystem: false }, orderBy: { name: "asc" }, select: { key: true, name: true } }).then((rs) => rs.sort((a, b) => Number(!a.key.startsWith("junior_")) - Number(!b.key.startsWith("junior_")))),
   ]);
+  const editableKeys = new Set(editableRoles.map((r) => r.key));
   const qLabel = new Map(welcomeQs.map((x) => [x.key, x.label]));
   const opts = (xs: readonly string[]) => xs.map((x) => ({ value: x, label: x }));
   return (
@@ -43,7 +46,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       <FilterForm action="/admin/users">
         <div className="field grow"><label htmlFor="q">Search</label><input id="q" name="q" className="input" defaultValue={sp.q} placeholder="Name, email or @username" /></div>
         <div className="field"><label htmlFor="membership">Membership</label><select id="membership" name="membership" className="input" defaultValue={sp.membership ?? ""}><option value="">Any</option><option value="none">Not applied</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>
-        <div className="field"><label htmlFor="role">Role</label><select id="role" name="role" className="input" defaultValue={sp.role ?? ""}><option value="">Any</option><option value="president">President</option><option value="vice_president">Vice President</option><option value="faculty_coordinator">Faculty Coordinator</option><option value="admin">Administrator</option><option value="treasurer">Treasurer</option><option value="cortex_team_lead">Community member · Team Lead</option><option value="division_lead">Division lead (legacy)</option><option value="associate">Community member · Associate</option><option value="member">Community member (legacy)</option></select></div>
+        <div className="field"><label htmlFor="role">Role</label><select id="role" name="role" className="input" defaultValue={sp.role ?? ""}><option value="">Any</option><option value="president">President</option><option value="vice_president">Vice President</option><option value="faculty_coordinator">Faculty Coordinator</option><option value="admin">Administrator</option><option value="treasurer">Treasurer</option>{editableRoles.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}<option value="cortex_team_lead">Community member · Team Lead</option><option value="division_lead">Division lead (legacy)</option><option value="associate">Community member · Associate</option><option value="member">Community member (legacy)</option></select></div>
         <div className="field"><label htmlFor="status">Account</label><select id="status" name="status" className="input" defaultValue={sp.status ?? ""}><option value="">Any</option><option value="active">Active</option><option value="suspended">Suspended</option></select></div>
       </FilterForm>
       <p className="small muted">{total} account{total === 1 ? "" : "s"}</p>
@@ -94,7 +97,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               <div>
                 <h4 style={{ fontSize: "0.7rem", letterSpacing: "0.18em" }} className="muted">Roles</h4>
                 <div className="row" style={{ marginBottom: 12 }}>
-                  {u.roles.filter((r) => ["admin", "president", "vice_president", "faculty_coordinator", "treasurer", "division_lead", "cortex_team_lead"].includes(r.role.key)).map((r) => (
+                  {u.roles.filter((r) => ["admin", "president", "vice_president", "faculty_coordinator", "treasurer", "division_lead", "cortex_team_lead"].includes(r.role.key) || editableKeys.has(r.role.key)).map((r) => (
                     <span key={r.id} className="row" style={{ gap: 6 }}>
                       <span className="chip on">{["division_lead", "cortex_team_lead"].includes(r.role.key) ? `Lead · ${r.division?.name}` : r.role.name}</span>
                       {!(["admin", "president", "vice_president", "faculty_coordinator"].includes(r.role.key) && u.id === v.id) && <Act url={`/api/admin/users/${u.id}/roles`} body={{ action: "revoke", role: r.role.key, divisionId: r.divisionId }} confirm="Revoke this role?" className="btn sm">Revoke</Act>}
@@ -108,7 +111,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   extra={{ action: "grant" }}
                   successMessage="Role granted."
                   fields={[
-                    { name: "role", label: "Role", type: "select", options: [{ value: "president", label: "President — full administrator" }, { value: "vice_president", label: "Vice President — full administrator" }, { value: "faculty_coordinator", label: "Faculty Coordinator — full administrator" }, { value: "admin", label: "Administrator — full administrator" }, { value: "treasurer", label: "Treasurer — event attendee records" }, { value: "cortex_team_lead", label: "Community member — Team Lead (division scoped)" }, { value: "division_lead", label: "Division lead — legacy" }], required: true },
+                    { name: "role", label: "Role", type: "select", options: [{ value: "president", label: "President — full administrator" }, { value: "vice_president", label: "Vice President — full administrator" }, { value: "faculty_coordinator", label: "Faculty Coordinator — full administrator" }, { value: "admin", label: "Administrator — full administrator" }, { value: "treasurer", label: "Treasurer — event attendee records" }, ...editableRoles.map((r) => ({ value: r.key, label: `${r.name} — permissions set in Settings → Roles` })), { value: "cortex_team_lead", label: "Community member — Team Lead (division scoped)" }, { value: "division_lead", label: "Division lead — legacy" }], required: true },
                     { name: "divisionId", label: "Division (required for team leads)", type: "select", options: divisions.map((d) => ({ value: d.id, label: d.name })) },
                   ]}
                 />
