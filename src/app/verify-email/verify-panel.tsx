@@ -36,7 +36,12 @@ export function VerifyPanel({ token, signedIn, verified, email }: { token?: stri
     <div className="stack">
       {state.kind === "err" && <p className="alert" role="alert">{state.text}</p>}
       {state.kind === "sent" && <p className="alert ok" role="status">{state.text}</p>}
-      {token ? (
+      {token && !signedIn ? (
+        <p className="muted">
+          Sign in to the account you created to finish verifying.{" "}
+          <Link href={`/login?next=${encodeURIComponent(`/verify-email?token=${token}`)}`} className="link">Sign in</Link>
+        </p>
+      ) : token ? (
         <>
           <p className="muted">Confirm that you want to verify this email address.</p>
           <button className="btn primary" disabled={busy} onClick={() => run(() => api("/api/auth/verify", { body: { token } }), { kind: "ok", text: "" })}>

@@ -14,6 +14,8 @@ import { sniffImage, storeImage } from "../media";
 import { consumeSecondFactor, newRecoveryCodes, setupQr, twoFactorOff } from "../two-factor";
 import { deleteAccount, exportAccount } from "../account";
 
+const UPLOAD_QUOTA = 60 * 1024 * 1024; // 60 MB of images per account
+
 export const me = router();
 
 me.get("/profile", async (c) => {
@@ -76,6 +78,10 @@ me.post("/upload", async (c) => {
   const buf = Buffer.from(await file.arrayBuffer());
   const kind = sniffImage(buf);
   if (!kind) throw new HttpError(415, "Only PNG, JPEG, WebP or GIF images are allowed.");
+  // Uploads live in the shared database: cap what one account can store in total, not just per hour.
+  // ponytail: per-account only; a global cap or orphan cleanup comes next if many accounts are abused.
+  const stored = await db.mediaAsset.aggregate({ where: { uploaderId: v.id }, _sum: { size: true } });
+  if ((stored._sum.size ?? 0) + buf.length > UPLOAD_QUOTA) throw new HttpError(413, "You have reached your image storage limit. Ask an admin to remove old images.");
   const name = await storeImage(buf, kind, { originalName: file.name, uploaderId: v.id, alt: form["alt"] as string | undefined });
   await audit(v.id, "media.upload", { type: "media", id: name });
   return c.json({ ok: true, url: `/media/${name}` });

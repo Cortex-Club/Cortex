@@ -62,6 +62,8 @@ d("CORTEX API", () => {
       const q = await c.patch("/api/me/profile", { bio: "hello" });
       expect(q.status).toBe(403);
       const token = await tokenFromEmail(email, "verifyEmail");
+      // the link alone does not verify: only the registrant's own session can (no account pre-hijacking)
+      expect((await new Client().post("/api/auth/verify", { token })).status).toBe(401);
       expect((await c.post("/api/auth/verify", { token })).status).toBe(200);
       expect((await c.post("/api/auth/verify", { token })).status).toBe(400); // single use
       expect((await c.patch("/api/me/profile", { bio: "hello" })).status).toBe(200);

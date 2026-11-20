@@ -108,7 +108,9 @@ export async function listMembers(viewer: Viewer | null, f: DirectoryFilters) {
     db.profile.findMany({
       where,
       include: profileInclude,
-      orderBy: [{ user: { membershipStatus: "asc" } }, { displayName: "asc" }], // "approved" sorts before "none"
+      // Alphabetical only: sorting on membershipStatus put pending and rejected applicants into separate blocks,
+      // revealing a status the cards (Member / Registered) deliberately hide.
+      orderBy: [{ displayName: "asc" }, { createdAt: "desc" }],
       skip: (page - 1) * PAGE,
       take: PAGE,
     }),

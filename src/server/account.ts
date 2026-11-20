@@ -65,7 +65,13 @@ export async function deleteAccount(userId: string) {
   if (leads > 0) throw new HttpError(409, "You lead a team. Hand the lead role to someone else, or archive the team, before deleting your account.");
 
   const gone = `deleted-${userId}`;
+  // Their uploads (avatars, the imported provider photo) go too, except images their retained articles still show.
+  const posts = await db.post.findMany({ where: { authorId: userId }, select: { coverUrl: true, content: true } });
+  const used = posts.map((p) => `${p.coverUrl ?? ""}\n${p.content}`).join("\n");
+  const uploads = await db.mediaAsset.findMany({ where: { uploaderId: userId }, select: { id: true, filename: true } });
+  const drop = uploads.filter((a) => !used.includes(`/media/${a.filename}`)).map((a) => a.id);
   await db.$transaction([
+    db.mediaAsset.deleteMany({ where: { id: { in: drop } } }),
     db.session.deleteMany({ where: { userId } }),
     db.oAuthAccount.deleteMany({ where: { userId } }),
     db.emailToken.deleteMany({ where: { userId } }),
@@ -86,7 +92,7 @@ export async function deleteAccount(userId: string) {
     ...(u.profile ? [db.leadershipEntry.updateMany({ where: { profileSlug: u.profile.slug }, data: { name: "Vacant", profileSlug: null, photoUrl: null, bio: null, githubUrl: null, xUrl: null, linkedinUrl: null } })] : []),
     db.profile.update({
       where: { userId },
-      data: { slug: gone, displayName: "Deleted member", avatarUrl: null, branch: null, academicYear: null, bio: null, skills: "[]", interests: "[]", githubUrl: null, xUrl: null, contactEmail: null, contactPhone: null, showEmail: false, showPhone: false, isPublic: false, divisionId: null },
+      data: { slug: gone, displayName: "Deleted member", avatarUrl: null, branch: null, academicYear: null, bio: null, skills: "[]", interests: "[]", githubUrl: null, xUrl: null, contactEmail: null, contactPhone: null, showEmail: false, showPhone: false, isPublic: false, divisionId: null, onboardingAnswers: "{}", onboardedAt: null },
     }),
     db.user.update({
       where: { id: userId },
