@@ -129,7 +129,5 @@ html.menu-open { overflow: hidden; }
 
 
 /* Header logo: the media-kit wordmark, swapped by theme. */
-.brand-logo { display: block; height: 20px; width: auto; }
-.brand-logo.on-light, :root[data-theme="light"] .brand-logo.on-dark { display: none; }
-:root[data-theme="light"] .brand-logo.on-light { display: block; }
+.brand-logo { display: block; height: 20px; width: auto; color: var(--fg); } /* vector logo: letters follow the theme */
 @media (max-width: 560px) { .brand-logo { height: 17px; } }

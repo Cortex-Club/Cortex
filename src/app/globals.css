@@ -323,3 +323,18 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Page fade between sections (src/app/template.tsx): the old page leaves quickly, the new one settles in with a
+   small rise. The header is anchored, clicks pass through, and reduced motion swaps instantly. */
+::view-transition { pointer-events: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+::view-transition-group(site-header) { animation: none; z-index: 100; }
+::view-transition-old(site-header) { display: none; }
+::view-transition-new(site-header) { animation: none; }
+::view-transition-old(.page-out) { animation: 140ms ease-in both vt-fade reverse; }
+::view-transition-new(.page-in) { animation: 260ms cubic-bezier(.2, .8, .2, 1) 100ms both vt-fade, 360ms cubic-bezier(.2, .8, .2, 1) both vt-rise; }
+@keyframes vt-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vt-rise { from { transform: translateY(8px); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) { animation-duration: 0s !important; animation-delay: 0s !important; }
+}

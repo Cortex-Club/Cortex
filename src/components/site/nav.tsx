@@ -66,6 +66,7 @@ export function Nav({ brand, account, theme, cta }: { brand: ReactNode; account:
     <>
       <motion.header
         className="site-header"
+        style={{ viewTransitionName: "site-header" }} // stays still while the page under it fades
         data-scrolled={(!app && scrolled) || undefined}
         data-fixed={app || undefined}
         animate={{ y: !app && hidden ? -110 : 0 }}
