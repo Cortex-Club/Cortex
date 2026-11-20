@@ -1,7 +1,23 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { MazeC } from "@/components/brand/logo";
+
+/** The media-kit logo cut into its letters (public/brand/loader), with the gap before each letter as a share of the
+ *  letter height, so the word is spaced exactly as in the logo while each letter can still animate on its own. */
+const LETTERS = [
+  { k: "c", w: 219, gap: 0 },
+  { k: "o", w: 218, gap: 0.13 },
+  { k: "r", w: 218, gap: 0.212 },
+  { k: "t", w: 218, gap: 0.162 },
+  { k: "e", w: 201, gap: 0.17 },
+  { k: "x", w: 218, gap: 0.187 },
+];
+const Letter = ({ k, w }: { k: string; w: number }) => (
+  <>
+    <img className="on-dark" src={`/brand/loader/on-dark-${k}.png`} alt="" width={w} height={240} />
+    <img className="on-light" src={`/brand/loader/on-light-${k}.png`} alt="" width={w} height={240} />
+  </>
+);
 
 export const LOADER_DONE = "cortex:loaded";
 
@@ -58,8 +74,10 @@ export function Loader() {
       <div className="ld-bottom" />
       <div className="ld-inner">
         <div className="ld-mark">
-          <MazeC className="ld-c" />
-          <span className="ld-rest">{"ORTEX".split("").map((ch, i) => <span key={i} className={ch === "X" ? "accent" : undefined}>{ch}</span>)}</span>
+          <span className="ld-c"><Letter {...LETTERS[0]} /></span>
+          <span className="ld-rest" style={{ marginLeft: `calc(var(--ld-h) * ${LETTERS[1].gap})` }}>
+            {LETTERS.slice(1).map((l, i) => <span key={l.k} style={i ? { marginLeft: `calc(var(--ld-h) * ${l.gap})` } : undefined}><Letter {...l} /></span>)}
+          </span>
         </div>
         <p className="ld-tag"><span>Beyond</span> <span>the</span> <span className="accent">obvious.</span></p>
       </div>

@@ -25,13 +25,17 @@ html[data-loader="1"] .loader { position: fixed; inset: 0; z-index: 90; display:
 .ld-top, .ld-bottom { position: absolute; left: 0; right: 0; height: 50.5%; background: var(--ld-bg); }
 .ld-top { top: 0; }
 .ld-bottom { bottom: 0; }
-.ld-inner { position: relative; display: flex; flex-direction: column; align-items: center; gap: 22px; }
-.ld-mark { display: flex; align-items: center; gap: 0.04em; font: 800 clamp(3rem, 11vw, 9rem)/1 var(--font-mark); letter-spacing: 0.06em; }
-.ld-c { width: 0.8em; height: 0.8em; translate: 0 -0.02em; color: var(--ld-ink); } /* as .wm-c; .ld-rest pads 0.04em below, lifting the capitals 0.02em */
-.ld-rest { display: inline-flex; overflow: hidden; padding-bottom: 0.04em; }
+.ld-inner { --ld-h: clamp(2.4rem, 9.5vw, 7.5rem); position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(var(--ld-h) * 0.2); }
+/* The media-kit logo, one image per letter at the letter height --ld-h; light letters on dark, dark on light. */
+.ld-mark { display: flex; align-items: center; }
+.ld-mark img { display: block; height: var(--ld-h); width: auto; }
+.ld-mark img.on-light, :root[data-theme="light"] .ld-mark img.on-dark { display: none; }
+:root[data-theme="light"] .ld-mark img.on-light { display: block; }
+.ld-c { display: block; }
+.ld-rest { display: inline-flex; overflow: hidden; }
 .ld-rest span { display: inline-block; }
 .ld-rest .accent, .ld-tag .accent { color: var(--ld-accent); }
-.ld-tag { display: flex; gap: 0.35em; overflow: hidden; margin: 0; font: 500 clamp(1rem, 2vw, 1.5rem)/1.2 var(--font-display); letter-spacing: -0.02em; }
+.ld-tag { display: flex; gap: 0.28em; overflow: hidden; margin: 0; font: 500 calc(var(--ld-h) * 0.5)/1.15 var(--font-sans); letter-spacing: -0.035em; } /* sized to the logo as in the media kit */
 .ld-tag span { display: inline-block; }
 .ld-meta { position: absolute; bottom: 36px; font: 400 0.72rem/1.5 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ld-muted); }
 .ld-meta-l { left: clamp(16px, 4vw, 40px); }
@@ -48,24 +52,28 @@ html[data-loader="1"] .loader { position: fixed; inset: 0; z-index: 90; display:
 .announce { position: relative; z-index: 41; display: flex; justify-content: center; gap: 12px; padding: 9px 16px; font-size: 0.82rem; background: var(--accent-fill); color: var(--accent-fg); }
 .announce b { font: 600 0.7rem/1.6 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; }
 
-/* ── Header ── Home: a floating bar that turns to glass once you scroll. Every other page: the same bar as the
-   homepage shows at the top, fixed in place (it never hides or changes), on the page background. */
+/* ── Header: floating glass bar ── */
 .site-header { position: sticky; top: 0; z-index: 40; padding: 12px clamp(10px, 2vw, 20px) 0; pointer-events: none; }
-.nav-bar { pointer-events: auto; max-width: var(--maxw); margin: 0 auto; height: 60px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 0 10px 0 20px;
-  border: 1px solid transparent; border-radius: 8px; transition: background .3s, border-color .3s; }
-.site-header[data-scrolled] .nav-bar { background: color-mix(in srgb, var(--bg) 80%, transparent); border-color: var(--line); backdrop-filter: blur(14px); }
-.site-header[data-fixed] { background: var(--bg); padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+/* At the top of the page the bar spans the whole window, so the logo sits at the far left and the actions at the
+   far right; once you scroll it narrows to a centred glass pill (the max-width change animates). */
+.nav-bar { pointer-events: auto; max-width: 100%; margin: 0 auto; height: 60px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 0 10px 0 20px;
+  border: 1px solid transparent; border-radius: 999px; transition: max-width .5s ease, background .4s, border-color .4s, box-shadow .4s, backdrop-filter .4s; }
+.site-header[data-scrolled] .nav-bar { max-width: min(1180px, 100%); background: var(--glass); border-color: var(--line); backdrop-filter: blur(18px) saturate(140%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 18px 40px -24px rgb(0 0 0 / 0.5); }
+/* Admin, Dashboard and Settings: fixed, full width, frosted page colour with a line under it; same 60px height
+   as the floating bar so moving between the two never shifts the page. */
+.site-header[data-fixed] { padding: 0; background: var(--glass); backdrop-filter: blur(18px) saturate(140%); border-bottom: 1px solid var(--line); }
+.site-header[data-fixed] .nav-bar { max-width: 100%; height: 60px; border-radius: 0; padding: 0 clamp(16px, 2vw, 24px); }
 .nav-brand { display: flex; align-items: center; } /* a block wrapper adds a text line box and lifts the logo above centre */
 .nav-brand .brand { display: inline-flex; }
 .nav-links { display: flex; align-items: center; gap: 2px; }
-.nav-links > a, .nav-explore > button { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: var(--r-1); border: 0; background: none; font-size: 0.9rem; color: var(--muted); transition: color .2s, background .2s; }
+.nav-links > a, .nav-explore > button { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: 999px; border: 0; background: none; font-size: 0.9rem; color: var(--muted); transition: color .2s, background .2s; }
 .nav-links > a:hover, .nav-explore > button:hover, .nav-links > a[aria-current], .nav-explore > button[data-current] { color: var(--fg); }
 .nav-links > a[aria-current], .nav-explore > button[data-current] { background: color-mix(in srgb, var(--fg) 7%, transparent); }
 .nav-explore { position: relative; }
 .nav-explore-panel { position: absolute; top: calc(100% + 10px); left: 50%; translate: -50% 0; width: 520px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 10px;
-  border: 1px solid var(--line-strong); border-radius: var(--r-2); background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / 0.14); transform-origin: top center; }
+  border: 1px solid var(--line); border-radius: 18px; background: var(--glass); backdrop-filter: blur(22px) saturate(140%); box-shadow: var(--shadow); transform-origin: top center; }
 .nav-explore-panel::before { content: ""; position: absolute; inset: -12px 0 auto; height: 12px; }
-.nav-explore-panel a { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: var(--r-1); transition: background .15s; }
+.nav-explore-panel a { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px; transition: background .2s; }
 .nav-explore-panel a:hover, .nav-explore-panel a[aria-current] { background: color-mix(in srgb, var(--fg) 6%, transparent); }
 .nav-explore-panel b { font-weight: 500; font-size: 0.92rem; }
 .nav-explore-panel a:hover b { color: var(--accent); }
@@ -81,14 +89,14 @@ html[data-loader="1"] .loader { position: fixed; inset: 0; z-index: 90; display:
 }
 
 .user-menu { position: relative; }
-.user-menu summary { display: flex; list-style: none; cursor: pointer; border-radius: 50%; } /* flex: no text line box, so the avatar sits on the bar's centre line */
+.user-menu summary { display: flex; list-style: none; cursor: pointer; border-radius: 999px; } /* flex: no text line box, so the avatar sits on the bar's centre line */
 .user-menu summary::-webkit-details-marker { display: none; }
 .user-menu .avatar { width: 38px; height: 38px; }
-.user-pop { position: absolute; right: 0; top: calc(100% + 12px); min-width: 230px; display: flex; flex-direction: column; padding: 6px; border: 1px solid var(--line-strong); border-radius: var(--r-2); background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / 0.14); }
+.user-pop { position: absolute; right: 0; top: calc(100% + 12px); min-width: 230px; display: flex; flex-direction: column; padding: 8px; border: 1px solid var(--line); border-radius: 16px; background: var(--glass); backdrop-filter: blur(22px); box-shadow: var(--shadow); }
 .user-pop-head { display: flex; flex-direction: column; padding: 8px 12px 10px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
 .user-pop-head b { font-weight: 500; }
 .user-pop-head span { font: 400 0.72rem var(--font-mono); color: var(--accent); }
-.user-pop a, .user-pop button { text-align: left; padding: 8px 10px; border-radius: var(--r-1); border: 0; background: none; font-size: 0.9rem; }
+.user-pop a, .user-pop button { text-align: left; padding: 9px 12px; border-radius: 10px; border: 0; background: none; font-size: 0.9rem; }
 .user-pop a:hover, .user-pop button:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); }
 
 .mobile-menu { position: fixed; inset: 0; z-index: 39; display: flex; flex-direction: column; justify-content: space-between; padding: 100px clamp(16px, 5vw, 40px) 32px; background: var(--bg); overflow-y: auto; }
@@ -119,3 +127,9 @@ html.menu-open { overflow: hidden; }
 .cookie-consent-copy p { margin: 0; color: var(--muted); }
 .cookie-consent-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
+
+/* Header logo: the media-kit wordmark, swapped by theme. */
+.brand-logo { display: block; height: 20px; width: auto; }
+.brand-logo.on-light, :root[data-theme="light"] .brand-logo.on-dark { display: none; }
+:root[data-theme="light"] .brand-logo.on-light { display: block; }
+@media (max-width: 560px) { .brand-logo { height: 17px; } }

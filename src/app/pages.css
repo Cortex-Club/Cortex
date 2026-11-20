@@ -81,9 +81,10 @@ details.panel > .inner { padding: 16px 18px 18px; border-top: 1px solid var(--li
 .admin-shell .stat { display: block; padding: var(--s-4) 0; border-top: 1px solid var(--line); transition: color .15s; }
 .admin-shell .stat:hover b { color: var(--accent); }
 /* App shell (Dashboard, Settings, Admin): fixed sidebar | one line | content. */
-.app-shell { --side-top: 80px; display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: calc(100dvh - var(--side-top)); }
-.app-side { position: sticky; top: var(--side-top); height: calc(100dvh - var(--side-top)); overflow-y: auto; overscroll-behavior: contain;
-  border-right: 1px solid var(--line); padding: var(--s-5) var(--s-3) var(--s-6) clamp(12px, 2vw, 28px); }
+.app-shell { --side-top: 61px; --side-w: 248px; min-height: calc(100dvh - var(--side-top)); padding-left: var(--side-w); }
+/* Fixed to the left edge of the window, full height under the header, with its own scroll. */
+.app-side { position: fixed; z-index: 20; left: 0; top: var(--side-top); bottom: 0; width: var(--side-w); overflow-y: auto; overscroll-behavior: contain;
+  padding: var(--s-5) var(--s-3) var(--s-6); border-right: 1px solid var(--line); }
 .app-main { min-width: 0; padding: var(--s-6) clamp(16px, 4vw, 56px) var(--s-8); }
 .app-main .container { max-width: 1100px; margin-inline: 0; padding-inline: 0; }
 .app-nav { display: grid; gap: 1px; }
@@ -145,7 +146,7 @@ details.panel > .inner { padding: 16px 18px 18px; border-top: 1px solid var(--li
 .choice-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .choice-row .chip { cursor: pointer; }
 .input-prefix { display: flex; align-items: stretch; }
-.input-prefix > span { display: grid; place-items: center; padding: 0 12px; border: 1px solid var(--line-strong); border-right: 0; border-radius: var(--r-1) 0 0 var(--r-1); color: var(--muted); font-family: var(--font-mono); background: var(--bg-2); }
+.input-prefix > span { display: grid; place-items: center; padding: 0 12px; border: 1px solid var(--line-strong); border-right: 0; border-radius: 8px 0 0 8px; color: var(--muted); font-family: var(--font-mono); background: var(--bg-2); }
 .input-prefix > .input { border-top-left-radius: 0; border-bottom-left-radius: 0; flex: 1; min-width: 0; }
 .help.ok { color: #2f9e6a; }
 .answers { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 20px; margin: 0; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -207,8 +208,8 @@ details.panel summary .avatar { width: 26px; height: 26px; vertical-align: middl
 @media (max-width: 560px) { .notice { grid-template-columns: auto minmax(0, 1fr); } .notice > .btn { grid-column: 2; justify-self: start; } .notice-track { flex-wrap: wrap; } }
 @media (max-width: 560px) { .tiles { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 900px) {
-  .app-shell { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  .app-side { position: static; height: auto; overflow: visible; border-right: 0; border-bottom: 1px solid var(--line); padding: var(--s-2) 0; }
+  .app-shell { padding-left: 0; min-height: 0; }
+  .app-side { position: static; width: auto; height: auto; overflow: visible; border-right: 0; border-bottom: 1px solid var(--line); padding: var(--s-2) 0; }
   .app-nav { grid-auto-flow: column; justify-content: start; overflow-x: auto; padding-inline: clamp(16px, 4vw, 40px); scrollbar-width: none; }
   .app-nav .grp { display: none; }
   .app-nav a { white-space: nowrap; border-left: 0; border-bottom: 2px solid transparent; }
@@ -244,3 +245,58 @@ details.panel summary .avatar { width: 26px; height: 26px; vertical-align: middl
 .admin-shell :not(.panel) + .panel, .admin-shell .panel:first-child { border-top: 1px solid var(--line); }
 .admin-shell details.panel.sub > summary { padding: var(--s-2) 32px var(--s-2) var(--s-4); }
 .dash > .set-head { border-bottom: 0; padding-bottom: 0; } /* the first section under it already draws the line */
+
+/* Member profile (GitHub-style): a quiet banner, the photo overlapping it, details left, activity right. */
+.profile { padding-bottom: var(--s-8); }
+.profile-banner { height: 140px; border-bottom: 1px solid var(--line);
+  background: linear-gradient(120deg, var(--bg-2), color-mix(in srgb, var(--accent) 7%, var(--bg-2)) 70%, var(--bg-2)); }
+.profile-grid { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: var(--s-7); align-items: start; }
+.profile-side { margin-top: -64px; display: grid; gap: var(--s-3); align-content: start; }
+.profile-side .avatar.xl { width: 128px; height: 128px; font-size: 1.8rem; border: 4px solid var(--bg); background: var(--bg-2); }
+.profile-side h1 { margin: var(--s-2) 0 0; font-size: 1.5rem; letter-spacing: -0.02em; line-height: 1.15; }
+.profile-handle { margin: 0; color: var(--muted); }
+.profile-bio { margin: 0; white-space: pre-wrap; line-height: 1.55; }
+.profile-edit { justify-self: stretch; }
+.profile-facts { list-style: none; margin: 0; padding: var(--s-3) 0 0; border-top: 1px solid var(--line); display: grid; gap: var(--s-2); }
+.profile-facts li { display: flex; justify-content: space-between; gap: var(--s-3); }
+.profile-links { display: grid; gap: var(--s-2); }
+.profile-links a { display: inline-flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.profile-badges { padding-top: var(--s-3); border-top: 1px solid var(--line); }
+.profile-badges h2, .profile-section h2 { margin: 0 0 var(--s-3); font-size: 0.95rem; letter-spacing: -0.01em; }
+.profile-badges ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.profile-badges li { display: flex; gap: var(--s-3); align-items: center; }
+.profile-badges li > span:last-child { display: grid; }
+.badge-icon { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: var(--r-2); color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); }
+.profile-contact { display: grid; gap: 4px; padding-top: var(--s-3); border-top: 1px solid var(--line); }
+.profile-contact:empty { display: none; }
+.profile-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); padding-top: var(--s-5); min-width: 0; }
+.profile-section { border-top: 1px solid var(--line); padding-top: var(--s-4); }
+.profile-tags { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--s-5); }
+
+/* Activity grid: 53 weeks x 7 days, four accent steps. */
+.heatmap-scroll { overflow-x: auto; padding-bottom: var(--s-1); direction: rtl; } /* rtl: a narrow screen opens on the latest weeks */
+.heatmap { display: grid; gap: 4px; width: max-content; direction: ltr; }
+.heatmap-months { display: grid; grid-template-columns: repeat(53, 11px); gap: 3px; font-size: 0.68rem; color: var(--muted); height: 14px; }
+.heatmap-months span { white-space: nowrap; }
+.heatmap-cells { display: grid; grid-template-rows: repeat(7, 11px); grid-auto-flow: column; grid-auto-columns: 11px; gap: 3px; }
+.heatmap i, .heatmap-legend i { display: block; width: 11px; height: 11px; border-radius: 2px; background: color-mix(in srgb, var(--fg) 7%, transparent); }
+.heatmap i[data-l="1"], .heatmap-legend i[data-l="1"] { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.heatmap i[data-l="2"], .heatmap-legend i[data-l="2"] { background: color-mix(in srgb, var(--accent) 55%, transparent); }
+.heatmap i[data-l="3"], .heatmap-legend i[data-l="3"] { background: color-mix(in srgb, var(--accent) 78%, transparent); }
+.heatmap i[data-l="4"], .heatmap-legend i[data-l="4"] { background: var(--accent); }
+.heatmap-legend { display: flex; align-items: center; justify-content: flex-end; gap: 3px; margin: var(--s-2) 0 0; }
+.heatmap-legend i { display: inline-block; }
+
+@media (max-width: 860px) {
+  .profile-banner { height: 96px; }
+  .profile-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
+  .profile-side { margin-top: -48px; }
+  .profile-side .avatar.xl { width: 96px; height: 96px; }
+  .profile-main { padding-top: 0; }
+}
+@media (max-width: 560px) { .list-row { flex-direction: column; align-items: flex-start; gap: var(--s-1); } }
+
+/* Listing grids (members, roadmaps, problems, teams, articles): items sit under a single top line, not in boxes. */
+.grid > .card, .card.post-card { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: var(--s-4) 0 var(--s-2); }
+.grid > .card.hover:hover, .card.post-card:hover { border-top-color: var(--accent); }
+.auth-card .field input { height: 50px; border-radius: 14px; background: color-mix(in srgb, var(--fg) 4%, transparent); }

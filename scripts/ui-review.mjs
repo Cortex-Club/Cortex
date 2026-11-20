@@ -17,7 +17,7 @@ fs.mkdirSync(out, { recursive: true });
 const PUBLIC = ["/", "/events", "/insights", "/learn", "/research", "/problems", "/teams", "/members", "/team", "/join", "/login", "/register", "/privacy", "/members/test-member"];
 const SIGNED_IN = ["/dashboard", "/dashboard/articles", "/dashboard/teams", "/dashboard/settings/profile", "/dashboard/settings/account", "/dashboard/settings/data", "/members/test-member", "/insights/write"];
 const ADMIN = ["/admin", "/admin/users", "/admin/settings", "/admin/website", "/admin/leadership", "/admin/applications", "/admin/events", "/admin/moderation", "/admin/emails", "/admin/audit"];
-const WIDTHS = [[375, 812], [768, 1024], [1366, 900]];
+const WIDTHS = (process.env.REVIEW_WIDTHS ?? "375x812,768x1024,1366x900").split(",").map((s) => s.split("x").map(Number));
 const people = [
   { who: "visitor", routes: PUBLIC },
   { who: "learner", email: "learner@cortex.test", password: get("SEED_TEST_PASSWORD"), routes: SIGNED_IN },
@@ -53,6 +53,9 @@ for (const p of people) {
         for (let i = 0; i < 3; i++) {
           try { // a page may still redirect (sign-in guards, welcome step) while we measure it
             await page.waitForLoadState("load"); await page.waitForTimeout(900);
+            // Scroll through once so scroll-triggered reveals have run before the full-page capture.
+            await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 600) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } scrollTo(0, 0); });
+            await page.waitForTimeout(500);
             sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
             await page.screenshot({ path: fileURLToPath(new URL(name, out)), fullPage: true });
             break;

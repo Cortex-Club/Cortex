@@ -29,11 +29,12 @@ export function Nav({ brand, account, theme, cta }: { brand: ReactNode; account:
   const [menu, setMenu] = useState(false);
   const [explore, setExplore] = useState(false);
   const { scrollY } = useScroll();
-  // Only the homepage nav floats (hides on scroll down, turns to glass). Elsewhere it stays fixed as it looks at the top.
-  const home = path === "/";
+  // Public pages: the floating bar (hides on scroll down, turns to glass). Admin, Dashboard and Settings: a fixed
+  // full-width bar that never moves, so it stays lined up with the sidebar under it.
+  const app = /^\/(admin|dashboard)(\/|$)/.test(path);
 
   useMotionValueEvent(scrollY, "change", (y) => {
-    if (!home) return;
+    if (app) return;
     const prev = scrollY.getPrevious() ?? 0;
     setScrolled(y > 24);
     setHidden(y > 220 && y > prev && !menu);
@@ -65,9 +66,9 @@ export function Nav({ brand, account, theme, cta }: { brand: ReactNode; account:
     <>
       <motion.header
         className="site-header"
-        data-scrolled={(home && scrolled) || undefined}
-        data-fixed={!home || undefined}
-        animate={{ y: home && hidden ? -110 : 0 }}
+        data-scrolled={(!app && scrolled) || undefined}
+        data-fixed={app || undefined}
+        animate={{ y: !app && hidden ? -110 : 0 }}
         transition={{ duration: reduce ? 0 : 0.5, ease: EASE }}
       >
         <div className="nav-bar">
