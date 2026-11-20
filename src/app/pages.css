@@ -298,5 +298,9 @@ details.panel summary .avatar { width: 26px; height: 26px; vertical-align: middl
 
 /* Listing grids (members, roadmaps, problems, teams, articles): items sit under a single top line, not in boxes. */
 .grid > .card, .card.post-card { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: var(--s-4) 0 var(--s-2); }
-.grid > .card.hover:hover, .card.post-card:hover { border-top-color: var(--accent); }
+.grid > .card, .card.post-card { transition: border-color .25s, transform .3s cubic-bezier(.2, .8, .2, 1); }
+.grid > .card.hover:hover, .card.post-card:hover { border-top-color: var(--accent); transform: translateY(-2px); }
+.grid > .card.hover:hover h3 a, .card.post-card:hover h3 a { color: var(--accent); } /* the whole item reads as one link target */
+.grid > .card.hover h3 a { transition: color .2s; }
+@media (prefers-reduced-motion: reduce) { .grid > .card.hover:hover, .card.post-card:hover { transform: none; } }
 .auth-card .field input { height: 50px; border-radius: 14px; background: color-mix(in srgb, var(--fg) 4%, transparent); }

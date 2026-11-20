@@ -6,6 +6,7 @@ import { Avatar } from "@/components/ui/misc";
 import { LogoutButton } from "@/components/site/logout-button";
 import { ThemeToggle } from "./theme-toggle";
 import { Nav } from "./nav";
+import { CortexLogo } from "@/components/brand/cortex-logo";
 
 export async function SiteHeader() {
   const [v, join] = await Promise.all([getViewer(), getSetting("join")]);
@@ -28,9 +29,7 @@ export async function SiteHeader() {
     : v ? <Link href="/dashboard" className="btn sm primary">Dashboard</Link> : <Link href="/register" className="btn sm primary">Create account</Link>;
   return (
     <Nav
-      brand={<Link href="/" className="brand" aria-label="CORTEX home">{/* The CORTEX logo from the media kit (wordmark only). Light letters on the dark theme, dark letters on light. */}
-        <img className="brand-logo on-dark" src="/brand/cortex-wordmark-on-dark.png" alt="" width={640} height={102} />
-        <img className="brand-logo on-light" src="/brand/cortex-wordmark-on-light.png" alt="" width={640} height={102} /></Link>}
+      brand={<Link href="/" className="brand" aria-label="CORTEX home"><CortexLogo className="brand-logo" /></Link>}
       theme={<ThemeToggle />}
       account={account}
       cta={cta}
