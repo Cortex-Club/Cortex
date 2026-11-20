@@ -34,7 +34,7 @@ test("Continue with Google creates a verified, password-less account", async ({ 
   await expect(page.getByRole("heading", { name: "Set a password" })).toBeVisible();
   await page.goto("/dashboard/settings/connections");
   await expect(page.getByRole("button", { name: "Disconnect" })).toBeVisible(); // Google is connected
-  await expect(page.getByRole("link", { name: "Connect" })).toBeVisible(); // GitHub is not
+  await expect(page.getByRole("link", { name: "Connect", exact: true })).toBeVisible(); // GitHub is not
 });
 
 test("GitHub sign-in links to the existing account with the same verified email", async ({ page, browser, baseURL }) => {
