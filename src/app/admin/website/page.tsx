@@ -1,3 +1,4 @@
+import { db } from "@/lib/db";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getViewer } from "@/lib/auth";
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "Homepage & divisions" };
 export default async function Website() {
   const v = await getViewer();
   if (!v?.perms.has("site.manage")) notFound();
-  const [divisions, hero, about, join, contact, divisionSection] = await Promise.all([getDivisions(), getSetting("hero"), getSetting("about"), getSetting("join"), getSetting("contact"), getSetting("divisionSection")]);
+  const [divisions, hero, about, join, contact, divisionSection, approved] = await Promise.all([getDivisions(), getSetting("hero"), getSetting("about"), getSetting("join"), getSetting("contact"), getSetting("divisionSection"), db.user.count({ where: { membershipStatus: "approved" } })]);
   return (
     <div className="stack">
       <h1 style={{ fontSize: "1.6rem" }}>Homepage &amp; divisions</h1>
@@ -48,7 +49,7 @@ export default async function Website() {
       <section className="card" aria-labelledby="hr">
         <h2 id="hr" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Hero</h2>
         <AutoForm url="/api/admin/site/hero" method="PUT" submitLabel="Save hero" initial={hero}
-          fields={[{ name: "kicker", label: "Eyebrow label", required: true }, { name: "title", label: "Main heading", required: true }, { name: "highlight", label: "Accent heading", required: true }, { name: "intro", label: "Introduction", type: "textarea", rows: 3 }, { name: "ctaLabel", label: "Main button label", required: true }, { name: "tags", label: "HUD tags (shown beside the visual)", type: "list" }]} />
+          fields={[{ name: "kicker", label: "Eyebrow label", required: true }, { name: "title", label: "Main heading", required: true }, { name: "highlight", label: "Accent heading", required: true }, { name: "intro", label: "Introduction", type: "textarea", rows: 3 }, { name: "ctaLabel", label: "Main button label", required: true }, { name: "tags", label: "HUD tags (shown beside the visual)", type: "list" }, { name: "membersExtra", label: "Members: add to the automatic count", type: "number", help: `Automatic count right now: ${approved} approved members (goes up by itself with each approval). The site shows ${Math.max(0, approved + hero.membersExtra)} = automatic + this number. Use it for team members without an account, or a negative number to leave some out.` }]} />
       </section>
       <section className="card" aria-labelledby="ab">
         <h2 id="ab" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>About CORTEX</h2>

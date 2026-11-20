@@ -51,6 +51,8 @@ export const DEFAULT_HERO = {
   intro: "A student community exploring artificial intelligence, machine learning and the ideas shaping tomorrow.",
   ctaLabel: "Explore the society",
   tags: ["AI", "ML", "Data", "Systems", "Research"],
+  // Added to the automatic count of approved members (e.g. team members without an account; negative to leave some out).
+  membersExtra: 0,
 };
 
 export const DEFAULT_DIVISION_SECTION = {
