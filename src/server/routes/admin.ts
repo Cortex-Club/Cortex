@@ -117,6 +117,7 @@ admin.post("/users/:id/roles", async (c) => {
   // out (or take away) more than they hold, e.g. grant Administrator to a second account of their own.
   const rolePerms = roleRow.permissions.map((rp) => rp.permission.key);
   holdsAll(v, rolePerms, "You can only assign or remove a role whose permissions you hold yourself.");
+  if (d.action === "revoke" && id !== v.id) await outranks(v, id); // no demoting the officers above you
   if (editable) {
     if (d.action === "grant") {
       if (!target.emailVerifiedAt || target.accountStatus !== "active") throw new HttpError(409, "Only verified, active accounts can receive this role.");
@@ -252,6 +253,8 @@ admin.delete("/roles/:id", async (c) => {
   if (!role) throw new HttpError(404, "Role not found.");
   if (role.isSystem) throw new HttpError(409, "Built-in roles cannot be deleted.");
   holdsAll(v, role.permissions.map((rp) => rp.permission.key), "You can only delete a role within the permissions you hold yourself.");
+  // Deleting a role takes it from everyone who holds it: only from people you could take it from one by one.
+  for (const h of await db.userRole.findMany({ where: { roleId: role.id, userId: { not: v.id } }, select: { userId: true }, distinct: ["userId"] })) await outranks(v, h.userId);
   await db.role.delete({ where: { id: role.id } }); // its assignments go with it (cascade)
   await audit(v.id, "role.delete", { type: "role", id: role.key }, { name: role.name, holders: role._count.users });
   return ok(c);
@@ -457,6 +460,7 @@ admin.post("/posts/:id/moderate", async (c) => {
   const d = await body(c, z.object({ action: z.enum(["remove", "restore", "feature", "unfeature"]), reason: z.string().trim().max(500).optional() }));
   const post = await db.post.findUnique({ where: { id: c.req.param("id") } });
   if (!post) throw new HttpError(404, "Article not found.");
+  if (d.action === "restore" && post.status !== "removed") throw new HttpError(409, "Only removed articles can be restored.");
   if (d.action === "remove") {
     if (!d.reason) throw new HttpError(422, "Give a reason so the author understands.", { reason: "Required." });
     await db.post.update({ where: { id: post.id }, data: { status: "removed", removedReason: d.reason, featured: false } });
@@ -478,6 +482,8 @@ admin.post("/comments/:id/moderate", async (c) => {
   const d = await body(c, z.object({ action: z.enum(["hide", "remove", "restore"]), reason: z.string().trim().max(500).optional() }));
   const cm = await db.comment.findUnique({ where: { id: c.req.param("id") }, include: { post: true } });
   if (!cm) throw new HttpError(404, "Comment not found.");
+  // "Removed" also means the author deleted it themselves, so only a hidden comment can come back.
+  if (d.action === "restore" && cm.status !== "hidden") throw new HttpError(409, "Only hidden comments can be restored.");
   const status = d.action === "hide" ? "hidden" : d.action === "remove" ? "removed" : "visible";
   await db.comment.update({ where: { id: cm.id }, data: { status } });
   await audit(v.id, d.action === "hide" ? "comment.hide" : d.action === "remove" ? "comment.remove" : "comment.restore", { type: "comment", id: cm.id }, { reason: d.reason });

@@ -65,10 +65,12 @@ membership.post("/", async (c) => {
 
   const { interests, skills, answers: _a, ...rest } = d;
   void _a;
-  await db.$transaction([
-    db.membershipApplication.create({ data: { ...rest, userId: v.id, interests: toList(interests), skills: toList(skills), answers: JSON.stringify(fields) } }),
-    db.user.update({ where: { id: v.id }, data: { membershipStatus: "pending" } }),
-  ]);
+  await db.$transaction(async (tx) => {
+    // Claim the "pending" state atomically: two submits racing past the checks above must not file two applications.
+    const claimed = await tx.user.updateMany({ where: { id: v.id, membershipStatus: { notIn: ["pending", "approved"] } }, data: { membershipStatus: "pending" } });
+    if (claimed.count !== 1) throw new HttpError(409, "You already have an application under review.");
+    await tx.membershipApplication.create({ data: { ...rest, userId: v.id, interests: toList(interests), skills: toList(skills), answers: JSON.stringify(fields) } });
+  });
   sendTemplate(v.email, "applicationReceived", { name: v.name });
   return ok(c);
 });

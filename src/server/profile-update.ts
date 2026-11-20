@@ -2,14 +2,15 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { HttpError } from "@/lib/auth";
 import { PROFILE_INTERESTS } from "@/lib/constants";
-import { parseList, toList } from "@/lib/utils";
+import { parseList, slugify, toList, uniqueSlug } from "@/lib/utils";
 
 // Profile edits shared by the owner (PATCH /api/me/profile, POST /api/me/welcome) and admins
 // (PATCH /api/admin/users/:id/profile): one schema, one set of checks, one write.
 
 const host = (allowed: string[]) => (v: string) => {
   try {
-    return allowed.includes(new URL(v).hostname.replace(/^www\./, ""));
+    const u = new URL(v);
+    return u.protocol === "https:" && allowed.includes(u.hostname.replace(/^www\./, ""));
   } catch {
     return false;
   }
@@ -49,6 +50,9 @@ export const profileSchema = z.object({
   avatarUrl: z.string().max(200).regex(/^\/media\/[a-zA-Z0-9_-]+\.(png|jpg|webp|gif)$/, "Invalid image.").nullable().optional(),
 });
 export type ProfileInput = z.infer<typeof profileSchema>;
+
+/** A username generated for a new account (sign-up, Google/GitHub): never reserved, never longer than a chosen one. */
+export const newUsername = (base: string) => uniqueSlug(slugify(base, 26), async (s) => RESERVED.has(s) || !(await usernameAvailable(s)));
 
 /**
  * Is this username free for `userId`? Homepage positions link to a profile by username, so a name that a

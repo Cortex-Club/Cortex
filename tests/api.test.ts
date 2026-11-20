@@ -44,6 +44,14 @@ d("CORTEX API", () => {
   });
 
   describe("registration & email verification", () => {
+    it("never hands out a reserved username at sign-up", async () => {
+      const c = new Client();
+      expect((await c.post("/api/auth/register", { name: "Admin", email: `reserved-${uniq()}@test.cortex`, password: PASSWORD })).status).toBe(200);
+      const slug = (await c.get("/api/auth/me")).data.user.slug;
+      expect(slug).not.toBe("admin");
+      expect(slug).toMatch(/^admin-\d+$/);
+    });
+
     it("registers, blocks privileges until verified, then verifies", async () => {
       const c = new Client();
       const email = `reg-${uniq()}@test.cortex`;
@@ -181,6 +189,17 @@ d("CORTEX API", () => {
       expect(audit).toBeTruthy();
       const mail = await db.emailOutbox.findFirst({ where: { toEmail: u.email, template: "applicationDecision" } });
       expect(mail?.subject).toMatch(/Welcome to CORTEX/);
+    });
+
+    it("files one application when the form is submitted twice at once", async () => {
+      const u = await registerVerified("Double Submit");
+      const form = { fullName: "Double Submit", branch: "IT", academicYear: "2nd year", interests: ["rl"], skills: [], motivation: "I would like to contribute to the society and learn from others here.", answers: await joinAnswers() };
+      const statuses = (await Promise.all([1, 2, 3].map(() => u.c.post("/api/membership", form)))).map((r) => r.status).sort();
+      expect(statuses.filter((s) => s === 200)).toHaveLength(1);
+      expect(await db.membershipApplication.count({ where: { userId: u.id } })).toBe(1);
+      // Still encrypted at rest when saved inside the transaction.
+      const raw = await db.$queryRaw<{ motivation: string }[]>`SELECT "motivation" FROM "MembershipApplication" WHERE "userId" = ${u.id}`;
+      expect(raw[0]!.motivation.startsWith("enc:v1:")).toBe(true);
     });
 
     it("rejection leaves the user without member permissions", async () => {
@@ -327,6 +346,12 @@ d("CORTEX API", () => {
       const created = await author.c.post("/api/posts", { title: "Understanding gradient descent", content: "## Intro\nSome **markdown** with <script>alert(1)</script>", tags: ["optimisation", "basics"], categoryId: cats[1].id, status: "draft", references: [{ title: "Ref", url: "https://example.com/a" }] });
       expect(created.status).toBe(200);
       const { id, slug } = created.data;
+      expect((await new Client().get(`/api/posts/${slug}`)).status).toBe(404);
+      // Covers must be uploaded: an outside image would let its host log every reader.
+      expect((await author.c.post("/api/posts", { title: "Outside cover image", content: "x", coverUrl: "https://example.com/c.png", status: "draft" })).status).toBe(422);
+      expect((await author.c.patch(`/api/posts/${id}`, { title: "Understanding gradient descent", content: "x", coverUrl: "https://example.com/c.png", status: "draft" })).status).toBe(422);
+      // "Restore" only undoes a moderator's removal: it never publishes someone's draft.
+      expect((await admin.post(`/api/admin/posts/${id}/moderate`, { action: "restore" })).status).toBe(409);
       expect((await new Client().get(`/api/posts/${slug}`)).status).toBe(404);
       expect((await author.c.get(`/api/posts/${slug}`)).status).toBe(200);
       expect((await author.c.patch(`/api/posts/${id}`, { title: "Understanding gradient descent", content: "Updated body text here", categoryId: cats[1].id, status: "published", tags: ["basics"], references: [] })).status).toBe(200);
@@ -627,6 +652,15 @@ d("CORTEX API", () => {
       expect((await editor.c.post(`/api/admin/leadership/${seat.id}/vacate`, {})).status).toBe(403);
       await db.leadershipEntry.delete({ where: { id: seat.id } });
       await db.role.delete({ where: { id: siteRole.id } });
+      // Taking a role away from someone above you, or deleting a role they hold, is refused even within your permissions.
+      const shared = `Shared ${uniq()}`;
+      expect((await admin.post("/api/admin/roles", { name: shared, permissions: ["user.manage"] })).status).toBe(200);
+      const sharedRole = await db.role.findFirstOrThrow({ where: { name: shared } });
+      expect((await admin.post(`/api/admin/users/${alt.id}/roles`, { action: "grant", role: "treasurer" })).status).toBe(200); // holds what the manager does not
+      expect((await admin.post(`/api/admin/users/${alt.id}/roles`, { action: "grant", role: sharedRole.key })).status).toBe(200);
+      expect((await manager.c.post(`/api/admin/users/${alt.id}/roles`, { action: "revoke", role: sharedRole.key })).status).toBe(403);
+      expect((await manager.c.del(`/api/admin/roles/${sharedRole.id}`)).status).toBe(403);
+      expect((await admin.del(`/api/admin/roles/${sharedRole.id}`)).status).toBe(200);
       // …and a role with admin permissions can't be self-assigned even when you hold them.
       expect((await manager.c.post(`/api/admin/users/${manager.id}/roles`, { action: "grant", role: managerKey })).status).toBe(409);
 

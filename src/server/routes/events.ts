@@ -113,10 +113,11 @@ events.post("/:slug/register", async (c) => {
       const previousByUser = associatedUser ? await tx.eventRegistration.findUnique({ where: { eventId_userId: { eventId: e.id, userId: associatedUser.id } } }) : null;
       if (previousByEmail && previousByUser && previousByEmail.id !== previousByUser.id) throw new HttpError(409, "An event registration already exists for this account or email.");
       const previous = previousByUser ?? previousByEmail;
-      if (previous && previous.status !== "cancelled") throw new HttpError(409, "This email is already registered for this event.");
+      // Capacity first: otherwise a full event would tell anyone whether a given email had registered.
       const current = await tx.eventRegistration.count({ where: { eventId: e.id, status: "confirmed" } });
       const full = e.capacity !== null && current >= e.capacity;
       if (full && !e.allowWaitlist) throw new HttpError(409, "This event has reached capacity.");
+      if (previous && previous.status !== "cancelled") throw new HttpError(409, "This email is already registered for this event.");
       // Re-registering after a cancellation never detaches the registration from its account.
       const data = { userId: associatedUser?.id ?? previous?.userId ?? null, name: d.name, email: d.email, answers: JSON.stringify(answers), code: randomToken(9), status: full ? "waitlisted" : "confirmed" };
       return previous
