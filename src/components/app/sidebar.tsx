@@ -5,10 +5,11 @@ import { usePathname } from "next/navigation";
 
 export type NavItem = { group: string } | { href: string; label: string; count?: number };
 
-export function AdminNav({ items }: { items: NavItem[] }) {
+/** Plain text links grouped under small captions; the current page gets an accent bar on its left edge. */
+export function Sidebar({ items, label }: { items: NavItem[]; label: string }) {
   const path = usePathname();
   return (
-    <nav className="admin-nav" aria-label="Administration">
+    <nav className="app-nav" aria-label={label}>
       {items.map((it) =>
         "group" in it ? (
           <span key={it.group} className="grp">{it.group}</span>

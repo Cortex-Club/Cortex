@@ -1,0 +1,23 @@
+import { Sidebar, type NavItem } from "./sidebar";
+
+/** Dashboard, Settings and Admin: a fixed sidebar separated from the content by one line. */
+export function AppShell({ items, label, className = "", children }: { items: (NavItem | null)[]; label: string; className?: string; children: React.ReactNode }) {
+  return (
+    <div className={`app-shell ${className}`}>
+      <aside className="app-side"><Sidebar items={compactNav(items)} label={label} /></aside>
+      <div className="app-main">{children}</div>
+    </div>
+  );
+}
+
+/** Items the viewer may not see come in as null; a group caption left with no links under it is dropped. */
+function compactNav(items: (NavItem | null)[]): NavItem[] {
+  const out: NavItem[] = [];
+  for (const it of items) {
+    if (!it) continue;
+    if ("group" in it && out.length && "group" in out[out.length - 1]) out.pop();
+    out.push(it);
+  }
+  if (out.length && "group" in out[out.length - 1]) out.pop();
+  return out;
+}
