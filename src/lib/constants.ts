@@ -87,11 +87,11 @@ export const DEFAULT_JOIN = {
   ],
 };
 
-export const ROLE_LABEL: Record<string, string> = { member: "Community member", associate: "Associate", cortex_team_lead: "Team Lead", division_lead: "Division Lead", treasurer: "Treasurer", president: "President", vice_president: "Vice President", faculty_coordinator: "Faculty Coordinator", junior_president: "Junior President", junior_vice_president: "Junior Vice President", admin: "Administrator", user: "Learner" };
+export const ROLE_LABEL: Record<string, string> = { member: "Community member", associate: "Associate", cortex_team_lead: "Team Lead", division_lead: "Division Lead", treasurer: "Treasurer", president: "President", vice_president: "Vice President", faculty_coordinator: "Faculty Coordinator", junior_president: "Junior President", junior_vice_president: "Junior Vice President", admin: "Administrator", event_registrations: "Event registrations", user: "Learner" };
 /** A role key as people read it; roles admins create ("custom_event_head") fall back to their key as words. */
 export const roleLabel = (key: string) => ROLE_LABEL[key] ?? key.replace(/^custom_/, "").split("_").filter(Boolean).map((w) => w[0]!.toUpperCase() + w.slice(1)).join(" ");
-/** Roles shown as a public tag on someone's profile. "admin" is deliberately absent: never advertise who holds it. */
-export const PUBLIC_TITLE_ROLES = ["president", "vice_president", "junior_president", "junior_vice_president", "faculty_coordinator", "treasurer", "cortex_team_lead", "division_lead"] as const;
+/** Access levels shown as a public tag (with their division). Every title is public too; access like "admin" never is. */
+export const PUBLIC_TITLE_ROLES = ["cortex_team_lead", "division_lead"] as const;
 
 /** Answer types an admin can pick for a join or welcome question. min/max mean characters for text,
  * the value for numbers and how many boxes may be ticked for checkboxes. */

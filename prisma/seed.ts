@@ -1,6 +1,6 @@
 import { db } from "../src/lib/db";
 import bcrypt from "bcryptjs";
-import { DEFAULT_ROLES, EDITABLE_DEFAULT_ROLES, PERMISSIONS } from "../src/lib/permissions";
+import { DEFAULT_ROLES, PERMISSIONS } from "../src/lib/permissions";
 import { LEADERSHIP_POSTS } from "../src/lib/leadership";
 
 const list = (a: string[]) => JSON.stringify(a);
@@ -12,15 +12,8 @@ async function seedRbac() {
   const perms = await db.permission.findMany();
   const byKey = new Map(perms.map((p) => [p.key, p.id]));
   for (const r of DEFAULT_ROLES) {
-    const role = await db.role.upsert({ where: { key: r.key }, update: { name: r.name, description: r.description }, create: { key: r.key, name: r.name, description: r.description, isSystem: true } });
+    const role = await db.role.upsert({ where: { key: r.key }, update: { name: r.name, description: r.description, kind: r.kind, isSystem: true }, create: { key: r.key, name: r.name, description: r.description, kind: r.kind, isSystem: true } });
     await db.rolePermission.deleteMany({ where: { roleId: role.id } });
-    await db.rolePermission.createMany({ data: r.permissions.map((p) => ({ roleId: role.id, permissionId: byKey.get(p)! })) });
-  }
-  // Editable roles: create once with their starting permissions; admins own them after that.
-  // (A migration may already have created the row before any permission existed: give it its starting set then.)
-  for (const r of EDITABLE_DEFAULT_ROLES) {
-    const role = await db.role.upsert({ where: { key: r.key }, update: {}, create: { key: r.key, name: r.name, description: r.description, isSystem: false } });
-    if (await db.rolePermission.count({ where: { roleId: role.id } })) continue;
     await db.rolePermission.createMany({ data: r.permissions.map((p) => ({ roleId: role.id, permissionId: byKey.get(p)! })) });
   }
 }

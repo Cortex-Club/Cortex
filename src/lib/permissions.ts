@@ -56,31 +56,35 @@ const LEAD: Permission[] = [...MEMBER, "roadmap.manage_division"];
 export const STAFF_PERMISSIONS = (Object.keys(PERMISSIONS) as Permission[]).filter((p) => !LEAD.includes(p));
 const ADMIN: Permission[] = Object.keys(PERMISSIONS) as Permission[];
 
-export const DEFAULT_ROLES: { key: string; name: string; description: string; permissions: Permission[] }[] = [
-  { key: "user", name: "Learner", description: "Registered learner who can read, discuss and track learning", permissions: REGISTERED },
-  { key: "member", name: "Community member", description: "Official CORTEX community member", permissions: MEMBER },
-  { key: "division_lead", name: "Division lead", description: "Leads one division", permissions: LEAD },
-  { key: "cortex_team_lead", name: "Community member — Team Lead", description: "Official member who leads one division and its learning activity", permissions: LEAD },
-  { key: "associate", name: "Community member — Associate", description: "Official associate in the CORTEX community", permissions: MEMBER },
-  { key: "treasurer", name: "Treasurer", description: "Can view attendee records and manage event registration status", permissions: ["event.registrations.view", "event.registrations.manage"] },
-  { key: "president", name: "President", description: "Society president with platform administration access", permissions: ADMIN },
-  { key: "vice_president", name: "Vice President", description: "Society vice president with platform administration access", permissions: ADMIN },
-  { key: "faculty_coordinator", name: "Faculty Coordinator", description: "Faculty coordinator with platform administration access", permissions: ADMIN },
-  { key: "admin", name: "Administrator", description: "Full platform control", permissions: ADMIN },
-];
+export type RoleKind = "access" | "title";
+type RoleDef = { key: string; name: string; description: string; kind: RoleKind; permissions: Permission[] };
 
 /**
- * Roles that start with these permissions but that admins may edit, like the roles they create themselves
- * (Admin → Settings → Roles). Created once (seed and migration); never overwritten afterwards.
+ * Two separate things, given separately in Users & roles:
+ *  - access levels: what someone can do (permissions);
+ *  - titles: what they are called (President, Junior President, ...), shown on their profile, with no permissions.
  */
-export const EDITABLE_DEFAULT_ROLES: { key: string; name: string; description: string; permissions: Permission[] }[] = [
-  { key: "junior_president", name: "Junior President", description: "Society junior president", permissions: MEMBER },
-  { key: "junior_vice_president", name: "Junior Vice President", description: "Society junior vice president", permissions: MEMBER },
+export const DEFAULT_ROLES: RoleDef[] = [
+  { key: "user", name: "Learner", description: "Registered learner who can read, discuss and track learning", kind: "access", permissions: REGISTERED },
+  { key: "member", name: "Community member", description: "Official CORTEX community member", kind: "access", permissions: MEMBER },
+  { key: "division_lead", name: "Division lead", description: "Leads one division", kind: "access", permissions: LEAD },
+  { key: "cortex_team_lead", name: "Community member — Team Lead", description: "Official member who leads one division and its learning activity", kind: "access", permissions: LEAD },
+  { key: "associate", name: "Community member — Associate", description: "Official associate in the CORTEX community", kind: "access", permissions: MEMBER },
+  { key: "event_registrations", name: "Event registrations", description: "View attendee records and manage registration status", kind: "access", permissions: ["event.registrations.view", "event.registrations.manage"] },
+  { key: "admin", name: "Administrator", description: "Full platform control", kind: "access", permissions: ADMIN },
+  { key: "president", name: "President", description: "Society president", kind: "title", permissions: [] },
+  { key: "vice_president", name: "Vice President", description: "Society vice president", kind: "title", permissions: [] },
+  { key: "junior_president", name: "Junior President", description: "Society junior president", kind: "title", permissions: [] },
+  { key: "junior_vice_president", name: "Junior Vice President", description: "Society junior vice president", kind: "title", permissions: [] },
+  { key: "faculty_coordinator", name: "Faculty Coordinator", description: "Faculty coordinator", kind: "title", permissions: [] },
+  { key: "treasurer", name: "Treasurer", description: "Society treasurer", kind: "title", permissions: [] },
 ];
+
 /** Keys of roles admins create in Admin → Settings start with this, so they never collide with built-in roles. */
 export const CUSTOM_ROLE_PREFIX = "custom_";
 
-export const ADMIN_ROLE_KEYS = ["admin", "president", "vice_president", "faculty_coordinator"] as const;
+export const ADMIN_ROLE_KEYS = ["admin"] as const;
 export const DIVISION_LEAD_ROLE_KEYS = ["division_lead", "cortex_team_lead"] as const;
-export const MANAGEABLE_ROLE_KEYS = [...ADMIN_ROLE_KEYS, ...DIVISION_LEAD_ROLE_KEYS, "treasurer"] as const;
+/** Built-in access levels given in Users & roles (Learner and Community member come from sign-up and membership). */
+export const MANAGEABLE_ROLE_KEYS = [...ADMIN_ROLE_KEYS, "event_registrations", ...DIVISION_LEAD_ROLE_KEYS] as const;
 export const ROLE_KEYS = { user: "user", member: "member", associate: "associate", lead: "division_lead", admin: "admin" } as const;

@@ -598,16 +598,34 @@ d("CORTEX API", () => {
       expect(log.data.items.length).toBeGreaterThan(0);
     });
 
-    it("grants Junior officer roles and lets admins create, assign, edit and delete roles without escalation", async () => {
+    it("keeps titles and access levels separate and lets admins create, assign, edit and delete them without escalation", async () => {
       const perms = async (c: Client) => (await c.get("/api/auth/me")).data.user.permissions as string[];
       const roleId = async (key: string) => (await db.role.findUniqueOrThrow({ where: { key } })).id;
 
-      // Junior officers: assignable, start as member-level, shown as a public title.
+      // A title is a public name only: President gives no access; the Administrator access level does, and is never shown.
       const jr = await registerVerified("Junior Officer");
+      const before = await perms(jr.c);
       expect((await admin.post(`/api/admin/users/${jr.id}/roles`, { action: "grant", role: "junior_president" })).status).toBe(200);
-      expect(await perms(jr.c)).toContain("blog.create");
-      expect(await perms(jr.c)).not.toContain("user.manage");
-      expect((await new Client().get(`/api/members/${jr.slug}`)).data.profile.titles).toContain("Junior President");
+      expect((await admin.post(`/api/admin/users/${jr.id}/roles`, { action: "grant", role: "president" })).status).toBe(200);
+      expect((await perms(jr.c)).sort()).toEqual(before.sort());
+      expect((await new Client().get(`/api/members/${jr.slug}`)).data.profile.titles).toEqual(expect.arrayContaining(["Junior President", "President"]));
+      expect((await admin.post(`/api/admin/users/${jr.id}/roles`, { action: "grant", role: "event_registrations" })).status).toBe(200);
+      expect(await perms(jr.c)).toContain("event.registrations.view");
+      expect((await new Client().get(`/api/members/${jr.slug}`)).data.profile.titles).not.toContain("Event registrations");
+      await admin.post(`/api/admin/users/${jr.id}/roles`, { action: "revoke", role: "event_registrations" });
+      await admin.post(`/api/admin/users/${jr.id}/roles`, { action: "revoke", role: "president" });
+      // Nobody gives themselves a public title, even with role.assign.
+      const self = await db.user.findUniqueOrThrow({ where: { email: process.env.SEED_ADMIN_EMAIL ?? "admin@cortex.local" } });
+      expect((await admin.post(`/api/admin/users/${self.id}/roles`, { action: "grant", role: "president" })).status).toBe(409);
+      // A custom title never carries permissions, whatever is sent.
+      const titleName = `Event Head ${uniq()}`;
+      expect((await admin.post("/api/admin/roles", { kind: "title", name: titleName, permissions: ["user.manage"] })).status).toBe(200);
+      const customTitle = await db.role.findFirstOrThrow({ where: { name: titleName }, include: { permissions: true } });
+      expect(customTitle.kind).toBe("title");
+      expect(customTitle.permissions).toHaveLength(0);
+      expect((await admin.put(`/api/admin/roles/${customTitle.id}`, { name: titleName, permissions: ["user.manage"] })).status).toBe(200);
+      expect(await db.rolePermission.count({ where: { roleId: customTitle.id } })).toBe(0);
+      expect((await admin.del(`/api/admin/roles/${customTitle.id}`)).status).toBe(200);
 
       // Only settings.manage may create roles; built-in roles stay locked.
       const name = `Event Head ${uniq()}`;
@@ -637,10 +655,10 @@ d("CORTEX API", () => {
       expect((await manager.c.put(`/api/admin/roles/${custom.id}`, { name, permissions: [] })).status).toBe(403);
       expect((await manager.c.del(`/api/admin/roles/${custom.id}`)).status).toBe(403);
       expect((await manager.c.post(`/api/admin/users/${manager.id}/roles`, { action: "grant", role: custom.key })).status).toBe(403);
-      // Built-in roles follow the same rule: no Administrator or Treasurer for a second account the manager controls.
+      // Built-in access levels follow the same rule: no Administrator or Event registrations for a second account the manager controls.
       const alt = await registerVerified("Manager Alt");
       expect((await manager.c.post(`/api/admin/users/${alt.id}/roles`, { action: "grant", role: "admin" })).status).toBe(403);
-      expect((await manager.c.post(`/api/admin/users/${alt.id}/roles`, { action: "grant", role: "treasurer" })).status).toBe(403);
+      expect((await manager.c.post(`/api/admin/users/${alt.id}/roles`, { action: "grant", role: "event_registrations" })).status).toBe(403);
       expect((await manager.c.post(`/api/admin/users/${manager.id}/roles`, { action: "grant", role: "admin" })).status).toBe(403);
       expect(await perms(alt.c)).not.toContain("settings.manage");
       // …nor add admin permissions to a role they hold themselves (another admin must); non-admin ones are fine.
@@ -670,7 +688,7 @@ d("CORTEX API", () => {
       const shared = `Shared ${uniq()}`;
       expect((await admin.post("/api/admin/roles", { name: shared, permissions: ["user.manage"] })).status).toBe(200);
       const sharedRole = await db.role.findFirstOrThrow({ where: { name: shared } });
-      expect((await admin.post(`/api/admin/users/${alt.id}/roles`, { action: "grant", role: "treasurer" })).status).toBe(200); // holds what the manager does not
+      expect((await admin.post(`/api/admin/users/${alt.id}/roles`, { action: "grant", role: "event_registrations" })).status).toBe(200); // holds what the manager does not
       expect((await admin.post(`/api/admin/users/${alt.id}/roles`, { action: "grant", role: sharedRole.key })).status).toBe(200);
       expect((await manager.c.post(`/api/admin/users/${alt.id}/roles`, { action: "revoke", role: sharedRole.key })).status).toBe(403);
       expect((await manager.c.del(`/api/admin/roles/${sharedRole.id}`)).status).toBe(403);

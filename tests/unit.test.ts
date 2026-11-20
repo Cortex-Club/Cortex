@@ -111,13 +111,11 @@ describe("permission model", () => {
     expect(by.member.has("user.manage")).toBe(false);
     expect(by.division_lead.has("roadmap.manage")).toBe(false);
     expect(by.division_lead.has("roadmap.manage_division")).toBe(true);
-    expect(by.president.has("role.assign")).toBe(true);
-    expect(by.vice_president.has("event.manage")).toBe(true);
-    expect(by.faculty_coordinator.has("settings.manage")).toBe(true);
-    expect(by.treasurer.has("event.registrations.view")).toBe(true);
-    expect(by.treasurer.has("event.registrations.manage")).toBe(true);
-    expect(by.treasurer.has("event.manage")).toBe(false);
-    expect(by.treasurer.has("role.assign")).toBe(false);
+    for (const r of DEFAULT_ROLES.filter((r) => r.kind === "title")) expect(r.permissions).toHaveLength(0); // titles are names only
+    expect(by.event_registrations.has("event.registrations.view")).toBe(true);
+    expect(by.event_registrations.has("event.registrations.manage")).toBe(true);
+    expect(by.event_registrations.has("event.manage")).toBe(false);
+    expect(by.event_registrations.has("role.assign")).toBe(false);
     expect(by.cortex_team_lead.has("roadmap.manage_division")).toBe(true);
     expect(by.cortex_team_lead.has("roadmap.manage")).toBe(false);
     expect(by.associate.has("team.collaborate")).toBe(true);
