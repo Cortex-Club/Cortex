@@ -15,7 +15,7 @@ const out = new URL(`../test-results/review/${label}/`, import.meta.url);
 fs.mkdirSync(out, { recursive: true });
 
 const PUBLIC = ["/", "/events", "/insights", "/learn", "/research", "/problems", "/teams", "/members", "/team", "/join", "/login", "/register", "/privacy", "/members/test-member"];
-const SIGNED_IN = ["/dashboard", "/dashboard/settings/profile", "/dashboard/settings/account", "/dashboard/settings/data", "/members/test-member", "/insights/write"];
+const SIGNED_IN = ["/dashboard", "/dashboard/articles", "/dashboard/teams", "/dashboard/settings/profile", "/dashboard/settings/account", "/dashboard/settings/data", "/members/test-member", "/insights/write"];
 const ADMIN = ["/admin", "/admin/users", "/admin/settings", "/admin/website", "/admin/leadership", "/admin/applications", "/admin/events", "/admin/moderation", "/admin/emails", "/admin/audit"];
 const WIDTHS = [[375, 812], [768, 1024], [1366, 900]];
 const people = [
@@ -29,12 +29,15 @@ const browser = await chromium.launch();
 const problems = [];
 for (const p of people) {
   for (const theme of ["dark", "light"]) {
-    const ctx = await browser.newContext();
+    // Reuse a saved session so repeated runs don't hit the sign-in rate limit (test-results/ is git-ignored).
+    const saved = fileURLToPath(new URL(`../test-results/review/.session-${p.who}.json`, import.meta.url));
+    const ctx = await browser.newContext(p.email && fs.existsSync(saved) ? { storageState: saved } : {});
     await ctx.route(/\/_next\/(webpack-)?hmr/, (r) => r.abort()); // dev live-reload ("HMR hash mismatch") would keep reloading the page under us
     await ctx.addInitScript((t) => { try { localStorage.setItem("cortex-theme", t); sessionStorage.setItem("cortex-v2-loader", "1"); localStorage.setItem("cortex-cookie-choice", "rejected"); } catch {} }, theme);
-    if (p.email) {
+    if (p.email && !(await (await ctx.request.get(`${BASE}/api/auth/me`)).json()).user) {
       const r = await ctx.request.post(`${BASE}/api/auth/login`, { data: { email: p.email, password: p.password }, headers: { origin: BASE } });
       if (r.status() !== 200) { problems.push(`${p.who}: sign-in failed (${r.status()})`); await ctx.close(); continue; }
+      await ctx.storageState({ path: saved });
     }
     const page = await ctx.newPage();
     const errors = [];

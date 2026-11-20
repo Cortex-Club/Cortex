@@ -10,8 +10,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <AppShell label="Your account" items={[
       { group: "Workspace" },
       { href: "/dashboard", label: "Dashboard" },
+      v.isMember || v.perms.has("blog.create") ? { href: "/dashboard/articles", label: "My articles" } : null,
+      v.isMember ? { href: "/dashboard/teams", label: "My teams" } : null,
       v.slug ? { href: `/members/${v.slug}`, label: "Public profile" } : null,
-      v.perms.has("blog.create") ? { href: "/insights/write", label: "Write an article" } : null,
       { group: "Settings" },
       { href: "/dashboard/settings/profile", label: "Profile" },
       { href: "/dashboard/settings/account", label: "Account & security" },

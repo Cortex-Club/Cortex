@@ -39,10 +39,10 @@ export function StatTiles({ tiles }: { tiles: StatTile[] }) {
   );
 }
 
-/** A dashboard card with a heading row and an optional action on the right. */
+/** A dashboard section: a line on top, a heading row with an optional action on the right. No box. */
 export function Panel({ id, title, action, children, className = "" }: { id: string; title: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`card dash-panel ${className}`} aria-labelledby={id}>
+    <section className={`dash-panel ${className}`} aria-labelledby={id}>
       <div className="dash-panel-head"><h3 id={id}>{title}</h3>{action}</div>
       {children}
     </section>

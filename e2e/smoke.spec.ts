@@ -58,7 +58,7 @@ test("every response carries a nonce-based CSP", async ({ page }) => {
   expect(csp).toMatch(/script-src[^;]*'nonce-/);
 });
 
-const SIGNED_IN = ["/dashboard", "/dashboard/settings/profile", "/dashboard/settings/account", "/dashboard/settings/notifications", "/dashboard/settings/privacy", "/dashboard/settings/connections", "/dashboard/settings/data", "/insights/write", "/teams/new", "/learn/manage", "/admin", "/admin/applications", "/admin/users", "/admin/events", "/admin/moderation", "/admin/taxonomy", "/admin/research", "/admin/problems", "/admin/teams", "/admin/website", "/admin/chapters", "/admin/leadership", "/admin/announcements", "/admin/media", "/admin/settings", "/admin/emails", "/admin/audit"];
+const SIGNED_IN = ["/dashboard", "/dashboard/articles", "/dashboard/teams", "/dashboard/settings/profile", "/dashboard/settings/account", "/dashboard/settings/notifications", "/dashboard/settings/privacy", "/dashboard/settings/connections", "/dashboard/settings/data", "/insights/write", "/teams/new", "/learn/manage", "/admin", "/admin/applications", "/admin/users", "/admin/events", "/admin/moderation", "/admin/taxonomy", "/admin/research", "/admin/problems", "/admin/teams", "/admin/website", "/admin/chapters", "/admin/leadership", "/admin/announcements", "/admin/media", "/admin/settings", "/admin/emails", "/admin/audit"];
 
 test("signed-in and admin pages fit the screen without errors", async ({ browser, baseURL }, info) => {
   test.setTimeout(180_000); // 22 pages in a row; each loads in about 1 s alone, slower beside the other workers
