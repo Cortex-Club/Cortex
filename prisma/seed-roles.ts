@@ -10,8 +10,8 @@ async function main() {
   for (const roleData of DEFAULT_ROLES) {
     const role = await db.role.upsert({
       where: { key: roleData.key },
-      update: { name: roleData.name, description: roleData.description, isSystem: true },
-      create: { key: roleData.key, name: roleData.name, description: roleData.description, isSystem: true },
+      update: { name: roleData.name, description: roleData.description, kind: roleData.kind, isSystem: true },
+      create: { key: roleData.key, name: roleData.name, description: roleData.description, kind: roleData.kind, isSystem: true },
     });
     await db.rolePermission.deleteMany({ where: { roleId: role.id } });
     await db.rolePermission.createMany({ data: roleData.permissions.map((key) => ({ roleId: role.id, permissionId: permissions.get(key)! })) });

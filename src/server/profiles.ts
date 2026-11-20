@@ -41,7 +41,7 @@ export function serializeProfile(p: ProfileRow, viewer: Viewer | null, positions
   // Same rule as the viewer's own isMember (src/lib/auth.ts): any Community role with approved membership.
   const isMember = p.user.membershipStatus === "approved" && ["member", "associate", "cortex_team_lead", "division_lead"].some((k) => keys.includes(k));
   const roleTitles = p.user.roles
-    .filter((r) => (PUBLIC_TITLE_ROLES as readonly string[]).includes(r.role.key))
+    .filter((r) => r.role.kind === "title" || (PUBLIC_TITLE_ROLES as readonly string[]).includes(r.role.key))
     .map((r) => (r.division ? `${ROLE_LABEL[r.role.key] ?? r.role.name} · ${r.division.name}` : ROLE_LABEL[r.role.key] ?? r.role.name));
   // A position title says it best ("Vice President"), so it comes first; a role it repeats is dropped.
   const titles = [...new Set([...positions, ...roleTitles.filter((t) => !positions.some((pos) => pos.toLowerCase() === t.toLowerCase()))])];

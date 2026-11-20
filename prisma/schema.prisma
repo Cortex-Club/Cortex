@@ -131,6 +131,7 @@ model Role {
   name        String
   description String?
   isSystem    Boolean          @default(false)
+  kind        String           @default("access") // access: what someone can do | title: what they are called (public, no permissions)
   permissions RolePermission[]
   users       UserRole[]
 }

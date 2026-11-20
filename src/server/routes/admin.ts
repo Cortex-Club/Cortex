@@ -111,23 +111,25 @@ admin.post("/users/:id/roles", async (c) => {
   const target = await db.user.findUnique({ where: { id } });
   if (!target) throw new HttpError(404, "User not found.");
   const roleRow = await db.role.findUnique({ where: { key: d.role }, include: { permissions: { include: { permission: true } } } });
-  const editable = !!roleRow && !roleRow.isSystem; // Junior officers and roles admins created
-  if (!roleRow || !((MANAGEABLE_ROLE_KEYS as readonly string[]).includes(d.role) || editable)) throw new HttpError(422, "That role cannot be assigned here.");
+  // Titles (built-in or custom), the built-in access levels below, and access levels admins created. Learner and
+  // Community member come from sign-up and membership decisions, never from here.
+  const title = roleRow?.kind === "title";
+  const editable = !!roleRow && !roleRow.isSystem;
+  if (!roleRow || !(title || editable || (MANAGEABLE_ROLE_KEYS as readonly string[]).includes(d.role))) throw new HttpError(422, "That role cannot be assigned here.");
   // Every role, built-in or editable: a holder of role.assign through a narrower custom role must not be able to hand
   // out (or take away) more than they hold, e.g. grant Administrator to a second account of their own.
   const rolePerms = roleRow.permissions.map((rp) => rp.permission.key);
   holdsAll(v, rolePerms, "You can only assign or remove a role whose permissions you hold yourself.");
   if (d.action === "revoke" && id !== v.id) await outranks(v, id); // no demoting the officers above you
-  if (editable) {
-    if (d.action === "grant") {
-      if (!target.emailVerifiedAt || target.accountStatus !== "active") throw new HttpError(409, "Only verified, active accounts can receive this role.");
-      if (id === v.id && rolePerms.some((p) => (STAFF_PERMISSIONS as string[]).includes(p))) throw new HttpError(409, "A role with admin permissions must be assigned to another account.");
-    }
+  if (d.action === "grant" && (editable || title)) {
+    if (!target.emailVerifiedAt || target.accountStatus !== "active") throw new HttpError(409, "Only verified, active accounts can receive this role.");
+    if (id === v.id && rolePerms.some((p) => (STAFF_PERMISSIONS as string[]).includes(p))) throw new HttpError(409, "A role with admin permissions must be assigned to another account.");
+    if (id === v.id && title) throw new HttpError(409, "A title is public: ask another admin to give it to you.");
   }
   const isDivisionLead = (DIVISION_LEAD_ROLE_KEYS as readonly string[]).includes(d.role);
   const isPrivileged = (ADMIN_ROLE_KEYS as readonly string[]).includes(d.role);
-  if (d.action === "grant" && isPrivileged && id === v.id) throw new HttpError(409, "Administrative officer roles must be assigned to another verified account.");
-  if (isPrivileged || isDivisionLead || d.role === "treasurer") {
+  if (d.action === "grant" && isPrivileged && id === v.id) throw new HttpError(409, "Administrator access must be given to another verified account.");
+  if (isPrivileged || isDivisionLead || d.role === "event_registrations") {
     if (!target.emailVerifiedAt || target.accountStatus !== "active") throw new HttpError(409, "Only verified, active accounts can receive an officer role.");
   }
   if (isDivisionLead) {
@@ -135,9 +137,9 @@ admin.post("/users/:id/roles", async (c) => {
     if (d.action === "grant" && target.membershipStatus !== "approved") throw new HttpError(409, "Only approved CORTEX members can become division leads.");
   }
   if (d.action === "revoke" && isPrivileged) {
-    if (id === v.id) throw new HttpError(409, "You cannot revoke your own administrative officer role.");
+    if (id === v.id) throw new HttpError(409, "You cannot remove your own Administrator access.");
     const remaining = await db.userRole.count({ where: { userId: { not: id }, role: { key: { in: [...ADMIN_ROLE_KEYS] } }, user: { accountStatus: "active", emailVerifiedAt: { not: null } } } });
-    if (remaining === 0) throw new HttpError(409, "Keep at least one verified, active administrative officer assigned.");
+    if (remaining === 0) throw new HttpError(409, "Keep at least one verified, active Administrator.");
   }
   if (d.action === "grant") await grantRole(id, d.role, { divisionId: isDivisionLead ? d.divisionId : null, by: v.id });
   else await revokeRole(id, d.role, isDivisionLead ? d.divisionId : undefined);
@@ -195,6 +197,7 @@ async function outranks(v: Viewer, userId: string) {
 }
 
 const roleSchema = z.object({
+  kind: z.enum(["access", "title"]).default("access"),
   name: z.string().trim().min(2, "Give the role a name.").max(60),
   description: z.string().trim().max(200).nullable().optional(),
   permissions: z.array(z.enum(Object.keys(PERMISSIONS) as [Permission, ...Permission[]])).max(100).default([]),
@@ -213,13 +216,14 @@ async function nameTaken(name: string, exceptId?: string) {
 admin.post("/roles", async (c) => {
   const v = need(c, "settings.manage");
   const d = await body(c, roleSchema);
+  if (d.kind === "title") d.permissions = []; // a title is a name, never a permission
   holdsAll(v, d.permissions, "You can only give a role permissions you hold yourself.");
   if (await nameTaken(d.name)) throw new HttpError(409, "A role with that name already exists.", { name: "Already in use." });
   const root = CUSTOM_ROLE_PREFIX + (slugify(d.name, 40).replace(/-/g, "_") || "role");
   let key = root;
   for (let i = 2; await db.role.findUnique({ where: { key } }); i++) key = `${root}_${i}`;
   const ids = await permissionIds(d.permissions);
-  await db.role.create({ data: { key, name: d.name, description: d.description || null, isSystem: false, permissions: { create: ids.map((permissionId) => ({ permissionId })) } } });
+  await db.role.create({ data: { key, name: d.name, description: d.description || null, kind: d.kind, isSystem: false, permissions: { create: ids.map((permissionId) => ({ permissionId })) } } });
   await audit(v.id, "role.create", { type: "role", id: key }, { name: d.name, permissions: d.permissions });
   return ok(c);
 });
@@ -230,6 +234,7 @@ admin.put("/roles/:id", async (c) => {
   const role = await db.role.findUnique({ where: { id: c.req.param("id") }, include: { permissions: { include: { permission: true } } } });
   if (!role) throw new HttpError(404, "Role not found.");
   if (role.isSystem) throw new HttpError(409, "Built-in roles cannot be edited here.");
+  if (role.kind === "title") d.permissions = [];
   const current = role.permissions.map((rp) => rp.permission.key);
   holdsAll(v, [...current, ...d.permissions], "You can only edit a role within the permissions you hold yourself.");
   if (current.some((p) => !(d.permissions as string[]).includes(p))) {
@@ -716,15 +721,9 @@ admin.post("/leadership/:id/vacate", async (c) => {
     // Vacating revokes the officer and lead roles below, so it needs what revoking them in Users & roles needs.
     if (!v.perms.has("role.assign")) throw new HttpError(403, "Vacating a linked position removes its role: ask someone who can assign roles.");
     await outranks(v, linked.userId);
-    const officerRole: Record<string, string> = { President: "president", "Vice President": "vice_president", "Faculty Coordinator": "faculty_coordinator", "Junior President": "junior_president", "Junior Vice President": "junior_vice_president" };
+    const officerRole: Record<string, string> = { President: "president", "Vice President": "vice_president", "Faculty Coordinator": "faculty_coordinator", Treasurer: "treasurer", "Junior President": "junior_president", "Junior Vice President": "junior_vice_president" };
     const role = officerRole[current.title];
-    if (role && !(ADMIN_ROLE_KEYS as readonly string[]).includes(role)) await revokeRole(linked.userId, role);
-    else if (role) {
-      const otherAdmins = await db.userRole.count({ where: { userId: { not: linked.userId }, role: { key: { in: [...ADMIN_ROLE_KEYS] } }, user: { accountStatus: "active", emailVerifiedAt: { not: null } } } });
-      const retainedOnSameAccount = await db.userRole.count({ where: { userId: linked.userId, role: { key: { in: [...ADMIN_ROLE_KEYS].filter((key) => key !== role) } } } });
-      if (!otherAdmins && !retainedOnSameAccount) throw new HttpError(409, "Keep at least one verified, active administrative officer assigned before vacating this position.");
-      await revokeRole(linked.userId, role);
-    }
+    if (role) await revokeRole(linked.userId, role); // the title only: their access level stays until changed in Users & roles
     if (current.group === "division_lead" && current.divisionId) {
       await revokeRole(linked.userId, "cortex_team_lead", current.divisionId);
       await revokeRole(linked.userId, "division_lead", current.divisionId);
