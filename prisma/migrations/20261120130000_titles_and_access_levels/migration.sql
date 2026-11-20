@@ -13,6 +13,11 @@ SELECT r."id", p."id" FROM "Role" r JOIN "Permission" p ON p."key" IN ('event.re
 WHERE r."key" = 'event_registrations'
 ON CONFLICT DO NOTHING;
 
+-- Lead: a title held for one division ("Lead · ML"). Division powers stay with the Team Lead access level.
+INSERT INTO "Role" ("id", "key", "name", "description", "isSystem", "kind")
+VALUES ('role_lead', 'lead', 'Lead', 'Leads one division (title only; Team Lead access is given separately)', true, 'title')
+ON CONFLICT ("key") DO NOTHING;
+
 -- President, Vice President and Faculty Coordinator were full administrators: keep that as the Administrator level.
 INSERT INTO "UserRole" ("id", "userId", "roleId", "assignedById", "createdAt")
 SELECT DISTINCT ON (ur."userId") 'ur_' || md5(random()::text || ur."userId"), ur."userId", a."id", ur."assignedById", now()

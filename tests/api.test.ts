@@ -614,6 +614,13 @@ d("CORTEX API", () => {
       expect((await new Client().get(`/api/members/${jr.slug}`)).data.profile.titles).not.toContain("Event registrations");
       await admin.post(`/api/admin/users/${jr.id}/roles`, { action: "revoke", role: "event_registrations" });
       await admin.post(`/api/admin/users/${jr.id}/roles`, { action: "revoke", role: "president" });
+      // Lead is a title for one division: it needs a division, shows as "Lead · <division>" and gives no division powers.
+      const division = await db.division.findFirstOrThrow();
+      expect((await admin.post(`/api/admin/users/${jr.id}/roles`, { action: "grant", role: "lead" })).status).toBe(422);
+      expect((await admin.post(`/api/admin/users/${jr.id}/roles`, { action: "grant", role: "lead", divisionId: division.id })).status).toBe(200);
+      expect((await new Client().get(`/api/members/${jr.slug}`)).data.profile.titles).toContain(`Lead · ${division.name}`);
+      expect((await perms(jr.c)).sort()).toEqual(before.sort());
+      expect((await admin.post(`/api/admin/users/${jr.id}/roles`, { action: "revoke", role: "lead", divisionId: division.id })).status).toBe(200);
       // Nobody gives themselves a public title, even with role.assign.
       const self = await db.user.findUniqueOrThrow({ where: { email: process.env.SEED_ADMIN_EMAIL ?? "admin@cortex.local" } });
       expect((await admin.post(`/api/admin/users/${self.id}/roles`, { action: "grant", role: "president" })).status).toBe(409);
