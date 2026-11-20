@@ -185,10 +185,11 @@ auth.post("/forgot-password", async (c) => {
   const d = await body(c, z.object({ email }));
   await rateLimit(`forgot:${clientIp(c)}`, 6, 3600_000);
   const user = await db.user.findUnique({ where: { email: d.email }, include: { profile: true } });
-  // The per-IP cap does not stop someone with many IPs from flooding one inbox: also cap mail per recipient. Over the
-  // cap we silently send nothing, so the response stays identical and the owner is never locked out of requesting.
-  const mail = await rateLimit(`forgot-email:${d.email}`, 5, 24 * 3600_000).then(() => true, () => false);
-  if (mail && user && user.accountStatus === "active") {
+  // The per-IP cap does not stop someone with many IPs from flooding one inbox. While the last link is under 15
+  // minutes old and unused, send nothing new and keep that link valid: at most ~4 mails an hour, and a stranger can
+  // never leave the owner without a working link (a fixed daily cap could be burned to block recovery).
+  const recent = user && await db.emailToken.findFirst({ where: { userId: user.id, type: "reset", usedAt: null, createdAt: { gt: new Date(Date.now() - 15 * 60_000) } }, select: { id: true } });
+  if (!recent && user && user.accountStatus === "active") {
     const token = await issueToken(user.id, "reset", 3600_000);
     sendTemplate(user.email, "resetPassword", { name: user.profile?.displayName ?? "there", url: `${appUrl()}/reset-password?token=${token}` });
   }
