@@ -9,6 +9,7 @@ import { AutoForm, type FieldDef } from "@/components/ui/auto-form";
 import { fmtDate } from "@/components/ui/misc";
 import { PageHead } from "@/components/ui/page-head";
 import { JsonLd } from "@/components/seo/json-ld";
+import { SiteFooter } from "@/components/site/footer";
 
 // Shown on the page and as FAQPage structured data: answer engines quote questions and answers like these directly.
 // Each answer must stay true to the rest of this page; edit both together.
@@ -106,6 +107,7 @@ export default async function JoinPage() {
         </section>
         <style>{`@media (max-width: 900px){ .grid[style*="360px"]{ grid-template-columns: 1fr !important; } }`}</style>
       </div>
+      <SiteFooter />
     </>
   );
 }

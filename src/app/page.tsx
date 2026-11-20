@@ -15,6 +15,7 @@ import { Divisions } from "@/components/home/divisions";
 import { TeamCarousel } from "@/components/home/team-carousel";
 import { Reveal, SplitTitle } from "@/components/motion/reveal";
 import { EventRow } from "@/components/ui/event-row";
+import { SiteFooter } from "@/components/site/footer";
 
 export const dynamic = "force-dynamic";
 
@@ -184,6 +185,7 @@ export default async function Home() {
           </div>
         </div>
       </section>
+      <SiteFooter />
     </>
   );
 }

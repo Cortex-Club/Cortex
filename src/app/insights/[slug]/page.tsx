@@ -69,9 +69,9 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
             </ol>
           </section>
         )}
-        {post.tags.length > 0 && <div className="chips" style={{ marginTop: 24 }}>{post.tags.map((t) => <Link key={t.slug} href={`/insights?tag=${t.slug}`} className="chip">#{t.name}</Link>)}</div>}
+        {post.tags.length > 0 && <div className="chips post-tags">{post.tags.map((t) => <Link key={t.slug} href={`/insights?tag=${t.slug}`} className="chip">#{t.name}</Link>)}</div>}
 
-        <div className="row" style={{ marginTop: 28, gap: 10 }}>
+        <div className="row post-actions">
           {post.isOwner && <Link href={`/insights/edit/${post.id}`} className="btn sm">Edit article</Link>}
           {published && <ReportButton type="post" id={post.id} signedIn={!!viewer?.perms.has("report.create")} />}
           {canModerate && published && (

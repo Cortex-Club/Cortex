@@ -13,13 +13,13 @@ export function PostCard({ post }: { post: PostCardData }) {
       <Link href={`/insights/${post.slug}`} aria-label={post.title}>
         <Cover src={post.coverUrl} alt={`${post.title} cover image`} />
       </Link>
-      <div className="meta" style={{ marginBottom: 10 }}>
+      <div className="meta">
         {post.category && <span className="chip on">{post.category.name}</span>}
         <span>{fmtDate(post.publishedAt)}</span>
       </div>
       <h3><Link href={`/insights/${post.slug}`}>{post.title}</Link></h3>
       {post.excerpt && <p className="muted small">{post.excerpt}</p>}
-      <div className="meta" style={{ marginTop: 14 }}>
+      <div className="meta post-card-by">
         <Avatar name={post.author.name} src={post.author.avatarUrl} />
         <Link href={`/members/${post.author.slug}`}>{post.author.name}</Link>
         <span>· {post.comments} {post.comments === 1 ? "response" : "responses"}</span>

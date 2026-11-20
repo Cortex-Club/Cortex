@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { MazeC, Wordmark } from "@/components/brand/logo";
 import { PageHead } from "@/components/ui/page-head";
+import { SiteFooter } from "@/components/site/footer";
 
 export const metadata: Metadata = { title: "Brand", description: "CORTEX identity, visual system and brand assets." };
 
@@ -22,6 +23,7 @@ export default function BrandPage() {
         </div>
         <style>{`.brand-big .wordmark{--wm:4rem} .card .wordmark{--wm:3.4rem} .row .mono-c{width:96px;height:auto}`}</style>
       </div>
+      <SiteFooter />
     </>
   );
 }

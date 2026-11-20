@@ -1,13 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
-import { Bricolage_Grotesque, Geist, JetBrains_Mono, Orbitron } from "next/font/google";
+import { Bricolage_Grotesque, Geist, JetBrains_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { CookieConsent } from "@/components/site/cookie-consent";
 import { getAnnouncements } from "@/server/site";
 import { appUrl } from "@/lib/utils";
 import { SiteHeader } from "@/components/site/header";
-import { SiteFooter } from "@/components/site/footer";
 import { Loader } from "@/components/site/loader";
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
 import { SceneMount } from "@/components/scene/scene-mount";
@@ -20,7 +19,6 @@ import "./pages.css";
 const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", display: "swap" });
 const sans = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", display: "swap" });
-const mark = Orbitron({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-orbitron", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),
@@ -44,7 +42,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const [latest] = await getAnnouncements(1).catch(() => []);
   const nonce = (await headers()).get("x-nonce") ?? undefined; // set by proxy.ts in production
   return (
-    <html lang="en" data-theme="dark" className={`${display.variable} ${sans.variable} ${mono.variable} ${mark.variable}`} suppressHydrationWarning>
+    <html lang="en" data-theme="dark" className={`${display.variable} ${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: bootstrap }} />
       </head>
@@ -59,7 +57,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         <SiteHeader />
         <main id="main">{children}</main>
-        <SiteFooter />
         <JsonLd data={{ "@graph": [ORG, { "@type": "WebSite", "@id": abs("/#site"), name: "CORTEX", url: abs("/"), publisher: { "@id": ORG["@id"] }, inLanguage: "en-IN" }] }} />
         <CookieConsent analyticsId={process.env.GOOGLE_ANALYTICS_ID ?? ""} nonce={nonce} />
         <Analytics />
