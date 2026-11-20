@@ -28,6 +28,7 @@ const people = [
 const browser = await chromium.launch();
 const problems = [];
 for (const p of people) {
+  if (!p.routes.some((r) => r.includes(only))) continue; // no pages to check: don't spend a sign-in
   for (const theme of ["dark", "light"]) {
     // Reuse a saved session so repeated runs don't hit the sign-in rate limit (test-results/ is git-ignored).
     const saved = fileURLToPath(new URL(`../test-results/review/.session-${p.who}.json`, import.meta.url));
