@@ -146,7 +146,7 @@ details.panel > .inner { padding: 16px 18px 18px; border-top: 1px solid var(--li
 .choice-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .choice-row .chip { cursor: pointer; }
 .input-prefix { display: flex; align-items: stretch; }
-.input-prefix > span { display: grid; place-items: center; padding: 0 12px; border: 1px solid var(--line-strong); border-right: 0; border-radius: var(--r-1) 0 0 var(--r-1); color: var(--muted); font-family: var(--font-mono); background: var(--bg-2); }
+.input-prefix > span { display: grid; place-items: center; padding: 0 12px; border: 1px solid var(--line-strong); border-right: 0; border-radius: 8px 0 0 8px; color: var(--muted); font-family: var(--font-mono); background: var(--bg-2); }
 .input-prefix > .input { border-top-left-radius: 0; border-bottom-left-radius: 0; flex: 1; min-width: 0; }
 .help.ok { color: #2f9e6a; }
 .answers { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 20px; margin: 0; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -299,3 +299,4 @@ details.panel summary .avatar { width: 26px; height: 26px; vertical-align: middl
 /* Listing grids (members, roadmaps, problems, teams, articles): items sit under a single top line, not in boxes. */
 .grid > .card, .card.post-card { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: var(--s-4) 0 var(--s-2); }
 .grid > .card.hover:hover, .card.post-card:hover { border-top-color: var(--accent); }
+.auth-card .field input { height: 50px; border-radius: 14px; background: color-mix(in srgb, var(--fg) 4%, transparent); }
