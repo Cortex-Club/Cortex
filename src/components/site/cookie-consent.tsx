@@ -9,7 +9,7 @@ type Choice = "accepted" | "rejected";
 const STORAGE_KEY = "cortex-cookie-choice";
 // These pages carry a live reset/verify token in their address (or in ?next=). gtag reports the full page URL, so
 // Google Analytics must never start on them.
-const TOKEN_PAGES = /^\/(reset-password|verify-email|login|welcome)(\/|$)/;
+const TOKEN_PAGES = /^\/(reset-password|verify-email|login|welcome|events\/confirm)(\/|$)/;
 
 declare global {
   interface Window {

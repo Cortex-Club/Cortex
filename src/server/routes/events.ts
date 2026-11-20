@@ -117,9 +117,15 @@ events.post("/:slug/register", async (c) => {
       const current = await tx.eventRegistration.count({ where: { eventId: e.id, status: "confirmed" } });
       const full = e.capacity !== null && current >= e.capacity;
       if (full && !e.allowWaitlist) throw new HttpError(409, "This event has reached capacity.");
-      if (previous && previous.status !== "cancelled") throw new HttpError(409, "This email is already registered for this event.");
+      // An unconfirmed guest row may be re-submitted, so a stranger's typo or junk entry never blocks the real owner.
+      if (previous && previous.status !== "cancelled" && previous.status !== "pending") throw new HttpError(409, "This email is already registered for this event.");
+      // Guests never proved they own the address: their row is "pending" and holds no seat until they click the
+      // emailed link (POST /confirm), so made-up addresses cannot fill an event. A pending row keeps its code, so a
+      // re-submission never invalidates a link the owner already has.
+      const status = associatedUser ? (full ? "waitlisted" : "confirmed") : "pending";
+      const code = previous?.status === "pending" ? previous.code : randomToken(9);
       // Re-registering after a cancellation never detaches the registration from its account.
-      const data = { userId: associatedUser?.id ?? previous?.userId ?? null, name: d.name, email: d.email, answers: JSON.stringify(answers), code: randomToken(9), status: full ? "waitlisted" : "confirmed" };
+      const data = { userId: associatedUser?.id ?? previous?.userId ?? null, name: d.name, email: d.email, answers: JSON.stringify(answers), code, status };
       return previous
         ? tx.eventRegistration.update({ where: { id: previous.id }, data })
         : tx.eventRegistration.create({ data: { ...data, eventId: e.id } });
@@ -128,13 +134,41 @@ events.post("/:slug/register", async (c) => {
     // Only successful registrations are charged, and hitting the cap skips the email, never the registration,
     // so a stranger cannot use someone's address to lock them out of registering.
     const mail = !!associatedUser || await rateLimit(`event-register-email:${d.email}`, 5, 24 * 60 * 60_000).then(() => true, () => false);
-    if (mail) sendTemplate(d.email, "eventRegistration", { name: d.name, event: e.title, startsAt: e.startsAt.toLocaleString("en-IN", { timeZone: e.timezone, dateStyle: "long", timeStyle: "short" }), code: registration.code, waitlisted: registration.status === "waitlisted", url: `${appUrl()}/events/${e.slug}`, meetingUrl: registration.status === "confirmed" ? e.meetingUrl : null }, `event-registration:${registration.id}:${registration.code}`);
-    return c.json({ ok: true, code: registration.code, status: registration.status, confirmationSent: mail && !!process.env.SMTP_HOST }, 201);
+    if (mail && registration.status === "pending") sendTemplate(d.email, "eventConfirmSeat", { name: d.name, event: e.title, url: `${appUrl()}/events/confirm?token=${registration.code}` });
+    else if (mail) sendSeatMail(e, registration);
+    // The code is the confirmation secret for a pending guest: it goes only to their inbox, never in this response.
+    return c.json({ ok: true, code: registration.status === "pending" ? null : registration.code, status: registration.status, confirmationSent: mail && !!process.env.SMTP_HOST }, 201);
   } catch (err) {
     if (err instanceof HttpError) throw err;
     if (typeof err === "object" && err !== null && "code" in err && err.code === "P2002") throw new HttpError(409, "This email is already registered for this event.");
     throw err;
   }
+});
+
+function sendSeatMail(e: { title: string; slug: string; startsAt: Date; timezone: string; meetingUrl: string | null }, r: { id: string; name: string; email: string; code: string; status: string }) {
+  sendTemplate(r.email, "eventRegistration", { name: r.name, event: e.title, startsAt: e.startsAt.toLocaleString("en-IN", { timeZone: e.timezone, dateStyle: "long", timeStyle: "short" }), code: r.code, waitlisted: r.status === "waitlisted", url: `${appUrl()}/events/${e.slug}`, meetingUrl: r.status === "confirmed" ? e.meetingUrl : null }, `event-registration:${r.id}:${r.code}`);
+}
+
+// A guest clicked the link in their confirmation email: only now do they take a seat (or a waitlist place).
+events.post("/confirm", async (c) => {
+  const { token } = await body(c, z.object({ token: z.string().min(8).max(64) }));
+  await rateLimit(`event-confirm:${clientIp(c)}`, 30, 60 * 60_000, "Too many attempts. Please try again later.");
+  const r = await db.eventRegistration.findUnique({ where: { code: token }, include: { event: true } });
+  const e = r?.event;
+  if (!r || !e || r.status !== "pending" || e.archived || e.startsAt <= new Date()) throw new HttpError(400, "This confirmation link is invalid, already used, or the event has started.");
+  const status = await db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Event" WHERE id = ${e.id} FOR UPDATE`; // same lock as registering
+    const now = await tx.eventRegistration.findUnique({ where: { id: r.id }, select: { status: true } });
+    if (now?.status !== "pending") throw new HttpError(400, "This confirmation link is invalid, already used, or the event has started.");
+    const current = await tx.eventRegistration.count({ where: { eventId: e.id, status: "confirmed" } });
+    const full = e.capacity !== null && current >= e.capacity;
+    if (full && !e.allowWaitlist) throw new HttpError(409, "Sorry, this event filled up before you confirmed.");
+    const s = full ? "waitlisted" : "confirmed";
+    await tx.eventRegistration.update({ where: { id: r.id }, data: { status: s } });
+    return s;
+  });
+  sendSeatMail(e, { ...r, status });
+  return c.json({ ok: true, status, code: r.code, event: { title: e.title, slug: e.slug } });
 });
 
 adminEvents.get("/", async (c) => {
@@ -170,7 +204,7 @@ adminEvents.post("/", async (c) => {
   const d = await body(c, eventSchema);
   const slugBase = slugify(d.slug || d.title);
   if (!slugBase) throw new HttpError(422, "Add a URL-friendly event title or slug.");
-  const slug = await uniqueSlug(slugBase, async (s) => !!(await db.event.findUnique({ where: { slug: s } })));
+  const slug = await uniqueSlug(slugBase, async (s) => s === "confirm" || !!(await db.event.findUnique({ where: { slug: s } }))); // /events/confirm is a page
   const { registrationQuestions, ...eventData } = d;
   const event = await db.event.create({ data: { ...eventData, slug, agenda: toList(d.agenda), registrationFields: JSON.stringify(fieldsFromLines(registrationQuestions)), capacity: d.capacity ?? null, createdById: v.id } });
   await audit(v.id, "event.create", { type: "event", id: event.id }, { title: event.title, published: event.published });
@@ -188,7 +222,7 @@ adminEvents.put("/:id", async (c) => {
   }
   const slugBase = slugify(d.slug || d.title);
   if (!slugBase) throw new HttpError(422, "Add a URL-friendly event title or slug.");
-  const slug = await uniqueSlug(slugBase, async (s) => s !== current.slug && !!(await db.event.findUnique({ where: { slug: s } })));
+  const slug = await uniqueSlug(slugBase, async (s) => s === "confirm" || (s !== current.slug && !!(await db.event.findUnique({ where: { slug: s } }))));
   const { registrationQuestions, ...eventData } = d;
   const event = await db.event.update({ where: { id: current.id }, data: { ...eventData, slug, agenda: toList(d.agenda), registrationFields: JSON.stringify(fieldsFromLines(registrationQuestions)), capacity: d.capacity ?? null } });
   await audit(v.id, "event.update", { type: "event", id: event.id }, { title: event.title, published: event.published });

@@ -61,6 +61,15 @@ export const templates = {
       footnote: "You registered for this event on CORTEX. Keep your reference code for check-in.",
     }),
   }),
+  eventConfirmSeat: (d: { name: string; event: string; url: string }): Rendered => ({
+    subject: `Confirm your place: ${d.event}`,
+    ...layout({
+      title: "Confirm your event place",
+      paragraphs: [`Hi ${esc(d.name)},`, `Someone registered this address for <strong>${esc(d.event)}</strong>. Your place is not held until you confirm it.`, "If this was not you, ignore this email; nothing else happens."],
+      cta: { label: "Confirm my place", url: d.url },
+      footnote: "You (or someone using your address) registered for this event on CORTEX.",
+    }),
+  }),
   newQuestion: (d: { name: string; asker: string; post: string; excerpt: string; url: string }): Rendered => ({
     subject: `New question on “${d.post}”`,
     ...layout({ title: "Someone asked a question on your article", paragraphs: [`Hi ${esc(d.name)},`, `<strong>${esc(d.asker)}</strong> asked on “${esc(d.post)}”:`, `<blockquote style="margin:0;padding:8px 14px;border-left:3px solid #D6002F;background:#fafafa">${esc(d.excerpt)}</blockquote>`], cta: { label: "View discussion", url: d.url }, footnote: prefsNote }),

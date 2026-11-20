@@ -51,7 +51,7 @@ export const uniq = () => `${Date.now().toString(36)}${Math.random().toString(36
 export const PASSWORD = "Sup3rSecret-pass";
 
 /** Pull the most recent raw token out of the queued verification / reset email (tokens are stored hashed). */
-export async function tokenFromEmail(to: string, template: "verifyEmail" | "resetPassword") {
+export async function tokenFromEmail(to: string, template: "verifyEmail" | "resetPassword" | "eventConfirmSeat") {
   for (let i = 0; i < 20; i++) {
     const row = await db.emailOutbox.findFirst({ where: { toEmail: to, template }, orderBy: { createdAt: "desc" } });
     const m = row?.html.match(/token=([\w-]+)/);

@@ -14,7 +14,7 @@ export function EventRegistrationForm({ slug, questions, buttonLabel = "Complete
   const [busy, setBusy] = useState(false);
   const hydrated = useHydrated();
   const [error, setError] = useState("");
-  const [result, setResult] = useState<{ code: string; status: string; confirmationSent: boolean } | null>(null);
+  const [result, setResult] = useState<{ code: string | null; status: string; confirmationSent: boolean } | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -22,7 +22,7 @@ export function EventRegistrationForm({ slug, questions, buttonLabel = "Complete
     setBusy(true);
     setError("");
     try {
-      const res = await api<{ code: string; status: string; confirmationSent: boolean }>(`/api/events/${encodeURIComponent(slug)}/register`, { body: { name, email, answers, consent, _cortex_hp: typeof trap === "string" ? trap : "" } });
+      const res = await api<{ code: string | null; status: string; confirmationSent: boolean }>(`/api/events/${encodeURIComponent(slug)}/register`, { body: { name, email, answers, consent, _cortex_hp: typeof trap === "string" ? trap : "" } });
       setResult(res);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Registration could not be submitted. Try again.");
@@ -30,6 +30,14 @@ export function EventRegistrationForm({ slug, questions, buttonLabel = "Complete
       setBusy(false);
     }
   }
+
+  if (result?.status === "pending") return (
+    <div className="alert ok" role="status">
+      <b>Check your email to confirm your place.</b>
+      <p style={{ margin: "8px 0" }}>We sent a confirmation link to {email}. Your seat is not held until you click it.</p>
+      <p className="small">Can’t find it? Check spam, or submit the form again to get a new email.</p>
+    </div>
+  );
 
   if (result) return (
     <div className="alert ok" role="status">

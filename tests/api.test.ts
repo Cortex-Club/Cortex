@@ -781,10 +781,25 @@ d("CORTEX API", () => {
       const startsAt = new Date(Date.now() + 7 * 86400_000).toISOString();
       const ev = await admin.post("/api/admin/events", { title: `Tiny workshop ${uniq()}`, summary: "A workshop with exactly one seat.", description: "One seat, then a waitlist.", startsAt, capacity: 1, allowWaitlist: true, published: true });
       expect(ev.status).toBe(201);
-      const reg = (name: string) => new Client().post(`/api/events/${ev.data.slug}/register`, { name, email: `${name.toLowerCase()}-${uniq()}@test.cortex`, consent: true });
-      const first = await reg("First");
-      const second = await reg("Second");
+      // Guests hold nothing until they confirm from their inbox: made-up addresses cannot fill the event.
+      const reg = async (name: string) => {
+        const email = `${name.toLowerCase()}-${uniq()}@test.cortex`;
+        const r = await new Client().post(`/api/events/${ev.data.slug}/register`, { name, email, consent: true });
+        expect([r.status, r.data.status, r.data.code]).toEqual([201, "pending", null]); // the code is only in the email
+        return email;
+      };
+      const junk = await reg("Junk");
+      const firstEmail = await reg("First");
+      const secondEmail = await reg("Second");
+      expect(await db.eventRegistration.count({ where: { eventId: ev.data.id, status: "confirmed" } })).toBe(0);
+      // re-submitting a pending row keeps the same link valid
+      expect((await new Client().post(`/api/events/${ev.data.slug}/register`, { name: "Junk Again", email: junk, consent: true })).status).toBe(201);
+      const confirm = async (email: string) => new Client().post("/api/events/confirm", { token: await tokenFromEmail(email, "eventConfirmSeat") });
+      const first = await confirm(firstEmail);
+      const second = await confirm(secondEmail);
       expect([first.data.status, second.data.status]).toEqual(["confirmed", "waitlisted"]);
+      expect((await confirm(firstEmail)).status).toBe(400); // single use
+      expect((await new Client().post("/api/events/confirm", { token: "not-a-real-code" })).status).toBe(400);
 
       const row = await db.eventRegistration.findFirstOrThrow({ where: { eventId: ev.data.id, code: first.data.code } });
       expect((await admin.post(`/api/admin/events/${ev.data.id}/registrations/${row.id}/cancel`)).status).toBe(200);
