@@ -155,7 +155,9 @@ events.post("/confirm", async (c) => {
   await rateLimit(`event-confirm:${clientIp(c)}`, 30, 60 * 60_000, "Too many attempts. Please try again later.");
   const r = await db.eventRegistration.findUnique({ where: { code: token }, include: { event: true } });
   const e = r?.event;
-  if (!r || !e || r.status !== "pending" || e.archived || e.startsAt <= new Date()) throw new HttpError(400, "This confirmation link is invalid, already used, or the event has started.");
+  const now = new Date();
+  // Same gates as registering: a closed, unpublished or started event takes no new confirmations.
+  if (!r || !e || r.status !== "pending" || e.archived || !e.published || !e.registrationOpen || e.startsAt <= now || (e.registrationClosesAt && e.registrationClosesAt <= now)) throw new HttpError(400, "This confirmation link is invalid, already used, or registration has closed.");
   const status = await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "Event" WHERE id = ${e.id} FOR UPDATE`; // same lock as registering
     const now = await tx.eventRegistration.findUnique({ where: { id: r.id }, select: { status: true } });
@@ -183,7 +185,8 @@ adminEvents.get("/:id/registrations", async (c) => {
   const event = await db.event.findUnique({ where: { id: c.req.param("id") } });
   if (!event) throw new HttpError(404, "Event not found.");
   const rows = await db.eventRegistration.findMany({ where: { eventId: event.id }, orderBy: [{ status: "asc" }, { createdAt: "asc" }] });
-  return c.json({ items: rows.map((r) => ({ ...r, answers: parseJson<Record<string, string>>(r.answers, {}) })) });
+  // A pending code is the guest's confirmation secret: staff see it only once the guest has confirmed.
+  return c.json({ items: rows.map((r) => ({ ...r, code: r.status === "pending" ? null : r.code, answers: parseJson<Record<string, string>>(r.answers, {}) })) });
 });
 
 adminEvents.get("/:id/registrations.csv", async (c) => {
@@ -193,7 +196,7 @@ adminEvents.get("/:id/registrations.csv", async (c) => {
   const rows = await db.eventRegistration.findMany({ where: { eventId: event.id }, orderBy: { createdAt: "asc" } });
   // Spreadsheets run cells starting with = + - @ (and tab / carriage return before them) as formulas.
   const quote = (value: string) => `"${(/^[=+\-@\t\r]/.test(value) ? "'" : "") + value.replace(/"/g, '""')}"`;
-  const csv = ["Name,Email,Status,Registration code,Registered at,Answers", ...rows.map((r) => [r.name, r.email, r.status, r.code, r.createdAt.toISOString(), JSON.stringify(parseJson<Record<string, string>>(r.answers, {}))].map(quote).join(","))].join("\r\n");
+  const csv = ["Name,Email,Status,Registration code,Registered at,Answers", ...rows.map((r) => [r.name, r.email, r.status, r.status === "pending" ? "" : r.code, r.createdAt.toISOString(), JSON.stringify(parseJson<Record<string, string>>(r.answers, {}))].map(quote).join(","))].join("\r\n");
   c.header("Content-Type", "text/csv; charset=utf-8");
   c.header("Content-Disposition", `attachment; filename="${event.slug}-registrations.csv"`);
   return c.body(csv);
