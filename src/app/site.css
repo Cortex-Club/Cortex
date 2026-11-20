@@ -7,14 +7,13 @@
 
 .scene-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 .scene-bg canvas { display: block; }
-body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background: radial-gradient(60% 50% at 75% 20%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%), radial-gradient(50% 40% at 10% 90%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%); }
 
 /* ── Wordmark (shared MazeC + ORTEX) ── */
-.wordmark { display: inline-flex; align-items: center; gap: 0.06em; font: 800 1.2rem/1 var(--font-mark); letter-spacing: 0.08em; color: var(--fg); }
-/* The maze C is 1.12x the capitals' height (0.72em) with an equal overshoot above and below, so it reads as the
-   first letter: centred in the line box, it lines up with the capitals' centre (measured: 0.8px over, 0.8px under). */
-.wordmark .wm-c { width: 0.8em; height: 0.8em; color: var(--fg); }
+/* Geist bold, widely spaced. The maze C is drawn a touch taller than the capitals (Geist caps are 0.7em) and the
+   row is centred on the capitals, so the C reads as the first letter. */
+.wordmark { display: inline-flex; align-items: center; gap: 0.12em; font: 700 1.45rem/1 var(--font-mark); letter-spacing: 0.16em; color: var(--fg); }
+.wordmark .wm-rest { display: inline-flex; align-items: center; height: 0.7em; margin-right: -0.16em; } /* line box = cap height; drop trailing tracking */
+.wordmark .wm-c { width: 0.78em; height: 0.78em; color: var(--fg); }
 .wordmark .wm-x.accent { color: var(--accent); }
 
 /* ── Opening sequence ── */
@@ -49,22 +48,24 @@ html[data-loader="1"] .loader { position: fixed; inset: 0; z-index: 90; display:
 .announce { position: relative; z-index: 41; display: flex; justify-content: center; gap: 12px; padding: 9px 16px; font-size: 0.82rem; background: var(--accent-fill); color: var(--accent-fg); }
 .announce b { font: 600 0.7rem/1.6 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; }
 
-/* ── Header: floating glass bar ── */
+/* ── Header ── Home: a floating bar that turns to glass once you scroll. Every other page: the same bar as the
+   homepage shows at the top, fixed in place (it never hides or changes), on the page background. */
 .site-header { position: sticky; top: 0; z-index: 40; padding: 12px clamp(10px, 2vw, 20px) 0; pointer-events: none; }
 .nav-bar { pointer-events: auto; max-width: var(--maxw); margin: 0 auto; height: 60px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 0 10px 0 20px;
-  border: 1px solid transparent; border-radius: 999px; transition: background .4s, border-color .4s, box-shadow .4s, backdrop-filter .4s; }
-.site-header[data-scrolled] .nav-bar { background: var(--glass); border-color: var(--line); backdrop-filter: blur(18px) saturate(140%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 18px 40px -24px rgb(0 0 0 / 0.5); }
+  border: 1px solid transparent; border-radius: 8px; transition: background .3s, border-color .3s; }
+.site-header[data-scrolled] .nav-bar { background: color-mix(in srgb, var(--bg) 80%, transparent); border-color: var(--line); backdrop-filter: blur(14px); }
+.site-header[data-fixed] { background: var(--bg); padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 .nav-brand { display: flex; align-items: center; } /* a block wrapper adds a text line box and lifts the logo above centre */
 .nav-brand .brand { display: inline-flex; }
 .nav-links { display: flex; align-items: center; gap: 2px; }
-.nav-links > a, .nav-explore > button { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: 999px; border: 0; background: none; font-size: 0.9rem; color: var(--muted); transition: color .2s, background .2s; }
+.nav-links > a, .nav-explore > button { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: var(--r-1); border: 0; background: none; font-size: 0.9rem; color: var(--muted); transition: color .2s, background .2s; }
 .nav-links > a:hover, .nav-explore > button:hover, .nav-links > a[aria-current], .nav-explore > button[data-current] { color: var(--fg); }
 .nav-links > a[aria-current], .nav-explore > button[data-current] { background: color-mix(in srgb, var(--fg) 7%, transparent); }
 .nav-explore { position: relative; }
 .nav-explore-panel { position: absolute; top: calc(100% + 10px); left: 50%; translate: -50% 0; width: 520px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 10px;
-  border: 1px solid var(--line); border-radius: 18px; background: var(--glass); backdrop-filter: blur(22px) saturate(140%); box-shadow: var(--shadow); transform-origin: top center; }
+  border: 1px solid var(--line-strong); border-radius: var(--r-2); background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / 0.14); transform-origin: top center; }
 .nav-explore-panel::before { content: ""; position: absolute; inset: -12px 0 auto; height: 12px; }
-.nav-explore-panel a { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px; transition: background .2s; }
+.nav-explore-panel a { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: var(--r-1); transition: background .15s; }
 .nav-explore-panel a:hover, .nav-explore-panel a[aria-current] { background: color-mix(in srgb, var(--fg) 6%, transparent); }
 .nav-explore-panel b { font-weight: 500; font-size: 0.92rem; }
 .nav-explore-panel a:hover b { color: var(--accent); }
@@ -80,14 +81,14 @@ html[data-loader="1"] .loader { position: fixed; inset: 0; z-index: 90; display:
 }
 
 .user-menu { position: relative; }
-.user-menu summary { display: flex; list-style: none; cursor: pointer; border-radius: 999px; } /* flex: no text line box, so the avatar sits on the bar's centre line */
+.user-menu summary { display: flex; list-style: none; cursor: pointer; border-radius: 50%; } /* flex: no text line box, so the avatar sits on the bar's centre line */
 .user-menu summary::-webkit-details-marker { display: none; }
 .user-menu .avatar { width: 38px; height: 38px; }
-.user-pop { position: absolute; right: 0; top: calc(100% + 12px); min-width: 230px; display: flex; flex-direction: column; padding: 8px; border: 1px solid var(--line); border-radius: 16px; background: var(--glass); backdrop-filter: blur(22px); box-shadow: var(--shadow); }
+.user-pop { position: absolute; right: 0; top: calc(100% + 12px); min-width: 230px; display: flex; flex-direction: column; padding: 6px; border: 1px solid var(--line-strong); border-radius: var(--r-2); background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / 0.14); }
 .user-pop-head { display: flex; flex-direction: column; padding: 8px 12px 10px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
 .user-pop-head b { font-weight: 500; }
 .user-pop-head span { font: 400 0.72rem var(--font-mono); color: var(--accent); }
-.user-pop a, .user-pop button { text-align: left; padding: 9px 12px; border-radius: 10px; border: 0; background: none; font-size: 0.9rem; }
+.user-pop a, .user-pop button { text-align: left; padding: 8px 10px; border-radius: var(--r-1); border: 0; background: none; font-size: 0.9rem; }
 .user-pop a:hover, .user-pop button:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); }
 
 .mobile-menu { position: fixed; inset: 0; z-index: 39; display: flex; flex-direction: column; justify-content: space-between; padding: 100px clamp(16px, 5vw, 40px) 32px; background: var(--bg); overflow-y: auto; }
@@ -114,7 +115,7 @@ html.menu-open { overflow: hidden; }
 @media (max-width: 900px) { .footer-top { grid-template-columns: 1fr 1fr; } .footer-lede { grid-column: 1 / -1; } }
 
 /* ── Cookie consent (shared component) ── */
-.cookie-consent { position: fixed; z-index: 60; right: 16px; bottom: 16px; max-width: 420px; display: flex; flex-direction: column; gap: 14px; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--glass); backdrop-filter: blur(20px); box-shadow: var(--shadow); font-size: 0.88rem; }
+.cookie-consent { position: fixed; z-index: 60; right: 16px; bottom: 16px; max-width: 420px; display: flex; flex-direction: column; gap: 14px; padding: 16px; border: 1px solid var(--line-strong); border-radius: var(--r-2); background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); font-size: 0.88rem; }
 .cookie-consent-copy p { margin: 0; color: var(--muted); }
 .cookie-consent-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 

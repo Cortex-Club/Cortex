@@ -5,6 +5,7 @@ import { getTeam } from "@/server/profiles";
 import { TeamGrid } from "@/components/home/team-carousel";
 import { Empty } from "@/components/ui/misc";
 import { PageHead } from "@/components/ui/page-head";
+import { SiteFooter } from "@/components/site/footer";
 
 export const metadata: Metadata = { title: "Team", description: "The people who run CORTEX, year by year: society leadership, division leads and team members." };
 export const dynamic = "force-dynamic";
@@ -34,6 +35,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
         )}
         {team.length ? <TeamGrid members={team} /> : <Empty>The {year} team will appear here once it is announced.</Empty>}
       </div>
+      <SiteFooter />
     </>
   );
 }

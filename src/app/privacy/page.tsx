@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHead } from "@/components/ui/page-head";
+import { SiteFooter } from "@/components/site/footer";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
@@ -28,5 +29,6 @@ export default function PrivacyPolicyPage() {
       <section><h2>Security and external links</h2><p>The site uses HTTPS and access controls, and stores password hashes rather than plain-text passwords. No online service can guarantee absolute security. Links to external websites are governed by those websites’ own privacy practices.</p></section>
       <section><h2>Changes and contact</h2><p>We may update this policy when the service changes. The current version and its update date will appear on this page. For questions, email <a className="link" href="mailto:thecortex.aiml26@gmail.com">thecortex.aiml26@gmail.com</a>.</p><p><Link className="link" href="/terms">Read the Terms &amp; conditions</Link>.</p></section>
     </article>
+    <SiteFooter />
   </>;
 }
