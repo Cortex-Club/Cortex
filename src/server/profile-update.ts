@@ -120,14 +120,14 @@ export function checkAnswer(f: Question, raw: string | string[] | null | undefin
   if (f.type === "checkbox") {
     const picked = [...new Set((Array.isArray(raw) ? raw : []).map((s) => s.trim()).filter(Boolean))];
     if (picked.some((p) => !opts.includes(p))) return { error: "Choose from the listed options." };
-    if (!picked.length) return f.required ? { error: `${f.label} is required.` } : { value: "" };
+    if (!picked.length) return f.required ? { error: "This question is required." } : { value: "" };
     if (min && picked.length < min) return { error: `Pick at least ${min}.` };
     if (max && picked.length > max) return { error: `Pick at most ${max}.` };
     return { value: picked.join(", ") };
   }
   if (Array.isArray(raw)) return { error: "Enter a single answer." };
   const val = (raw ?? "").trim();
-  if (!val) return f.required ? { error: `${f.label} is required.` } : { value: "" };
+  if (!val) return f.required ? { error: "This question is required." } : { value: "" };
   switch (f.type) {
     case "select":
     case "radio":
