@@ -110,9 +110,11 @@ admin.post("/users/:id/roles", async (c) => {
   const roleRow = await db.role.findUnique({ where: { key: d.role }, include: { permissions: { include: { permission: true } } } });
   const editable = !!roleRow && !roleRow.isSystem; // Junior officers and roles admins created
   if (!roleRow || !((MANAGEABLE_ROLE_KEYS as readonly string[]).includes(d.role) || editable)) throw new HttpError(422, "That role cannot be assigned here.");
+  // Every role, built-in or editable: a holder of role.assign through a narrower custom role must not be able to hand
+  // out (or take away) more than they hold, e.g. grant Administrator to a second account of their own.
+  const rolePerms = roleRow.permissions.map((rp) => rp.permission.key);
+  holdsAll(v, rolePerms, "You can only assign or remove a role whose permissions you hold yourself.");
   if (editable) {
-    const rolePerms = roleRow.permissions.map((rp) => rp.permission.key);
-    holdsAll(v, rolePerms, "You can only assign or remove a role whose permissions you hold yourself.");
     if (d.action === "grant") {
       if (!target.emailVerifiedAt || target.accountStatus !== "active") throw new HttpError(409, "Only verified, active accounts can receive this role.");
       if (id === v.id && rolePerms.some((p) => (STAFF_PERMISSIONS as string[]).includes(p))) throw new HttpError(409, "A role with admin permissions must be assigned to another account.");
@@ -216,7 +218,12 @@ admin.put("/roles/:id", async (c) => {
   const role = await db.role.findUnique({ where: { id: c.req.param("id") }, include: { permissions: { include: { permission: true } } } });
   if (!role) throw new HttpError(404, "Role not found.");
   if (role.isSystem) throw new HttpError(409, "Built-in roles cannot be edited here.");
-  holdsAll(v, [...role.permissions.map((rp) => rp.permission.key), ...d.permissions], "You can only edit a role within the permissions you hold yourself.");
+  const current = role.permissions.map((rp) => rp.permission.key);
+  holdsAll(v, [...current, ...d.permissions], "You can only edit a role within the permissions you hold yourself.");
+  // Like self-assignment: nobody adds admin permissions to a role they hold, or those powers would outlive their
+  // own officer role being revoked. Another admin has to make that change.
+  const addsStaff = d.permissions.some((p) => (STAFF_PERMISSIONS as string[]).includes(p) && !current.includes(p));
+  if (addsStaff && (await db.userRole.count({ where: { roleId: role.id, userId: v.id } }))) throw new HttpError(409, "You hold this role: ask another admin to add admin permissions to it.", { permissions: "Another admin must add admin permissions to a role you hold." });
   if (await nameTaken(d.name, role.id)) throw new HttpError(409, "A role with that name already exists.", { name: "Already in use." });
   const ids = await permissionIds(d.permissions);
   await db.$transaction([

@@ -598,7 +598,21 @@ d("CORTEX API", () => {
       expect((await manager.c.put(`/api/admin/roles/${custom.id}`, { name, permissions: [] })).status).toBe(403);
       expect((await manager.c.del(`/api/admin/roles/${custom.id}`)).status).toBe(403);
       expect((await manager.c.post(`/api/admin/users/${manager.id}/roles`, { action: "grant", role: custom.key })).status).toBe(403);
-      expect((await manager.c.post(`/api/admin/users/${manager.id}/roles`, { action: "grant", role: "admin" })).status).toBe(409); // officers: never yourself
+      // Built-in roles follow the same rule: no Administrator or Treasurer for a second account the manager controls.
+      const alt = await registerVerified("Manager Alt");
+      expect((await manager.c.post(`/api/admin/users/${alt.id}/roles`, { action: "grant", role: "admin" })).status).toBe(403);
+      expect((await manager.c.post(`/api/admin/users/${alt.id}/roles`, { action: "grant", role: "treasurer" })).status).toBe(403);
+      expect((await manager.c.post(`/api/admin/users/${manager.id}/roles`, { action: "grant", role: "admin" })).status).toBe(403);
+      expect(await perms(alt.c)).not.toContain("settings.manage");
+      // …nor add admin permissions to a role they hold themselves (another admin must); non-admin ones are fine.
+      const ownName = `Own Role ${uniq()}`;
+      expect((await admin.post("/api/admin/roles", { name: ownName, permissions: ["blog.create"] })).status).toBe(200);
+      const own = await db.role.findFirstOrThrow({ where: { name: ownName } });
+      expect((await admin.post(`/api/admin/users/${manager.id}/roles`, { action: "grant", role: own.key })).status).toBe(200);
+      expect((await manager.c.put(`/api/admin/roles/${own.id}`, { name: ownName, permissions: ["blog.create", "user.manage"] })).status).toBe(409);
+      expect((await manager.c.put(`/api/admin/roles/${own.id}`, { name: ownName, permissions: ["profile.edit_own"] })).status).toBe(200);
+      expect((await admin.put(`/api/admin/roles/${own.id}`, { name: ownName, permissions: ["user.manage"] })).status).toBe(200);
+      await db.role.delete({ where: { id: own.id } });
       // …and a role with admin permissions can't be self-assigned even when you hold them.
       expect((await manager.c.post(`/api/admin/users/${manager.id}/roles`, { action: "grant", role: managerKey })).status).toBe(409);
 
