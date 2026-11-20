@@ -36,6 +36,8 @@ export default async function Home() {
     db.event.findMany({ where: { published: true, archived: false, startsAt: { gte: new Date() } }, orderBy: [{ featured: "desc" }, { startsAt: "asc" }], take: 4 }),
   ]);
 
+  // Approved accounts, updating by itself, plus the number an admin adds by hand in Admin → Website → Hero.
+  const members = Math.max(0, memberCount + hero.membersExtra);
   const post = posts.items[0];
   const resource = resources.items[0];
   const roadmap = roadmaps[0];
@@ -45,7 +47,7 @@ export default async function Home() {
     <>
       <Hero
         kicker={hero.kicker} title={hero.title} highlight={hero.highlight} intro={hero.intro} cta={hero.ctaLabel}
-        members={memberCount} divisions={divisions.length}
+        members={members} divisions={divisions.length}
         nextEvent={events[0] ? { title: events[0].title, slug: events[0].slug, startsAt: events[0].startsAt.toISOString() } : null}
       />
 
@@ -59,7 +61,7 @@ export default async function Home() {
             <Reveal><p className="about-purpose">{about.purpose}</p></Reveal>
             <Reveal delay={0.1}>
               <dl className="about-stats">
-                <div><dt>Community members</dt><dd>{memberCount}</dd></div>
+                <div><dt>Community members</dt><dd>{members}</dd></div>
                 <div><dt>Divisions</dt><dd>{divisions.length}</dd></div>
               </dl>
             </Reveal>
