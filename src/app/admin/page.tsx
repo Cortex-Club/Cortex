@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
+import { hasAdminAccess } from "@/lib/access";
 import { db } from "@/lib/db";
 import { ROLE_LABEL } from "@/lib/constants";
 import { adminTiles } from "@/server/admin-stats";
@@ -7,7 +9,9 @@ import { fmtDate } from "@/components/ui/misc";
 import { StatTiles } from "@/components/dashboard/parts";
 
 export default async function AdminHome() {
-  const v = (await getViewer())!;
+  const v = await getViewer(); // the layout checks too, but it renders alongside this page, not before it
+  if (!v) redirect("/login?next=/admin");
+  if (!hasAdminAccess(v)) notFound();
   const [tiles, recent] = await Promise.all([
     adminTiles(v),
     v.perms.has("audit.view") ? db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 8 }) : Promise.resolve([]),

@@ -23,7 +23,7 @@ function layout(opts: { title: string; paragraphs: string[]; cta?: { label: stri
   return { html, text };
 }
 
-const prefsNote = `Manage email preferences in your <a href="${appUrl()}/dashboard/settings" style="color:#D6002F">account settings</a>.`;
+const prefsNote = `Manage email preferences in your <a href="${appUrl()}/dashboard/settings/notifications" style="color:#D6002F">account settings</a>.`;
 
 export const templates = {
   verifyEmail: (d: { name: string; url: string }): Rendered => ({

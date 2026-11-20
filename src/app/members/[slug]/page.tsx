@@ -54,7 +54,7 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
           ) : (
             !isOwner && <p className="small muted" style={{ borderTop: "1px solid var(--line)", paddingTop: 12, margin: 0 }}>{canSeeContact ? "This member has not shared contact details." : "Contact details are visible to CORTEX members when shared by the owner."}</p>
           )}
-          {isOwner && <Link href="/dashboard/settings" className="btn sm">Edit profile</Link>}
+          {isOwner && <Link href="/dashboard/settings/profile" className="btn sm">Edit profile</Link>}
         </aside>
 
         <div className="stack">

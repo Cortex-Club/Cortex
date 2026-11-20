@@ -15,7 +15,7 @@ const out = new URL(`../test-results/review/${label}/`, import.meta.url);
 fs.mkdirSync(out, { recursive: true });
 
 const PUBLIC = ["/", "/events", "/insights", "/learn", "/research", "/problems", "/teams", "/members", "/team", "/join", "/login", "/register", "/privacy", "/members/test-member"];
-const SIGNED_IN = ["/dashboard", "/dashboard/settings", "/members/test-member", "/insights/write"];
+const SIGNED_IN = ["/dashboard", "/dashboard/settings/profile", "/dashboard/settings/account", "/dashboard/settings/data", "/members/test-member", "/insights/write"];
 const ADMIN = ["/admin", "/admin/users", "/admin/settings", "/admin/website", "/admin/leadership", "/admin/applications", "/admin/events", "/admin/moderation", "/admin/emails", "/admin/audit"];
 const WIDTHS = [[375, 812], [768, 1024], [1366, 900]];
 const people = [

@@ -34,7 +34,7 @@ test("settings show only your own contact details", async ({ page, browser, base
   const other = await browser.newContext({ baseURL });
   const otherPage = await other.newPage();
   await signedInUser(otherPage, baseURL!, "Someone Else");
-  await otherPage.goto("/dashboard/settings");
+  await otherPage.goto("/dashboard/settings/privacy");
   await expect(otherPage.getByText("98765 43210")).toHaveCount(0);
   await other.close();
 });

@@ -107,7 +107,7 @@ export default async function Dashboard() {
             </div>
           </div>
           <div className="row dash-hero-actions">
-            <Link href="/dashboard/settings" className="btn sm">Edit profile</Link>
+            <Link href="/dashboard/settings/profile" className="btn sm">Edit profile</Link>
             <Link href={`/members/${profile.slug}`} className="btn sm">View profile</Link>
             {authority && <Link href={tiles.length ? "/admin" : "/lead"} className="btn sm primary">{tiles.length ? "Admin panel" : "Division lead"}</Link>}
           </div>
@@ -122,7 +122,7 @@ export default async function Dashboard() {
             </Notice>
           )}
           {(!profile.onboardedAt || comp.percent < 70) && (
-            <Notice icon={<Ring percent={comp.percent} />} title="Finish your profile" action={{ href: profile.onboardedAt ? "/dashboard/settings" : "/welcome", label: "Complete profile" }}>
+            <Notice icon={<Ring percent={comp.percent} />} title="Finish your profile" action={{ href: profile.onboardedAt ? "/dashboard/settings/profile" : "/welcome", label: "Complete profile" }}>
               {comp.missing.length ? `Still missing: ${comp.missing.slice(0, 3).join(", ").toLowerCase()}.` : "Add a few details so people can find you."}
             </Notice>
           )}

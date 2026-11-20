@@ -209,7 +209,6 @@ details.panel summary .avatar { width: 26px; height: 26px; vertical-align: middl
 .post-actions { margin-top: var(--s-5); padding-top: var(--s-4); border-top: 1px solid var(--line); gap: var(--s-2); }
 .post-actions:empty { display: none; }
 
-.interest-settings { margin-top: var(--s-6); padding-top: var(--s-5); border-top: 1px solid var(--line); }
 .post-card .cover { max-height: 260px; width: 100%; }
 @media (max-width: 560px) { .notice { grid-template-columns: auto minmax(0, 1fr); } .notice > .btn { grid-column: 2; justify-self: start; } .notice-track { flex-wrap: wrap; } }
 @media (max-width: 560px) { .tiles { grid-template-columns: 1fr 1fr; } .tile:nth-child(odd) { border-left: 0; padding-left: 0; } }
@@ -223,3 +222,16 @@ details.panel summary .avatar { width: 26px; height: 26px; vertical-align: middl
   .app-nav a[aria-current="page"] { border-bottom-color: var(--accent); }
   .app-main { padding: var(--s-5) clamp(16px, 4vw, 40px) var(--s-7); }
 }
+
+/* Settings pages: a title line, then rows of label | form separated by lines (GitHub-style). */
+.set-head { padding-bottom: var(--s-5); border-bottom: 1px solid var(--line); }
+.set-head .eyebrow { margin-bottom: var(--s-2); }
+.set-head h1 { font-size: clamp(1.6rem, 2.6vw, 2rem); letter-spacing: -0.02em; margin: 0; }
+.set-head p { margin: var(--s-2) 0 0; }
+.set-row { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--s-6); padding: var(--s-6) 0; border-bottom: 1px solid var(--line); }
+.set-row:last-child { border-bottom: 0; }
+.set-row-label h2 { font-size: 1rem; letter-spacing: -0.01em; margin: 0 0 var(--s-2); }
+.set-row-label p { margin: 0; line-height: 1.5; }
+.set-row-body { min-width: 0; max-width: 680px; }
+.set-row-body > * + * { margin-top: var(--s-3); }
+@media (max-width: 760px) { .set-row { grid-template-columns: minmax(0, 1fr); gap: var(--s-3); padding: var(--s-5) 0; } }

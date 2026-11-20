@@ -17,7 +17,7 @@ export async function SiteHeader() {
         <div className="user-pop-head"><b>{v.name}</b><span>{v.isMember ? "Community member" : "Learner"}</span></div>
         <Link href="/dashboard">Dashboard</Link>
         {v.slug && <Link href={`/members/${v.slug}`}>Public profile</Link>}
-        <Link href="/dashboard/settings">Settings</Link>
+        <Link href="/dashboard/settings/profile">Settings</Link>
         {v.isLead && <Link href="/lead">Division lead</Link>}
         {hasAdminAccess(v) && <Link href="/admin">Administration</Link>}
         <LogoutButton />

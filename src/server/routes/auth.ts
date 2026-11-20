@@ -287,7 +287,7 @@ async function resolveUser(p: Provider, id: Identity): Promise<{ userId: string 
 
 auth.get("/oauth/:provider/callback", async (c) => {
   const v = viewerOf(c);
-  const back = (code: string) => c.redirect(`${v ? "/dashboard/settings" : "/login"}?oauth_error=${code}`);
+  const back = (code: string) => c.redirect(`${v ? "/dashboard/settings/connections" : "/login"}?oauth_error=${code}`);
   const raw = getCookie(c, OAUTH_COOKIE);
   deleteCookie(c, OAUTH_COOKIE, { path: OAUTH_PATH });
   let st: OAuthState | null = null;
@@ -317,7 +317,7 @@ auth.get("/oauth/:provider/callback", async (c) => {
       await audit(v.id, "auth.oauth_link", { type: "user", id: v.id }, { provider: p });
       await fillFromProvider(v.id, p, id);
     }
-    return c.redirect(`/dashboard/settings?oauth_linked=${p}`);
+    return c.redirect(`/dashboard/settings/connections?oauth_linked=${p}`);
   }
 
   const r = await resolveUser(p, id);

@@ -53,7 +53,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <div data-scene="quiet">
         {!me?.totpEnabledAt && (
           <p className="alert" role="status">
-            This account can change the whole site. Protect it with two-factor login: <Link href="/dashboard/settings#s-2fa" className="link">turn it on in Settings →</Link>
+            This account can change the whole site. Protect it with two-factor login: <Link href="/dashboard/settings/account" className="link">turn it on in Settings →</Link>
           </p>
         )}
         {children}
