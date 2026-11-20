@@ -3,9 +3,13 @@
 import Script from "next/script";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 
 type Choice = "accepted" | "rejected";
 const STORAGE_KEY = "cortex-cookie-choice";
+// These pages carry a live reset/verify token in their address (or in ?next=). gtag reports the full page URL, so
+// Google Analytics must never start on them.
+const TOKEN_PAGES = /^\/(reset-password|verify-email|login|welcome)(\/|$)/;
 
 declare global {
   interface Window {
@@ -40,7 +44,8 @@ export function CookieConsent({ analyticsId, nonce }: { analyticsId: string; non
   }
 
   const show = ready && (choice === null || editing);
-  const safeId = /^G-[A-Z0-9]+$/i.test(analyticsId) ? analyticsId : "";
+  const pathname = usePathname();
+  const safeId = /^G-[A-Z0-9]+$/i.test(analyticsId) && !TOKEN_PAGES.test(pathname ?? "") ? analyticsId : "";
 
   return <>
     {ready && choice === "accepted" && safeId && <>

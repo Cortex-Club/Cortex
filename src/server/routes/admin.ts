@@ -121,9 +121,11 @@ admin.post("/users/:id/roles", async (c) => {
   const rolePerms = roleRow.permissions.map((rp) => rp.permission.key);
   holdsAll(v, rolePerms, "You can only assign or remove a role whose permissions you hold yourself.");
   if (d.action === "revoke" && id !== v.id) await outranks(v, id); // no demoting the officers above you
+  // Any role carrying admin permissions, built-in access levels included, goes to another account: a self-granted copy
+  // would outlive the officer role an admin later revokes.
+  if (d.action === "grant" && id === v.id && rolePerms.some((p) => (STAFF_PERMISSIONS as string[]).includes(p))) throw new HttpError(409, "A role with admin permissions must be assigned to another account.");
   if (d.action === "grant" && (editable || title)) {
     if (!target.emailVerifiedAt || target.accountStatus !== "active") throw new HttpError(409, "Only verified, active accounts can receive this role.");
-    if (id === v.id && rolePerms.some((p) => (STAFF_PERMISSIONS as string[]).includes(p))) throw new HttpError(409, "A role with admin permissions must be assigned to another account.");
     if (id === v.id && title) throw new HttpError(409, "A title is public: ask another admin to give it to you.");
   }
   const isDivisionLead = (DIVISION_LEAD_ROLE_KEYS as readonly string[]).includes(d.role);

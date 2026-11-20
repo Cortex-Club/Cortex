@@ -28,7 +28,7 @@ const prefsNote = `Manage email preferences in your <a href="${appUrl()}/dashboa
 export const templates = {
   verifyEmail: (d: { name: string; url: string }): Rendered => ({
     subject: "Verify your CORTEX email address",
-    ...layout({ title: "Confirm your email", paragraphs: [`Hi ${esc(d.name)},`, "Welcome to CORTEX. Please confirm your email address to activate your account. This link expires in 24 hours."], cta: { label: "Verify email", url: d.url } }),
+    ...layout({ title: "Confirm your email", paragraphs: [`Hi ${esc(d.name)},`, "Welcome to CORTEX. Please confirm your email address to activate your account. This link expires in 24 hours.", "If you did not create a CORTEX account, ignore this email; the account stays inactive and nobody can use your address."], cta: { label: "Verify email", url: d.url } }),
   }),
   resetPassword: (d: { name: string; url: string }): Rendered => ({
     subject: "Reset your CORTEX password",

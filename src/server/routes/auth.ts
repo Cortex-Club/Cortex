@@ -158,6 +158,11 @@ auth.post("/verify", async (c) => {
   const { token } = await body(c, z.object({ token: z.string().min(10).max(200) }));
   const t = await db.emailToken.findUnique({ where: { tokenHash: sha256(token) } });
   if (!t || t.type !== "verify" || t.usedAt || t.expiresAt < new Date()) throw new HttpError(400, "This verification link is invalid or has expired. Request a new one.");
+  // The link proves the inbox; the session proves the registrant. Requiring both means a stranger who registered
+  // someone else's address can never get it verified with their password still attached (account pre-hijacking).
+  const v = viewerOf(c);
+  if (!v) throw new HttpError(401, "Sign in to the account you created to finish verifying.");
+  if (v.id !== t.userId) throw new HttpError(403, "This link belongs to a different account. Sign out, then sign in to that account.");
   await db.$transaction([
     db.emailToken.update({ where: { id: t.id }, data: { usedAt: new Date() } }),
     db.user.update({ where: { id: t.userId }, data: { emailVerifiedAt: new Date() } }),
@@ -169,6 +174,8 @@ auth.post("/resend-verification", async (c) => {
   const v = needUser(c);
   if (v.emailVerified) return ok(c, { already: true });
   await rateLimit(`resend:${v.id}`, 3, 3600_000, "Verification email already sent a few times. Check your inbox and spam folder.");
+  // The address may belong to a stranger (anyone can register any address), so cap what it receives per day too.
+  await rateLimit(`resend-day:${v.id}`, 6, 24 * 3600_000, "Verification email already sent several times today. Check your inbox and spam folder.");
   const token = await issueToken(v.id, "verify", 24 * 3600_000);
   sendTemplate(v.email, "verifyEmail", { name: v.name, url: `${appUrl()}/verify-email?token=${token}` });
   return ok(c);
@@ -178,7 +185,11 @@ auth.post("/forgot-password", async (c) => {
   const d = await body(c, z.object({ email }));
   await rateLimit(`forgot:${clientIp(c)}`, 6, 3600_000);
   const user = await db.user.findUnique({ where: { email: d.email }, include: { profile: true } });
-  if (user && user.accountStatus === "active") {
+  // The per-IP cap does not stop someone with many IPs from flooding one inbox. While the last link is under 15
+  // minutes old and unused, send nothing new and keep that link valid: at most ~4 mails an hour, and a stranger can
+  // never leave the owner without a working link (a fixed daily cap could be burned to block recovery).
+  const recent = user && await db.emailToken.findFirst({ where: { userId: user.id, type: "reset", usedAt: null, createdAt: { gt: new Date(Date.now() - 15 * 60_000) } }, select: { id: true } });
+  if (!recent && user && user.accountStatus === "active") {
     const token = await issueToken(user.id, "reset", 3600_000);
     sendTemplate(user.email, "resetPassword", { name: user.profile?.displayName ?? "there", url: `${appUrl()}/reset-password?token=${token}` });
   }
