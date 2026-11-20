@@ -29,7 +29,7 @@ export function Nav({ brand, account, theme, cta }: { brand: ReactNode; account:
   const [menu, setMenu] = useState(false);
   const [explore, setExplore] = useState(false);
   const { scrollY } = useScroll();
-  // Only the homepage nav floats (hides on scroll down, turns to glass). Elsewhere it stays fixed as it looks at the top.
+  // Only the homepage bar floats (hides on scroll down, turns to glass). Every other page keeps a fixed, slimmer bar.
   const home = path === "/";
 
   useMotionValueEvent(scrollY, "change", (y) => {

@@ -2,7 +2,6 @@ import Link from "next/link";
 import { getViewer } from "@/lib/auth";
 import { hasAdminAccess } from "@/lib/access";
 import { getSetting } from "@/server/site";
-import { Wordmark } from "@/components/brand/logo";
 import { Avatar } from "@/components/ui/misc";
 import { LogoutButton } from "@/components/site/logout-button";
 import { ThemeToggle } from "./theme-toggle";
@@ -29,7 +28,9 @@ export async function SiteHeader() {
     : v ? <Link href="/dashboard" className="btn sm primary">Dashboard</Link> : <Link href="/register" className="btn sm primary">Create account</Link>;
   return (
     <Nav
-      brand={<Link href="/" className="brand" aria-label="CORTEX home"><Wordmark accent label={false} /></Link>}
+      brand={<Link href="/" className="brand" aria-label="CORTEX home">{/* The CORTEX logo from the media kit (wordmark only). Light letters on the dark theme, dark letters on light. */}
+        <img className="brand-logo on-dark" src="/brand/cortex-wordmark-on-dark.png" alt="" width={640} height={102} />
+        <img className="brand-logo on-light" src="/brand/cortex-wordmark-on-light.png" alt="" width={640} height={102} /></Link>}
       theme={<ThemeToggle />}
       account={account}
       cta={cta}

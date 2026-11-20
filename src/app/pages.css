@@ -81,9 +81,10 @@ details.panel > .inner { padding: 16px 18px 18px; border-top: 1px solid var(--li
 .admin-shell .stat { display: block; padding: var(--s-4) 0; border-top: 1px solid var(--line); transition: color .15s; }
 .admin-shell .stat:hover b { color: var(--accent); }
 /* App shell (Dashboard, Settings, Admin): fixed sidebar | one line | content. */
-.app-shell { --side-top: 80px; display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: calc(100dvh - var(--side-top)); }
-.app-side { position: sticky; top: var(--side-top); height: calc(100dvh - var(--side-top)); overflow-y: auto; overscroll-behavior: contain;
-  border-right: 1px solid var(--line); padding: var(--s-5) var(--s-3) var(--s-6) clamp(12px, 2vw, 28px); }
+.app-shell { --side-top: 57px; --side-w: 248px; min-height: calc(100dvh - var(--side-top)); padding-left: var(--side-w); }
+/* Fixed to the left edge of the window, full height under the header, with its own scroll. */
+.app-side { position: fixed; z-index: 20; left: 0; top: var(--side-top); bottom: 0; width: var(--side-w); overflow-y: auto; overscroll-behavior: contain;
+  padding: var(--s-5) var(--s-3) var(--s-6); border-right: 1px solid var(--line); }
 .app-main { min-width: 0; padding: var(--s-6) clamp(16px, 4vw, 56px) var(--s-8); }
 .app-main .container { max-width: 1100px; margin-inline: 0; padding-inline: 0; }
 .app-nav { display: grid; gap: 1px; }
@@ -207,8 +208,8 @@ details.panel summary .avatar { width: 26px; height: 26px; vertical-align: middl
 @media (max-width: 560px) { .notice { grid-template-columns: auto minmax(0, 1fr); } .notice > .btn { grid-column: 2; justify-self: start; } .notice-track { flex-wrap: wrap; } }
 @media (max-width: 560px) { .tiles { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 900px) {
-  .app-shell { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  .app-side { position: static; height: auto; overflow: visible; border-right: 0; border-bottom: 1px solid var(--line); padding: var(--s-2) 0; }
+  .app-shell { padding-left: 0; min-height: 0; }
+  .app-side { position: static; width: auto; height: auto; overflow: visible; border-right: 0; border-bottom: 1px solid var(--line); padding: var(--s-2) 0; }
   .app-nav { grid-auto-flow: column; justify-content: start; overflow-x: auto; padding-inline: clamp(16px, 4vw, 40px); scrollbar-width: none; }
   .app-nav .grp { display: none; }
   .app-nav a { white-space: nowrap; border-left: 0; border-bottom: 2px solid transparent; }
@@ -294,3 +295,7 @@ details.panel summary .avatar { width: 26px; height: 26px; vertical-align: middl
   .profile-main { padding-top: 0; }
 }
 @media (max-width: 560px) { .list-row { flex-direction: column; align-items: flex-start; gap: var(--s-1); } }
+
+/* Listing grids (members, roadmaps, problems, teams, articles): items sit under a single top line, not in boxes. */
+.grid > .card, .card.post-card { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: var(--s-4) 0 var(--s-2); }
+.grid > .card.hover:hover, .card.post-card:hover { border-top-color: var(--accent); }

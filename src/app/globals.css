@@ -37,7 +37,7 @@
   --accent: #c8102e;
   --accent-fg: #fff;
   --accent-fill: var(--accent); /* background behind --accent-fg text */
-  --glass: var(--surface);
+  --glass: rgb(247 246 243 / 0.72);
   --shadow: none;
   --header-h: 72px;
   --r-1: 4px;
@@ -58,7 +58,7 @@
   --accent-fg: #fff;
   /* Red text on this dark background needs the lighter red, white text on a red fill the darker one (4.9:1). */
   --accent-fill: #dc1c37;
-  --glass: var(--surface);
+  --glass: rgb(16 16 18 / 0.66);
   --shadow: none;
   color-scheme: dark;
 }
@@ -123,23 +123,27 @@
     background-image: linear-gradient(var(--accent), var(--accent)); background-size: 0% 1px; background-position: 0 100%; background-repeat: no-repeat; transition: background-size .45s var(--ease-out-expo), color .2s; }
   .link:hover, .linkish:hover { color: var(--accent); background-size: 100% 1px; }
 
-  /* Buttons: 6px corners, a quiet fill on hover. */
-  .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); white-space: nowrap;
-    height: 40px; padding: 0 16px; border-radius: var(--r-2); border: 1px solid var(--line-strong); background: transparent; color: var(--fg);
-    font: 500 0.9rem/1 var(--font-sans); letter-spacing: -0.005em; transition: background-color .15s, border-color .15s, color .15s, transform .1s; }
-  .btn:hover { background: color-mix(in srgb, var(--fg) 7%, transparent); border-color: color-mix(in srgb, var(--fg) 45%, transparent); }
-  .btn:active { transform: translateY(1px); }
+  /* Buttons: pills. */
+  .btn { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap;
+    height: 46px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--fg);
+    font: 500 0.92rem/1 var(--font-sans); letter-spacing: -0.005em; transition: color .35s var(--ease-out-expo), border-color .35s, transform .2s; }
+  .btn::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--fg); transform: translateY(101%); border-radius: inherit; transition: transform .5s var(--ease-out-expo); }
+  .btn:hover { color: var(--bg); border-color: var(--fg); }
+  .btn:hover::before { transform: none; }
+  .btn:active { transform: scale(0.98); }
   .btn:disabled, .btn[aria-disabled="true"] { opacity: .5; pointer-events: none; }
   .btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); }
-  .btn.primary:hover { background: color-mix(in srgb, var(--accent-fill) 86%, #000); border-color: color-mix(in srgb, var(--accent-fill) 86%, #000); }
+  .btn.primary::before { background: var(--fg); }
+  .btn.primary:hover { color: var(--bg); border-color: var(--fg); }
   .btn.danger { border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent); }
-  .btn.danger:hover { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); }
-  .btn.sm { height: 32px; padding: 0 12px; font-size: 0.84rem; }
+  .btn.danger::before { background: var(--accent-fill); }
+  .btn.danger:hover { color: var(--accent-fg); border-color: var(--accent-fill); }
+  .btn.sm { height: 36px; padding: 0 15px; font-size: 0.84rem; }
   .btn.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
-  .btn .btn-arrow { transition: transform .2s; }
-  .btn:hover .btn-arrow { transform: translateX(2px); }
-  .icon-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-2); border: 1px solid var(--line); background: transparent; transition: border-color .15s, background-color .15s; }
-  .icon-btn:hover { border-color: var(--line-strong); background: color-mix(in srgb, var(--fg) 6%, transparent); }
+  .btn .btn-arrow { transition: transform .45s var(--ease-out-expo); }
+  .btn:hover .btn-arrow { transform: translateX(3px); }
+  .icon-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; border: 1px solid var(--line); background: transparent; transition: border-color .2s, background .2s; }
+  .icon-btn:hover { border-color: var(--line-strong); background: var(--surface); }
 
   /* Chips: small square-cornered labels. */
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
