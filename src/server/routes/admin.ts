@@ -14,7 +14,7 @@ import { UPLOAD_DIR } from "../media";
 import { SETTING_DEFAULTS } from "../site";
 import { twoFactorOff } from "../two-factor";
 import { profileSchema, updateProfile } from "../profile-update";
-import { ADMIN_ROLE_KEYS, CUSTOM_ROLE_PREFIX, DIVISION_LEAD_ROLE_KEYS, DIVISION_TITLE_KEYS, MANAGEABLE_ROLE_KEYS, PERMISSIONS, STAFF_PERMISSIONS, type Permission } from "@/lib/permissions";
+import { ADMIN_ROLE_KEYS, CUSTOM_ROLE_PREFIX, DIVISION_LEAD_ROLE_KEYS, MANAGEABLE_ROLE_KEYS, PERMISSIONS, STAFF_PERMISSIONS, type Permission } from "@/lib/permissions";
 
 export const admin = router();
 
@@ -127,14 +127,13 @@ admin.post("/users/:id/roles", async (c) => {
     if (id === v.id && title) throw new HttpError(409, "A title is public: ask another admin to give it to you.");
   }
   const isDivisionLead = (DIVISION_LEAD_ROLE_KEYS as readonly string[]).includes(d.role);
-  const scoped = isDivisionLead || (DIVISION_TITLE_KEYS as readonly string[]).includes(d.role); // held for one division
   const isPrivileged = (ADMIN_ROLE_KEYS as readonly string[]).includes(d.role);
   if (d.action === "grant" && isPrivileged && id === v.id) throw new HttpError(409, "Administrator access must be given to another verified account.");
   if (isPrivileged || isDivisionLead || d.role === "event_registrations") {
     if (!target.emailVerifiedAt || target.accountStatus !== "active") throw new HttpError(409, "Only verified, active accounts can receive an officer role.");
   }
-  if (scoped && (!d.divisionId || !(await db.division.findUnique({ where: { id: d.divisionId } })))) throw new HttpError(422, "Choose a division for the lead role.", { divisionId: "Pick the division they lead." });
   if (isDivisionLead) {
+    if (!d.divisionId || !(await db.division.findUnique({ where: { id: d.divisionId } }))) throw new HttpError(422, "Choose a division for the lead role.");
     if (d.action === "grant" && target.membershipStatus !== "approved") throw new HttpError(409, "Only approved CORTEX members can become division leads.");
   }
   if (d.action === "revoke" && isPrivileged) {
@@ -142,8 +141,8 @@ admin.post("/users/:id/roles", async (c) => {
     const remaining = await db.userRole.count({ where: { userId: { not: id }, role: { key: { in: [...ADMIN_ROLE_KEYS] } }, user: { accountStatus: "active", emailVerifiedAt: { not: null } } } });
     if (remaining === 0) throw new HttpError(409, "Keep at least one verified, active Administrator.");
   }
-  if (d.action === "grant") await grantRole(id, d.role, { divisionId: scoped ? d.divisionId : null, by: v.id });
-  else await revokeRole(id, d.role, scoped ? d.divisionId : undefined);
+  if (d.action === "grant") await grantRole(id, d.role, { divisionId: isDivisionLead ? d.divisionId : null, by: v.id });
+  else await revokeRole(id, d.role, isDivisionLead ? d.divisionId : undefined);
   await audit(v.id, d.action === "grant" ? "role.grant" : "role.revoke", { type: "user", id }, { role: d.role, divisionId: d.divisionId ?? null });
   return ok(c);
 });
@@ -726,7 +725,6 @@ admin.post("/leadership/:id/vacate", async (c) => {
     const role = officerRole[current.title];
     if (role) await revokeRole(linked.userId, role); // the title only: their access level stays until changed in Users & roles
     if (current.group === "division_lead" && current.divisionId) {
-      await revokeRole(linked.userId, "lead", current.divisionId);
       await revokeRole(linked.userId, "cortex_team_lead", current.divisionId);
       await revokeRole(linked.userId, "division_lead", current.divisionId);
     }

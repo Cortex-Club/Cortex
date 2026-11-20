@@ -78,7 +78,6 @@ export const DEFAULT_ROLES: RoleDef[] = [
   { key: "junior_vice_president", name: "Junior Vice President", description: "Society junior vice president", kind: "title", permissions: [] },
   { key: "faculty_coordinator", name: "Faculty Coordinator", description: "Faculty coordinator", kind: "title", permissions: [] },
   { key: "treasurer", name: "Treasurer", description: "Society treasurer", kind: "title", permissions: [] },
-  { key: "lead", name: "Lead", description: "Leads one division (title only; Team Lead access is given separately)", kind: "title", permissions: [] },
 ];
 
 /** Keys of roles admins create in Admin → Settings start with this, so they never collide with built-in roles. */
@@ -86,8 +85,6 @@ export const CUSTOM_ROLE_PREFIX = "custom_";
 
 export const ADMIN_ROLE_KEYS = ["admin"] as const;
 export const DIVISION_LEAD_ROLE_KEYS = ["division_lead", "cortex_team_lead"] as const;
-/** Titles held for one division ("Lead · ML"). A title only: division powers come from the Team Lead access level. */
-export const DIVISION_TITLE_KEYS = ["lead"] as const;
 /** Built-in access levels given in Users & roles (Learner and Community member come from sign-up and membership). */
 export const MANAGEABLE_ROLE_KEYS = [...ADMIN_ROLE_KEYS, "event_registrations", ...DIVISION_LEAD_ROLE_KEYS] as const;
 export const ROLE_KEYS = { user: "user", member: "member", associate: "associate", lead: "division_lead", admin: "admin" } as const;
