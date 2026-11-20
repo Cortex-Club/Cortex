@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DEFAULT_JOIN } from "@/lib/constants";
-import { BASE, Client, PASSWORD, adminClient, db, makeMember, registerVerified, serverUp, tokenFromEmail, uniq } from "./helpers";
+import { BASE, Client, PASSWORD, adminClient, db, joinAnswers, makeMember, registerVerified, serverUp, tokenFromEmail, uniq } from "./helpers";
 import { totpAt } from "@/lib/totp";
 
 // Integration tests run only against a local test server and isolated local database.
@@ -164,7 +164,7 @@ d("CORTEX API", () => {
       expect((await u.c.get("/api/membership")).data.status).toBe("none");
       const bad = await u.c.post("/api/membership", { fullName: "A", branch: "", academicYear: "", interests: [], motivation: "short" });
       expect(bad.status).toBe(422);
-      const apply = await u.c.post("/api/membership", { fullName: "Apply Er", branch: "IT", academicYear: "3rd year", interests: ["rl"], skills: [], motivation: "I would like to contribute to the society and learn from others here." });
+      const apply = await u.c.post("/api/membership", { fullName: "Apply Er", branch: "IT", academicYear: "3rd year", interests: ["rl"], skills: [], motivation: "I would like to contribute to the society and learn from others here.", answers: await joinAnswers() });
       expect(apply.status).toBe(200);
       expect((await u.c.get("/api/membership")).data.status).toBe("pending");
       expect((await u.c.post("/api/membership", { fullName: "Apply Er", branch: "IT", academicYear: "3rd year", interests: ["rl"], motivation: "x".repeat(40) })).status).toBe(409);
@@ -185,7 +185,7 @@ d("CORTEX API", () => {
 
     it("rejection leaves the user without member permissions", async () => {
       const u = await registerVerified("Rej Ected");
-      await u.c.post("/api/membership", { fullName: "Rej Ected", branch: "ECE", academicYear: "1st year", interests: ["x"], motivation: "I would like to join because I enjoy machine learning." });
+      await u.c.post("/api/membership", { fullName: "Rej Ected", branch: "ECE", academicYear: "1st year", interests: ["x"], motivation: "I would like to join because I enjoy machine learning.", answers: await joinAnswers() });
       const app = await db.membershipApplication.findFirstOrThrow({ where: { userId: u.id } });
       await admin.post(`/api/admin/applications/${app.id}/decision`, { decision: "reject", note: "Try again next term" });
       expect((await u.c.get("/api/membership")).data.status).toBe("rejected");
@@ -663,7 +663,7 @@ d("CORTEX API", () => {
       expect((await u.c.get("/api/me/profile")).data.raw.contactPhone).toBe("enc:v1:a.b.c");
       expect((await new Client().get(`/api/members/${u.slug}`)).status).toBe(200);
 
-      const applied = await u.c.post("/api/membership", { fullName: "Cipher User", branch: "CSE", academicYear: "2nd year", collegeEmail: "cipher@college.edu", interests: ["nlp"], skills: ["python"], motivation: "Motivation text that should never sit in the database as plaintext." });
+      const applied = await u.c.post("/api/membership", { fullName: "Cipher User", branch: "CSE", academicYear: "2nd year", collegeEmail: "cipher@college.edu", interests: ["nlp"], skills: ["python"], motivation: "Motivation text that should never sit in the database as plaintext.", answers: await joinAnswers() });
       expect(applied.status).toBe(200);
       const [app] = await db.$queryRaw<{ motivation: string; collegeEmail: string }[]>`SELECT "motivation", "collegeEmail" FROM "MembershipApplication" WHERE "userId" = ${u.id}`;
       expect(app!.motivation).toMatch(/^enc:v1:/);
