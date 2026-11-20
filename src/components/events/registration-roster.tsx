@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 
-type Registration = { id: string; code: string; name: string; email: string; status: string; answers: Record<string, string>; createdAt: string };
+type Registration = { id: string; code: string | null; name: string; email: string; status: string; answers: Record<string, string>; createdAt: string };
 
 export function RegistrationRoster({ eventId, count, canManage }: { eventId: string; count: number; canManage: boolean }) {
   const [open, setOpen] = useState(false);
@@ -41,7 +41,7 @@ export function RegistrationRoster({ eventId, count, canManage }: { eventId: str
         {error && <p className="alert" role="alert">{error}</p>}
         {items?.length === 0 && <p className="small muted">No one has registered yet.</p>}
         {items?.map((r) => <article className="event-roster-row" key={r.id}>
-          <div><b>{r.name}</b><div className="small muted">{r.email} · {r.code} · {new Date(r.createdAt).toLocaleString()}</div>{Object.entries(r.answers).map(([key, value]) => <div className="small" key={key}>{key}: {value}</div>)}</div>
+          <div><b>{r.name}</b><div className="small muted">{r.email} · {r.code ?? "awaiting email confirmation"} · {new Date(r.createdAt).toLocaleString()}</div>{Object.entries(r.answers).map(([key, value]) => <div className="small" key={key}>{key}: {value}</div>)}</div>
           <div className="row"><span className={`chip ${r.status === "confirmed" ? "on" : ""}`}>{r.status}</span>{canManage && r.status !== "cancelled" && <button type="button" className="btn sm danger" disabled={busyId === r.id} onClick={() => cancel(r.id)}>{busyId === r.id ? "…" : "Cancel"}</button>}</div>
         </article>)}
       </div>}

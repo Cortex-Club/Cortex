@@ -64,7 +64,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           : <p><b>Online access</b><br /><span className="small muted">The meeting link appears here and in your confirmation email once your place is confirmed.</span></p>)}
         {event.showAttendeeCount && <p className="small muted">{event._count.registrations} confirmed attendees{event.capacity ? ` · ${event.capacity} seats` : ""}</p>}
         <hr />
-        {existing && existing.status !== "cancelled" ? <div className="alert ok">You’re already {existing.status === "waitlisted" ? "on the waitlist" : "registered"}. Reference: <strong className="mono">{existing.code}</strong></div> : canRegister ? <>
+        {existing && existing.status !== "cancelled" && existing.status !== "pending" ? <div className="alert ok">You’re already {existing.status === "waitlisted" ? "on the waitlist" : "registered"}. Reference: <strong className="mono">{existing.code}</strong></div> : canRegister ? <>
           <h2 id="registration">Register on CORTEX</h2>
           {event.capacity !== null && !hasCapacity && <p className="small muted">The event is full. You can join the waitlist.</p>}
           <EventRegistrationForm slug={event.slug} questions={questions} buttonLabel={event.buttonLabel} name={viewer?.name ?? ""} email={viewer?.email ?? ""} signedIn={!!viewer} verifiedAccount={!!viewer?.emailVerified && !viewer.suspended} />
