@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Users & roles" };
 
 /** Given by sign-up and membership decisions, never picked here. */
 const AUTOMATIC = ["user", "member", "associate"];
-const ORDER = ["president", "vice_president", "junior_president", "junior_vice_president", "faculty_coordinator", "treasurer", "admin", "event_registrations"];
+const ORDER = ["president", "vice_president", "junior_president", "junior_vice_president", "faculty_coordinator", "treasurer", "lead", "admin", "event_registrations"];
 const rank = (key: string) => (ORDER.includes(key) ? ORDER.indexOf(key) : ["cortex_team_lead", "division_lead"].includes(key) ? 1000 : 100);
 const ACCESS_HINT: Record<string, string> = { admin: "everything", event_registrations: "attendee lists and registrations", cortex_team_lead: "their division (pick it below)", division_lead: "legacy" };
 
@@ -107,7 +107,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 <div className="row" style={{ gap: 8 }}>
                   {u.roles.filter((r) => shown.has(r.role.key)).map((r) => (
                     <span key={r.id} className="row" style={{ gap: 6 }}>
-                      <span className={`chip ${r.role.kind === "title" ? "solid" : "on"}`}>{r.role.kind === "title" ? "Title" : "Access"} · {["division_lead", "cortex_team_lead"].includes(r.role.key) ? `${r.role.name} · ${r.division?.name}` : r.role.name}</span>
+                      <span className={`chip ${r.role.kind === "title" ? "solid" : "on"}`}>{r.role.kind === "title" ? "Title" : "Access"} · {r.division ? `${r.role.name} · ${r.division.name}` : r.role.name}</span>
                       {!(r.role.key === "admin" && u.id === v.id) && <Act url={`/api/admin/users/${u.id}/roles`} body={{ action: "revoke", role: r.role.key, divisionId: r.divisionId }} confirm={`Remove ${r.role.name}?`} className="btn sm">Remove</Act>}
                     </span>
                   ))}
@@ -117,7 +117,10 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                     <h4 style={{ fontSize: "0.7rem", letterSpacing: "0.18em" }} className="muted">Title</h4>
                     <p className="small muted">What they are called. Shown on their profile; gives no access.</p>
                     <AutoForm url={`/api/admin/users/${u.id}/roles`} submitLabel="Give title" extra={{ action: "grant" }} successMessage="Title given."
-                      fields={[{ name: "role", label: "Title", type: "select", options: titles.map((r) => ({ value: r.key, label: r.name })), required: true }]} />
+                      fields={[
+                        { name: "role", label: "Title", type: "select", options: titles.map((r) => ({ value: r.key, label: r.key === "lead" ? "Lead — of a division (pick it below)" : r.name })), required: true },
+                        { name: "divisionId", label: "Division (Lead only)", type: "select", options: divisions.map((d) => ({ value: d.id, label: d.name })) },
+                      ]} />
                   </div>
                   <div>
                     <h4 style={{ fontSize: "0.7rem", letterSpacing: "0.18em" }} className="muted">Access level</h4>
