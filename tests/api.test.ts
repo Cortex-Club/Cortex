@@ -44,6 +44,14 @@ d("CORTEX API", () => {
   });
 
   describe("registration & email verification", () => {
+    it("never hands out a reserved username at sign-up", async () => {
+      const c = new Client();
+      expect((await c.post("/api/auth/register", { name: "Admin", email: `reserved-${uniq()}@test.cortex`, password: PASSWORD })).status).toBe(200);
+      const slug = (await c.get("/api/auth/me")).data.user.slug;
+      expect(slug).not.toBe("admin");
+      expect(slug).toMatch(/^admin-\d+$/);
+    });
+
     it("registers, blocks privileges until verified, then verifies", async () => {
       const c = new Client();
       const email = `reg-${uniq()}@test.cortex`;
@@ -183,6 +191,17 @@ d("CORTEX API", () => {
       expect(mail?.subject).toMatch(/Welcome to CORTEX/);
     });
 
+    it("files one application when the form is submitted twice at once", async () => {
+      const u = await registerVerified("Double Submit");
+      const form = { fullName: "Double Submit", branch: "IT", academicYear: "2nd year", interests: ["rl"], skills: [], motivation: "I would like to contribute to the society and learn from others here.", answers: await joinAnswers() };
+      const statuses = (await Promise.all([1, 2, 3].map(() => u.c.post("/api/membership", form)))).map((r) => r.status).sort();
+      expect(statuses.filter((s) => s === 200)).toHaveLength(1);
+      expect(await db.membershipApplication.count({ where: { userId: u.id } })).toBe(1);
+      // Still encrypted at rest when saved inside the transaction.
+      const raw = await db.$queryRaw<{ motivation: string }[]>`SELECT "motivation" FROM "MembershipApplication" WHERE "userId" = ${u.id}`;
+      expect(raw[0]!.motivation.startsWith("enc:v1:")).toBe(true);
+    });
+
     it("rejection leaves the user without member permissions", async () => {
       const u = await registerVerified("Rej Ected");
       await u.c.post("/api/membership", { fullName: "Rej Ected", branch: "ECE", academicYear: "1st year", interests: ["x"], motivation: "I would like to join because I enjoy machine learning.", answers: await joinAnswers() });
@@ -318,6 +337,19 @@ d("CORTEX API", () => {
   });
 
   describe("blog, discussion & moderation", () => {
+    it("never brings back a comment its author deleted", async () => {
+      const author = await makeMember(admin, "Restore Author");
+      const commenter = await registerVerified("Restore Commenter");
+      const post = await author.c.post("/api/posts", { title: "A post about restoring", content: "hello there", status: "published" });
+      const q = await commenter.c.post(`/api/posts/${post.data.id}/comments`, { body: "Something I will delete myself" });
+      expect(q.status).toBe(200);
+      const cid = (await db.comment.findFirstOrThrow({ where: { postId: post.data.id, authorId: commenter.id } })).id;
+      expect((await commenter.c.del(`/api/comments/${cid}`)).status).toBe(200);
+      expect((await admin.post(`/api/admin/comments/${cid}/moderate`, { action: "hide" })).status).toBe(409);
+      expect((await admin.post(`/api/admin/comments/${cid}/moderate`, { action: "restore" })).status).toBe(409);
+      expect((await db.comment.findUniqueOrThrow({ where: { id: cid } })).status).toBe("removed");
+    });
+
     it("runs the full authoring and Q&A lifecycle with emails, votes and moderation", async () => {
       const author = await makeMember(admin, "Blog Author");
       const asker = await registerVerified("Quest Ioner");
@@ -327,6 +359,13 @@ d("CORTEX API", () => {
       const created = await author.c.post("/api/posts", { title: "Understanding gradient descent", content: "## Intro\nSome **markdown** with <script>alert(1)</script>", tags: ["optimisation", "basics"], categoryId: cats[1].id, status: "draft", references: [{ title: "Ref", url: "https://example.com/a" }] });
       expect(created.status).toBe(200);
       const { id, slug } = created.data;
+      expect((await new Client().get(`/api/posts/${slug}`)).status).toBe(404);
+      // Covers must be uploaded: an outside image would let its host log every reader.
+      expect((await author.c.post("/api/posts", { title: "Outside cover image", content: "x", coverUrl: "https://example.com/c.png", status: "draft" })).status).toBe(422);
+      expect((await author.c.patch(`/api/posts/${id}`, { title: "Understanding gradient descent", content: "x", coverUrl: "https://example.com/c.png", status: "draft" })).status).toBe(422);
+      // "Restore" only undoes a moderator's removal: it never publishes someone's draft.
+      expect((await admin.post(`/api/admin/posts/${id}/moderate`, { action: "restore" })).status).toBe(409);
+      expect((await admin.post(`/api/admin/posts/${id}/moderate`, { action: "remove", reason: "x" })).status).toBe(409); // nor remove-then-restore
       expect((await new Client().get(`/api/posts/${slug}`)).status).toBe(404);
       expect((await author.c.get(`/api/posts/${slug}`)).status).toBe(200);
       expect((await author.c.patch(`/api/posts/${id}`, { title: "Understanding gradient descent", content: "Updated body text here", categoryId: cats[1].id, status: "published", tags: ["basics"], references: [] })).status).toBe(200);
@@ -557,6 +596,100 @@ d("CORTEX API", () => {
       const log = await admin.get("/api/admin/audit");
       expect(log.status).toBe(200);
       expect(log.data.items.length).toBeGreaterThan(0);
+    });
+
+    it("grants Junior officer roles and lets admins create, assign, edit and delete roles without escalation", async () => {
+      const perms = async (c: Client) => (await c.get("/api/auth/me")).data.user.permissions as string[];
+      const roleId = async (key: string) => (await db.role.findUniqueOrThrow({ where: { key } })).id;
+
+      // Junior officers: assignable, start as member-level, shown as a public title.
+      const jr = await registerVerified("Junior Officer");
+      expect((await admin.post(`/api/admin/users/${jr.id}/roles`, { action: "grant", role: "junior_president" })).status).toBe(200);
+      expect(await perms(jr.c)).toContain("blog.create");
+      expect(await perms(jr.c)).not.toContain("user.manage");
+      expect((await new Client().get(`/api/members/${jr.slug}`)).data.profile.titles).toContain("Junior President");
+
+      // Only settings.manage may create roles; built-in roles stay locked.
+      const name = `Event Head ${uniq()}`;
+      expect((await jr.c.post("/api/admin/roles", { name, permissions: [] })).status).toBe(403);
+      expect((await admin.put(`/api/admin/roles/${await roleId("treasurer")}`, { name: "Treasurer", permissions: [] })).status).toBe(409);
+      expect((await admin.post("/api/admin/roles", { name, permissions: ["event.manage", "nope.fake"] })).status).toBe(422);
+      expect((await admin.post("/api/admin/roles", { name, permissions: ["event.manage"] })).status).toBe(200);
+      expect((await admin.post("/api/admin/roles", { name: name.toUpperCase(), permissions: [] })).status).toBe(409); // names are unique
+      const custom = await db.role.findFirstOrThrow({ where: { name } });
+      expect(custom.key.startsWith("custom_")).toBe(true);
+
+      // Assigning gives its permissions at once; editing changes them; revoking and deleting take them away.
+      const holder = await registerVerified("Event Head Holder");
+      expect((await admin.post(`/api/admin/users/${holder.id}/roles`, { action: "grant", role: custom.key })).status).toBe(200);
+      expect(await perms(holder.c)).toContain("event.manage");
+      expect((await admin.put(`/api/admin/roles/${custom.id}`, { name, permissions: ["event.registrations.view"] })).status).toBe(200);
+      expect(await perms(holder.c)).not.toContain("event.manage");
+      expect(await perms(holder.c)).toContain("event.registrations.view");
+
+      // A role manager without event permissions can't hand them out, edit or delete roles that carry them, or assign them.
+      const managerName = `Role Manager ${uniq()}`;
+      expect((await admin.post("/api/admin/roles", { name: managerName, permissions: ["settings.manage", "role.assign", "user.manage"] })).status).toBe(200);
+      const managerKey = (await db.role.findFirstOrThrow({ where: { name: managerName } })).key;
+      const manager = await registerVerified("Role Manager");
+      expect((await admin.post(`/api/admin/users/${manager.id}/roles`, { action: "grant", role: managerKey })).status).toBe(200);
+      expect((await manager.c.post("/api/admin/roles", { name: `Sneaky ${uniq()}`, permissions: ["event.manage"] })).status).toBe(403);
+      expect((await manager.c.put(`/api/admin/roles/${custom.id}`, { name, permissions: [] })).status).toBe(403);
+      expect((await manager.c.del(`/api/admin/roles/${custom.id}`)).status).toBe(403);
+      expect((await manager.c.post(`/api/admin/users/${manager.id}/roles`, { action: "grant", role: custom.key })).status).toBe(403);
+      // Built-in roles follow the same rule: no Administrator or Treasurer for a second account the manager controls.
+      const alt = await registerVerified("Manager Alt");
+      expect((await manager.c.post(`/api/admin/users/${alt.id}/roles`, { action: "grant", role: "admin" })).status).toBe(403);
+      expect((await manager.c.post(`/api/admin/users/${alt.id}/roles`, { action: "grant", role: "treasurer" })).status).toBe(403);
+      expect((await manager.c.post(`/api/admin/users/${manager.id}/roles`, { action: "grant", role: "admin" })).status).toBe(403);
+      expect(await perms(alt.c)).not.toContain("settings.manage");
+      // …nor add admin permissions to a role they hold themselves (another admin must); non-admin ones are fine.
+      const ownName = `Own Role ${uniq()}`;
+      expect((await admin.post("/api/admin/roles", { name: ownName, permissions: ["blog.create"] })).status).toBe(200);
+      const own = await db.role.findFirstOrThrow({ where: { name: ownName } });
+      expect((await admin.post(`/api/admin/users/${manager.id}/roles`, { action: "grant", role: own.key })).status).toBe(200);
+      expect((await manager.c.put(`/api/admin/roles/${own.id}`, { name: ownName, permissions: ["blog.create", "user.manage"] })).status).toBe(409);
+      expect((await manager.c.put(`/api/admin/roles/${own.id}`, { name: ownName, permissions: ["profile.edit_own"] })).status).toBe(200);
+      expect((await admin.put(`/api/admin/roles/${own.id}`, { name: ownName, permissions: ["user.manage"] })).status).toBe(200);
+      await db.role.delete({ where: { id: own.id } });
+      // Nor can it act on accounts above it: suspend, rename or reset an Administrator, or vacate their position.
+      const adminUser = await db.user.findUniqueOrThrow({ where: { email: process.env.SEED_ADMIN_EMAIL ?? "admin@cortex.local" }, include: { profile: true } });
+      expect((await manager.c.post(`/api/admin/users/${adminUser.id}/status`, { action: "suspend" })).status).toBe(403);
+      expect((await manager.c.patch(`/api/admin/users/${adminUser.id}/profile`, { displayName: "Hijacked" })).status).toBe(403);
+      expect((await db.user.findUniqueOrThrow({ where: { id: adminUser.id } })).accountStatus).toBe("active");
+      const siteName = `Site Editor ${uniq()}`;
+      expect((await admin.post("/api/admin/roles", { name: siteName, permissions: ["site.manage"] })).status).toBe(200);
+      const siteRole = await db.role.findFirstOrThrow({ where: { name: siteName } });
+      const editor = await registerVerified("Site Editor");
+      expect((await admin.post(`/api/admin/users/${editor.id}/roles`, { action: "grant", role: siteRole.key })).status).toBe(200);
+      const seat = await db.leadershipEntry.create({ data: { group: "leadership", title: "President", name: adminUser.profile!.displayName, profileSlug: adminUser.profile!.slug, year: 2099 } });
+      expect((await editor.c.post(`/api/admin/leadership/${seat.id}/vacate`, {})).status).toBe(403);
+      await db.leadershipEntry.delete({ where: { id: seat.id } });
+      await db.role.delete({ where: { id: siteRole.id } });
+      // Taking a role away from someone above you, or deleting a role they hold, is refused even within your permissions.
+      const shared = `Shared ${uniq()}`;
+      expect((await admin.post("/api/admin/roles", { name: shared, permissions: ["user.manage"] })).status).toBe(200);
+      const sharedRole = await db.role.findFirstOrThrow({ where: { name: shared } });
+      expect((await admin.post(`/api/admin/users/${alt.id}/roles`, { action: "grant", role: "treasurer" })).status).toBe(200); // holds what the manager does not
+      expect((await admin.post(`/api/admin/users/${alt.id}/roles`, { action: "grant", role: sharedRole.key })).status).toBe(200);
+      expect((await manager.c.post(`/api/admin/users/${alt.id}/roles`, { action: "revoke", role: sharedRole.key })).status).toBe(403);
+      expect((await manager.c.del(`/api/admin/roles/${sharedRole.id}`)).status).toBe(403);
+      expect((await manager.c.put(`/api/admin/roles/${sharedRole.id}`, { name: shared, permissions: [] })).status).toBe(403); // stripping it from alt by editing
+      expect((await admin.del(`/api/admin/roles/${sharedRole.id}`)).status).toBe(200);
+      // …and a role with admin permissions can't be self-assigned even when you hold them.
+      expect((await manager.c.post(`/api/admin/users/${manager.id}/roles`, { action: "grant", role: managerKey })).status).toBe(409);
+
+      expect((await admin.post(`/api/admin/users/${holder.id}/roles`, { action: "revoke", role: custom.key })).status).toBe(200);
+      expect(await perms(holder.c)).not.toContain("event.registrations.view");
+      expect((await admin.post(`/api/admin/users/${holder.id}/roles`, { action: "grant", role: custom.key })).status).toBe(200);
+      expect((await admin.del(`/api/admin/roles/${custom.id}`)).status).toBe(200);
+      expect(await perms(holder.c)).not.toContain("event.registrations.view");
+      expect((await admin.del(`/api/admin/roles/${await roleId("admin")}`)).status).toBe(409);
+      expect(await db.auditLog.count({ where: { action: { in: ["role.create", "role.update", "role.delete"] }, targetId: custom.key } })).toBe(3);
+
+      // clean up
+      await db.role.delete({ where: { key: managerKey } });
+      await admin.post(`/api/admin/users/${jr.id}/roles`, { action: "revoke", role: "junior_president" });
     });
 
     it("lets admins manage divisions while blocking members and visitors", async () => {

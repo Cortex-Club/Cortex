@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { ROLE_LABEL, STAGE_LABEL } from "@/lib/constants";
+import { STAGE_LABEL, roleLabel } from "@/lib/constants";
 import { profileCompletion } from "@/server/profiles";
 import { getSetting } from "@/server/site";
 import { Act } from "@/components/ui/act";
@@ -70,7 +70,7 @@ export default async function Dashboard() {
     profile.divisionId ? db.division.findUnique({ where: { id: profile.divisionId }, select: { name: true } }).then((d) => d?.name ?? null) : Promise.resolve(null),
   ]);
   const authority = tiles.length > 0 || v.isLead;
-  const titles = [...new Set(v.roles.filter((r) => !["user", "member", "associate"].includes(r)).map((r) => ROLE_LABEL[r] ?? r))];
+  const titles = [...new Set(v.roles.filter((r) => !["user", "member", "associate"].includes(r)).map(roleLabel))];
   const savedCount = bookmarks.length + savedProblems.length;
   const upcoming = eventRegistrations.filter((r) => r.event.startsAt >= new Date());
   const first = v.name.split(" ")[0];
@@ -242,7 +242,7 @@ export default async function Dashboard() {
                   <div><dt className="muted">Status</dt><dd style={{ margin: 0 }}>{MEMBERSHIP_LABEL[v.membership]}</dd></div>
                   {app?.decidedAt && <div><dt className="muted">Approved on</dt><dd style={{ margin: 0 }}>{fmtDate(app.decidedAt)}</dd></div>}
                   {divisionName && <div><dt className="muted">Division</dt><dd style={{ margin: 0 }}>{divisionName}</dd></div>}
-                  <div><dt className="muted">Roles</dt><dd style={{ margin: 0 }}>{v.roles.map((role) => ROLE_LABEL[role] ?? role).join(", ") || "Learner"}</dd></div>
+                  <div><dt className="muted">Roles</dt><dd style={{ margin: 0 }}>{v.roles.map(roleLabel).join(", ") || "Learner"}</dd></div>
                 </dl>
               </section>
             </div>

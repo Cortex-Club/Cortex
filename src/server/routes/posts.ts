@@ -15,6 +15,10 @@ const mediaOrHttps = z
   .trim()
   .max(300)
   .refine((v) => /^\/media\/[\w-]+\.(png|jpg|webp|gif)$/.test(v) || /^https:\/\/\S+$/.test(v), "Use an uploaded image or an https:// link.");
+/** New covers must be uploaded: an outside image would let its host log every reader. An old outside cover may stay. */
+const checkCover = (next: string | null | undefined, current: string | null = null) => {
+  if (next && !next.startsWith("/media/") && next !== current) throw new HttpError(422, "Upload the cover image.", { coverUrl: "Upload the cover image instead of linking to another site." });
+};
 
 const postSchema = z.object({
   title: z.string().trim().min(5, "Give your article a clear title (5+ characters).").max(140),
@@ -68,6 +72,7 @@ posts.post("/", async (c) => {
   const v = need(c, "blog.create");
   await rateLimit(`post:create:${v.id}`, 15, 3600_000);
   const d = await body(c, postSchema);
+  checkCover(d.coverUrl);
   if (d.categoryId && !(await db.category.findUnique({ where: { id: d.categoryId } }))) throw new HttpError(422, "Unknown category.", { categoryId: "Pick a listed category." });
   const slug = await uniqueSlug(d.title, async (s) => !!(await db.post.findUnique({ where: { slug: s } })));
   const publish = d.status === "published";
@@ -96,6 +101,7 @@ posts.patch("/:id", async (c) => {
   if (!p || p.authorId !== v.id) throw new HttpError(404, "Article not found.");
   if (p.status === "removed") throw new HttpError(403, "This article was removed by a moderator and cannot be edited.");
   const d = await body(c, postSchema);
+  checkCover(d.coverUrl, p.coverUrl);
   if (d.categoryId && !(await db.category.findUnique({ where: { id: d.categoryId } }))) throw new HttpError(422, "Unknown category.", { categoryId: "Pick a listed category." });
   const publishNow = d.status === "published" && p.status !== "published";
   await db.post.update({

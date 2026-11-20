@@ -15,6 +15,9 @@ import { templates, type Rendered, type TemplateName } from "./templates";
  */
 
 const MAX_ATTEMPTS = 6;
+// Once a message is sent (or given up on) its body is no longer needed: drop it, so sign-in, reset and verify links
+// never sit in the database after delivery. Without SMTP (development, tests) the outbox is the only inbox, so it keeps them.
+const SPENT = { html: "", text: "" };
 const BACKOFF_MIN = [1, 5, 15, 60, 240, 720];
 
 let transporter: Transporter | null | undefined;
@@ -57,7 +60,7 @@ async function attempt(id: string) {
     } else {
       console.log(`\n[email:dev] to=${row.toEmail}\n  subject: ${row.subject}\n  ${row.text.split("\n").filter(Boolean).slice(0, 12).join("\n  ")}\n`);
     }
-    await db.emailOutbox.update({ where: { id }, data: { status: "sent", sentAt: new Date(), attempts: { increment: 1 }, lastError: null } });
+    await db.emailOutbox.update({ where: { id }, data: { status: "sent", sentAt: new Date(), attempts: { increment: 1 }, lastError: null, ...(t ? SPENT : {}) } });
   } catch (e) {
     const attempts = row.attempts + 1;
     const message = e instanceof Error ? e.message : String(e);
@@ -69,6 +72,7 @@ async function attempt(id: string) {
         attempts,
         lastError: message.slice(0, 500),
         status: final ? "failed" : "queued",
+        ...(final ? SPENT : {}),
         nextAttemptAt: new Date(Date.now() + BACKOFF_MIN[Math.min(attempts - 1, BACKOFF_MIN.length - 1)] * 60_000),
       },
     });

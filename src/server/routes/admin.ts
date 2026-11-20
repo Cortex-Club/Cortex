@@ -3,10 +3,10 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
-import { HttpError, grantRole, revokeRole } from "@/lib/auth";
+import { HttpError, grantRole, revokeRole, type Viewer } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { notifyUser, sendTemplate } from "@/lib/email";
-import { parseList, toList, uniqueSlug } from "@/lib/utils";
+import { parseList, slugify, toList, uniqueSlug } from "@/lib/utils";
 import { CHOICE_TYPES, QUESTION_TYPES, type QuestionType } from "@/lib/constants";
 import { body, need, ok, router } from "../core";
 import { decideApplication, appAnswers } from "../membership";
@@ -14,7 +14,7 @@ import { UPLOAD_DIR } from "../media";
 import { SETTING_DEFAULTS } from "../site";
 import { twoFactorOff } from "../two-factor";
 import { profileSchema, updateProfile } from "../profile-update";
-import { ADMIN_ROLE_KEYS, DIVISION_LEAD_ROLE_KEYS, MANAGEABLE_ROLE_KEYS } from "@/lib/permissions";
+import { ADMIN_ROLE_KEYS, CUSTOM_ROLE_PREFIX, DIVISION_LEAD_ROLE_KEYS, MANAGEABLE_ROLE_KEYS, PERMISSIONS, STAFF_PERMISSIONS, type Permission } from "@/lib/permissions";
 
 export const admin = router();
 
@@ -62,6 +62,7 @@ admin.patch("/users/:id/profile", async (c) => {
   const d = await body(c, profileSchema.pick({ username: true, displayName: true, avatarUrl: true, branch: true, academicYear: true, githubUrl: true, xUrl: true, bio: true }));
   const target = await db.user.findUnique({ where: { id: c.req.param("id") }, select: { id: true, profile: { select: { id: true } } } });
   if (!target?.profile) throw new HttpError(404, "User not found.");
+  await outranks(v, target.id);
   const r = await updateProfile(target.id, d, { canPickDivision: true });
   await audit(v.id, "user.profile_edit", { type: "user", id: target.id }, { fields: Object.keys(d) });
   return ok(c, r);
@@ -75,6 +76,7 @@ admin.post("/users/:id/status", async (c) => {
   const target = await db.user.findUnique({ where: { id }, include: { profile: true } });
   if (!target) throw new HttpError(404, "User not found.");
   if (target.accountStatus === "deleted") throw new HttpError(409, "This account was deleted by its owner and cannot be restored.");
+  await outranks(v, id);
   await db.user.update({ where: { id }, data: { accountStatus: d.action === "suspend" ? "suspended" : "active" } });
   if (d.action === "suspend") await db.session.deleteMany({ where: { userId: id } });
   await audit(v.id, d.action === "suspend" ? "user.suspend" : "user.restore", { type: "user", id }, { reason: d.reason });
@@ -92,6 +94,7 @@ admin.post("/users/:id/2fa/reset", async (c) => {
   const target = await db.user.findUnique({ where: { id }, include: { profile: true } });
   if (!target) throw new HttpError(404, "User not found.");
   if (!target.totpEnabledAt) throw new HttpError(409, "This account does not use two-factor login.");
+  await outranks(v, id);
   await db.$transaction([
     db.user.update({ where: { id }, data: twoFactorOff }),
     db.session.deleteMany({ where: { userId: id } }),
@@ -107,7 +110,20 @@ admin.post("/users/:id/roles", async (c) => {
   const d = await body(c, z.object({ action: z.enum(["grant", "revoke"]), role: z.string().min(1), divisionId: z.string().nullable().optional() }));
   const target = await db.user.findUnique({ where: { id } });
   if (!target) throw new HttpError(404, "User not found.");
-  if (!(MANAGEABLE_ROLE_KEYS as readonly string[]).includes(d.role)) throw new HttpError(422, "That role cannot be assigned here.");
+  const roleRow = await db.role.findUnique({ where: { key: d.role }, include: { permissions: { include: { permission: true } } } });
+  const editable = !!roleRow && !roleRow.isSystem; // Junior officers and roles admins created
+  if (!roleRow || !((MANAGEABLE_ROLE_KEYS as readonly string[]).includes(d.role) || editable)) throw new HttpError(422, "That role cannot be assigned here.");
+  // Every role, built-in or editable: a holder of role.assign through a narrower custom role must not be able to hand
+  // out (or take away) more than they hold, e.g. grant Administrator to a second account of their own.
+  const rolePerms = roleRow.permissions.map((rp) => rp.permission.key);
+  holdsAll(v, rolePerms, "You can only assign or remove a role whose permissions you hold yourself.");
+  if (d.action === "revoke" && id !== v.id) await outranks(v, id); // no demoting the officers above you
+  if (editable) {
+    if (d.action === "grant") {
+      if (!target.emailVerifiedAt || target.accountStatus !== "active") throw new HttpError(409, "Only verified, active accounts can receive this role.");
+      if (id === v.id && rolePerms.some((p) => (STAFF_PERMISSIONS as string[]).includes(p))) throw new HttpError(409, "A role with admin permissions must be assigned to another account.");
+    }
+  }
   const isDivisionLead = (DIVISION_LEAD_ROLE_KEYS as readonly string[]).includes(d.role);
   const isPrivileged = (ADMIN_ROLE_KEYS as readonly string[]).includes(d.role);
   if (d.action === "grant" && isPrivileged && id === v.id) throw new HttpError(409, "Administrative officer roles must be assigned to another verified account.");
@@ -151,6 +167,7 @@ admin.post("/users/:id/membership/revoke", async (c) => {
   const { reason } = await body(c, z.object({ reason: z.string().trim().max(500).optional() }));
   const u = await db.user.findUnique({ where: { id } });
   if (!u || u.membershipStatus !== "approved") throw new HttpError(404, "That user is not an approved member.");
+  await outranks(v, id); // this also removes division lead roles
   await db.user.update({ where: { id }, data: { membershipStatus: "none" } });
   await revokeRole(id, "member");
   await revokeRole(id, "associate");
@@ -158,6 +175,91 @@ admin.post("/users/:id/membership/revoke", async (c) => {
   await revokeRole(id, "cortex_team_lead");
   await db.chapterMember.updateMany({ where: { userId: id, status: "active" }, data: { status: "left", leftAt: new Date() } });
   await audit(v.id, "membership.revoke", { type: "user", id }, { reason });
+  return ok(c);
+});
+
+// ───────────── Editable roles (Junior officers and roles admins create) ─────────────
+// Built-in roles stay defined in src/lib/permissions.ts. Editable roles never count as administrative officers for
+// the "keep one admin" rule, and nobody can create, change, assign or delete one beyond their own permissions.
+
+/** Throws unless the viewer holds every permission listed: no one hands out (or takes away) more than they have. */
+function holdsAll(v: Viewer, perms: Iterable<string>, message: string) {
+  for (const p of perms) if (!v.perms.has(p)) throw new HttpError(403, message, { permissions: `Includes "${p}", which you do not have.` });
+}
+
+/** Acting on someone else's account (suspend, edit, reset 2FA, remove membership) needs every permission that account
+ *  holds, so a narrower custom role cannot lock out, rename or demote the officers above it. */
+async function outranks(v: Viewer, userId: string) {
+  const rows = await db.rolePermission.findMany({ where: { role: { users: { some: { userId } } } }, select: { permission: { select: { key: true } } } });
+  holdsAll(v, rows.map((r) => r.permission.key), "You can only manage accounts whose permissions you hold yourself.");
+}
+
+const roleSchema = z.object({
+  name: z.string().trim().min(2, "Give the role a name.").max(60),
+  description: z.string().trim().max(200).nullable().optional(),
+  permissions: z.array(z.enum(Object.keys(PERMISSIONS) as [Permission, ...Permission[]])).max(100).default([]),
+});
+
+async function permissionIds(keys: string[]) {
+  const rows = await db.permission.findMany({ where: { key: { in: keys } }, select: { id: true } });
+  if (rows.length !== new Set(keys).size) throw new HttpError(409, "Some permissions are missing from the database. Run the roles sync first.");
+  return rows.map((r) => r.id);
+}
+
+async function nameTaken(name: string, exceptId?: string) {
+  return !!(await db.role.findFirst({ where: { name: { equals: name, mode: "insensitive" }, ...(exceptId ? { id: { not: exceptId } } : {}) } }));
+}
+
+admin.post("/roles", async (c) => {
+  const v = need(c, "settings.manage");
+  const d = await body(c, roleSchema);
+  holdsAll(v, d.permissions, "You can only give a role permissions you hold yourself.");
+  if (await nameTaken(d.name)) throw new HttpError(409, "A role with that name already exists.", { name: "Already in use." });
+  const root = CUSTOM_ROLE_PREFIX + (slugify(d.name, 40).replace(/-/g, "_") || "role");
+  let key = root;
+  for (let i = 2; await db.role.findUnique({ where: { key } }); i++) key = `${root}_${i}`;
+  const ids = await permissionIds(d.permissions);
+  await db.role.create({ data: { key, name: d.name, description: d.description || null, isSystem: false, permissions: { create: ids.map((permissionId) => ({ permissionId })) } } });
+  await audit(v.id, "role.create", { type: "role", id: key }, { name: d.name, permissions: d.permissions });
+  return ok(c);
+});
+
+admin.put("/roles/:id", async (c) => {
+  const v = need(c, "settings.manage");
+  const d = await body(c, roleSchema);
+  const role = await db.role.findUnique({ where: { id: c.req.param("id") }, include: { permissions: { include: { permission: true } } } });
+  if (!role) throw new HttpError(404, "Role not found.");
+  if (role.isSystem) throw new HttpError(409, "Built-in roles cannot be edited here.");
+  const current = role.permissions.map((rp) => rp.permission.key);
+  holdsAll(v, [...current, ...d.permissions], "You can only edit a role within the permissions you hold yourself.");
+  if (current.some((p) => !(d.permissions as string[]).includes(p))) {
+    for (const h of await db.userRole.findMany({ where: { roleId: role.id, userId: { not: v.id } }, select: { userId: true }, distinct: ["userId"] })) await outranks(v, h.userId);
+  }
+  // Like self-assignment: nobody adds admin permissions to a role they hold, or those powers would outlive their
+  // own officer role being revoked. Another admin has to make that change.
+  const addsStaff = d.permissions.some((p) => (STAFF_PERMISSIONS as string[]).includes(p) && !current.includes(p));
+  if (addsStaff && (await db.userRole.count({ where: { roleId: role.id, userId: v.id } }))) throw new HttpError(409, "You hold this role: ask another admin to add admin permissions to it.", { permissions: "Another admin must add admin permissions to a role you hold." });
+  if (await nameTaken(d.name, role.id)) throw new HttpError(409, "A role with that name already exists.", { name: "Already in use." });
+  const ids = await permissionIds(d.permissions);
+  await db.$transaction([
+    db.role.update({ where: { id: role.id }, data: { name: d.name, description: d.description || null } }),
+    db.rolePermission.deleteMany({ where: { roleId: role.id } }),
+    db.rolePermission.createMany({ data: ids.map((permissionId) => ({ roleId: role.id, permissionId })) }),
+  ]);
+  await audit(v.id, "role.update", { type: "role", id: role.key }, { name: d.name, permissions: d.permissions });
+  return ok(c);
+});
+
+admin.delete("/roles/:id", async (c) => {
+  const v = need(c, "settings.manage");
+  const role = await db.role.findUnique({ where: { id: c.req.param("id") }, include: { permissions: { include: { permission: true } }, _count: { select: { users: true } } } });
+  if (!role) throw new HttpError(404, "Role not found.");
+  if (role.isSystem) throw new HttpError(409, "Built-in roles cannot be deleted.");
+  holdsAll(v, role.permissions.map((rp) => rp.permission.key), "You can only delete a role within the permissions you hold yourself.");
+  // Deleting a role takes it from everyone who holds it: only from people you could take it from one by one.
+  for (const h of await db.userRole.findMany({ where: { roleId: role.id, userId: { not: v.id } }, select: { userId: true }, distinct: ["userId"] })) await outranks(v, h.userId);
+  await db.role.delete({ where: { id: role.id } }); // its assignments go with it (cascade)
+  await audit(v.id, "role.delete", { type: "role", id: role.key }, { name: role.name, holders: role._count.users });
   return ok(c);
 });
 
@@ -361,7 +463,9 @@ admin.post("/posts/:id/moderate", async (c) => {
   const d = await body(c, z.object({ action: z.enum(["remove", "restore", "feature", "unfeature"]), reason: z.string().trim().max(500).optional() }));
   const post = await db.post.findUnique({ where: { id: c.req.param("id") } });
   if (!post) throw new HttpError(404, "Article not found.");
+  if (d.action === "restore" && post.status !== "removed") throw new HttpError(409, "Only removed articles can be restored.");
   if (d.action === "remove") {
+    if (post.status !== "published") throw new HttpError(409, "Only published articles can be removed.");
     if (!d.reason) throw new HttpError(422, "Give a reason so the author understands.", { reason: "Required." });
     await db.post.update({ where: { id: post.id }, data: { status: "removed", removedReason: d.reason, featured: false } });
     await audit(v.id, "post.remove", { type: "post", id: post.id }, { reason: d.reason });
@@ -382,6 +486,9 @@ admin.post("/comments/:id/moderate", async (c) => {
   const d = await body(c, z.object({ action: z.enum(["hide", "remove", "restore"]), reason: z.string().trim().max(500).optional() }));
   const cm = await db.comment.findUnique({ where: { id: c.req.param("id") }, include: { post: true } });
   if (!cm) throw new HttpError(404, "Comment not found.");
+  // "Removed" also means the author deleted it themselves, so only a hidden comment can come back.
+  if (d.action === "restore" && cm.status !== "hidden") throw new HttpError(409, "Only hidden comments can be restored.");
+  if (d.action === "hide" && cm.status !== "visible") throw new HttpError(409, "Only visible comments can be hidden.");
   const status = d.action === "hide" ? "hidden" : d.action === "remove" ? "removed" : "visible";
   await db.comment.update({ where: { id: cm.id }, data: { status } });
   await audit(v.id, d.action === "hide" ? "comment.hide" : d.action === "remove" ? "comment.remove" : "comment.restore", { type: "comment", id: cm.id }, { reason: d.reason });
@@ -419,10 +526,10 @@ admin.post("/reports/:id/resolve", async (c) => {
   if (!r) throw new HttpError(404, "Report not found.");
   if (d.action !== "dismiss") {
     if (r.targetType === "comment") {
-      await db.comment.update({ where: { id: r.targetId }, data: { status: d.action === "hide" ? "hidden" : "removed" } }).catch(() => {});
+      await db.comment.updateMany({ where: { id: r.targetId, status: d.action === "hide" ? "visible" : { in: ["visible", "hidden"] } }, data: { status: d.action === "hide" ? "hidden" : "removed" } });
     } else {
       if (!v.perms.has("blog.moderate")) throw new HttpError(403, "You do not have permission to remove articles.");
-      await db.post.update({ where: { id: r.targetId }, data: { status: "removed", removedReason: d.note || "Removed after a report", featured: false } }).catch(() => {});
+      await db.post.updateMany({ where: { id: r.targetId, status: "published" }, data: { status: "removed", removedReason: d.note || "Removed after a report", featured: false } });
     }
   }
   await db.report.updateMany({ where: { targetType: r.targetType, targetId: r.targetId, status: "open" }, data: { status: d.action === "dismiss" ? "dismissed" : "actioned", resolvedById: v.id, resolution: d.note, resolvedAt: new Date() } });
@@ -492,8 +599,8 @@ const settingSchemas = {
 admin.put("/site/:key", async (c) => {
   const v = need(c, "site.manage");
   const key = c.req.param("key") as keyof typeof settingSchemas;
-  const schema = settingSchemas[key];
-  if (!schema || !(key in SETTING_DEFAULTS)) throw new HttpError(404, "Unknown setting.");
+  const schema = Object.hasOwn(settingSchemas, key) ? settingSchemas[key] : undefined; // not "constructor", "__proto__"…
+  if (!schema || !Object.hasOwn(SETTING_DEFAULTS, key)) throw new HttpError(404, "Unknown setting.");
   const d = await body(c, schema);
   await db.siteSetting.upsert({ where: { key }, update: { value: JSON.stringify(d) }, create: { key, value: JSON.stringify(d) } });
   await audit(v.id, "site.update", { type: "setting", id: key });
@@ -606,9 +713,13 @@ admin.post("/leadership/:id/vacate", async (c) => {
   if (!current) throw new HttpError(404, "Position not found.");
   const linked = current.profileSlug ? await db.profile.findUnique({ where: { slug: current.profileSlug }, select: { userId: true } }) : null;
   if (linked) {
-    const officerRole: Record<string, string> = { President: "president", "Vice President": "vice_president", "Faculty Coordinator": "faculty_coordinator" };
+    // Vacating revokes the officer and lead roles below, so it needs what revoking them in Users & roles needs.
+    if (!v.perms.has("role.assign")) throw new HttpError(403, "Vacating a linked position removes its role: ask someone who can assign roles.");
+    await outranks(v, linked.userId);
+    const officerRole: Record<string, string> = { President: "president", "Vice President": "vice_president", "Faculty Coordinator": "faculty_coordinator", "Junior President": "junior_president", "Junior Vice President": "junior_vice_president" };
     const role = officerRole[current.title];
-    if (role) {
+    if (role && !(ADMIN_ROLE_KEYS as readonly string[]).includes(role)) await revokeRole(linked.userId, role);
+    else if (role) {
       const otherAdmins = await db.userRole.count({ where: { userId: { not: linked.userId }, role: { key: { in: [...ADMIN_ROLE_KEYS] } }, user: { accountStatus: "active", emailVerifiedAt: { not: null } } } });
       const retainedOnSameAccount = await db.userRole.count({ where: { userId: linked.userId, role: { key: { in: [...ADMIN_ROLE_KEYS].filter((key) => key !== role) } } } });
       if (!otherAdmins && !retainedOnSameAccount) throw new HttpError(409, "Keep at least one verified, active administrative officer assigned before vacating this position.");
