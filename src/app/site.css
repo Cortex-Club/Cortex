@@ -125,7 +125,7 @@ html.menu-open { overflow: hidden; }
 
 
 /* Header logo: the media-kit wordmark, swapped by theme. */
-.brand-logo { display: block; height: 26px; width: auto; }
+.brand-logo { display: block; height: 20px; width: auto; }
 .brand-logo.on-light, :root[data-theme="light"] .brand-logo.on-dark { display: none; }
 :root[data-theme="light"] .brand-logo.on-light { display: block; }
-@media (max-width: 560px) { .brand-logo { height: 21px; } }
+@media (max-width: 560px) { .brand-logo { height: 17px; } }
