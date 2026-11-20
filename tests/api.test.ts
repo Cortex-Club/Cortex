@@ -337,6 +337,19 @@ d("CORTEX API", () => {
   });
 
   describe("blog, discussion & moderation", () => {
+    it("never brings back a comment its author deleted", async () => {
+      const author = await makeMember(admin, "Restore Author");
+      const commenter = await registerVerified("Restore Commenter");
+      const post = await author.c.post("/api/posts", { title: "A post about restoring", content: "hello there", status: "published" });
+      const q = await commenter.c.post(`/api/posts/${post.data.id}/comments`, { body: "Something I will delete myself" });
+      expect(q.status).toBe(200);
+      const cid = (await db.comment.findFirstOrThrow({ where: { postId: post.data.id, authorId: commenter.id } })).id;
+      expect((await commenter.c.del(`/api/comments/${cid}`)).status).toBe(200);
+      expect((await admin.post(`/api/admin/comments/${cid}/moderate`, { action: "hide" })).status).toBe(409);
+      expect((await admin.post(`/api/admin/comments/${cid}/moderate`, { action: "restore" })).status).toBe(409);
+      expect((await db.comment.findUniqueOrThrow({ where: { id: cid } })).status).toBe("removed");
+    });
+
     it("runs the full authoring and Q&A lifecycle with emails, votes and moderation", async () => {
       const author = await makeMember(admin, "Blog Author");
       const asker = await registerVerified("Quest Ioner");
@@ -352,6 +365,7 @@ d("CORTEX API", () => {
       expect((await author.c.patch(`/api/posts/${id}`, { title: "Understanding gradient descent", content: "x", coverUrl: "https://example.com/c.png", status: "draft" })).status).toBe(422);
       // "Restore" only undoes a moderator's removal: it never publishes someone's draft.
       expect((await admin.post(`/api/admin/posts/${id}/moderate`, { action: "restore" })).status).toBe(409);
+      expect((await admin.post(`/api/admin/posts/${id}/moderate`, { action: "remove", reason: "x" })).status).toBe(409); // nor remove-then-restore
       expect((await new Client().get(`/api/posts/${slug}`)).status).toBe(404);
       expect((await author.c.get(`/api/posts/${slug}`)).status).toBe(200);
       expect((await author.c.patch(`/api/posts/${id}`, { title: "Understanding gradient descent", content: "Updated body text here", categoryId: cats[1].id, status: "published", tags: ["basics"], references: [] })).status).toBe(200);
@@ -660,6 +674,7 @@ d("CORTEX API", () => {
       expect((await admin.post(`/api/admin/users/${alt.id}/roles`, { action: "grant", role: sharedRole.key })).status).toBe(200);
       expect((await manager.c.post(`/api/admin/users/${alt.id}/roles`, { action: "revoke", role: sharedRole.key })).status).toBe(403);
       expect((await manager.c.del(`/api/admin/roles/${sharedRole.id}`)).status).toBe(403);
+      expect((await manager.c.put(`/api/admin/roles/${sharedRole.id}`, { name: shared, permissions: [] })).status).toBe(403); // stripping it from alt by editing
       expect((await admin.del(`/api/admin/roles/${sharedRole.id}`)).status).toBe(200);
       // …and a role with admin permissions can't be self-assigned even when you hold them.
       expect((await manager.c.post(`/api/admin/users/${manager.id}/roles`, { action: "grant", role: managerKey })).status).toBe(409);

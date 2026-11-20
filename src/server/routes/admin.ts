@@ -232,6 +232,9 @@ admin.put("/roles/:id", async (c) => {
   if (role.isSystem) throw new HttpError(409, "Built-in roles cannot be edited here.");
   const current = role.permissions.map((rp) => rp.permission.key);
   holdsAll(v, [...current, ...d.permissions], "You can only edit a role within the permissions you hold yourself.");
+  if (current.some((p) => !(d.permissions as string[]).includes(p))) {
+    for (const h of await db.userRole.findMany({ where: { roleId: role.id, userId: { not: v.id } }, select: { userId: true }, distinct: ["userId"] })) await outranks(v, h.userId);
+  }
   // Like self-assignment: nobody adds admin permissions to a role they hold, or those powers would outlive their
   // own officer role being revoked. Another admin has to make that change.
   const addsStaff = d.permissions.some((p) => (STAFF_PERMISSIONS as string[]).includes(p) && !current.includes(p));
@@ -462,6 +465,7 @@ admin.post("/posts/:id/moderate", async (c) => {
   if (!post) throw new HttpError(404, "Article not found.");
   if (d.action === "restore" && post.status !== "removed") throw new HttpError(409, "Only removed articles can be restored.");
   if (d.action === "remove") {
+    if (post.status !== "published") throw new HttpError(409, "Only published articles can be removed.");
     if (!d.reason) throw new HttpError(422, "Give a reason so the author understands.", { reason: "Required." });
     await db.post.update({ where: { id: post.id }, data: { status: "removed", removedReason: d.reason, featured: false } });
     await audit(v.id, "post.remove", { type: "post", id: post.id }, { reason: d.reason });
@@ -484,6 +488,7 @@ admin.post("/comments/:id/moderate", async (c) => {
   if (!cm) throw new HttpError(404, "Comment not found.");
   // "Removed" also means the author deleted it themselves, so only a hidden comment can come back.
   if (d.action === "restore" && cm.status !== "hidden") throw new HttpError(409, "Only hidden comments can be restored.");
+  if (d.action === "hide" && cm.status !== "visible") throw new HttpError(409, "Only visible comments can be hidden.");
   const status = d.action === "hide" ? "hidden" : d.action === "remove" ? "removed" : "visible";
   await db.comment.update({ where: { id: cm.id }, data: { status } });
   await audit(v.id, d.action === "hide" ? "comment.hide" : d.action === "remove" ? "comment.remove" : "comment.restore", { type: "comment", id: cm.id }, { reason: d.reason });
@@ -521,10 +526,10 @@ admin.post("/reports/:id/resolve", async (c) => {
   if (!r) throw new HttpError(404, "Report not found.");
   if (d.action !== "dismiss") {
     if (r.targetType === "comment") {
-      await db.comment.update({ where: { id: r.targetId }, data: { status: d.action === "hide" ? "hidden" : "removed" } }).catch(() => {});
+      await db.comment.updateMany({ where: { id: r.targetId, status: d.action === "hide" ? "visible" : { in: ["visible", "hidden"] } }, data: { status: d.action === "hide" ? "hidden" : "removed" } });
     } else {
       if (!v.perms.has("blog.moderate")) throw new HttpError(403, "You do not have permission to remove articles.");
-      await db.post.update({ where: { id: r.targetId }, data: { status: "removed", removedReason: d.note || "Removed after a report", featured: false } }).catch(() => {});
+      await db.post.updateMany({ where: { id: r.targetId, status: "published" }, data: { status: "removed", removedReason: d.note || "Removed after a report", featured: false } });
     }
   }
   await db.report.updateMany({ where: { targetType: r.targetType, targetId: r.targetId, status: "open" }, data: { status: d.action === "dismiss" ? "dismissed" : "actioned", resolvedById: v.id, resolution: d.note, resolvedAt: new Date() } });
