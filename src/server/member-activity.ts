@@ -2,15 +2,16 @@ import { db } from "@/lib/db";
 
 /**
  * Public activity for a profile page: counts, a year of daily contributions and badges earned from them.
- * Callers must already have checked the profile may be shown (getMember). Only public or published work is
- * counted, and only as numbers: nothing private is listed.
+ * Callers must already have checked the profile may be shown (getMember). Everyone sees public work only: published
+ * articles, visible discussion posts and accepted solutions to approved challenges. Learning progress and event
+ * attendance are personal, so they count only when the owner looks at their own profile (`own`).
  */
 export type Badge = { key: string; name: string; detail: string; icon: "pen" | "chat" | "trophy" | "path" | "calendar" | "team" };
 
 const DAY = 86_400_000;
 const dayKey = (d: Date) => d.toISOString().slice(0, 10);
 
-export async function memberActivity(slug: string) {
+export async function memberActivity(slug: string, own: boolean) {
   const profile = await db.profile.findUnique({ where: { slug }, select: { userId: true, user: { select: { createdAt: true } } } });
   if (!profile) return null;
   const userId = profile.userId;
@@ -18,9 +19,9 @@ export async function memberActivity(slug: string) {
   const [posts, comments, topics, solved, events, teams] = await Promise.all([
     db.post.findMany({ where: { authorId: userId, status: "published" }, select: { publishedAt: true } }),
     db.comment.findMany({ where: { authorId: userId, status: "visible", post: { status: "published" } }, select: { createdAt: true, kind: true } }),
-    db.topicProgress.findMany({ where: { userId }, select: { completedAt: true } }),
-    db.problemSubmission.findMany({ where: { userId, status: "accepted" }, select: { updatedAt: true } }),
-    db.eventRegistration.count({ where: { userId, status: "confirmed", event: { startsAt: { lt: new Date() } } } }),
+    own ? db.topicProgress.findMany({ where: { userId }, select: { completedAt: true } }) : Promise.resolve([]),
+    db.problemSubmission.findMany({ where: { userId, status: "accepted", problem: { approval: "approved" } }, select: { updatedAt: true } }),
+    own ? db.eventRegistration.count({ where: { userId, status: "confirmed", event: { startsAt: { lt: new Date() } } } }) : Promise.resolve(0),
     db.teamMember.count({ where: { userId, team: { status: { not: "archived" } } } }),
   ]);
 

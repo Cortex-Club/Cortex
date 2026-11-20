@@ -24,9 +24,9 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
   const viewer = await getViewer();
   const m = await getMember(viewer, slug); // decides whether this profile may be shown at all
   if (!m) notFound();
-  const a = (await memberActivity(slug))!;
   const p = m.profile;
   const isOwner = viewer?.slug === p.slug;
+  const a = (await memberActivity(slug, isOwner))!; // learning progress and events count only for the owner
   const canSeeContact = !!viewer?.isMember;
   const cells = activityGrid(a.days);
   // Month labels: the column where each month's first Sunday falls.
@@ -89,14 +89,14 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
           <div className="tiles">
             <div className="tile"><b>{a.counts.articles}</b><span>Articles</span></div>
             <div className="tile"><b>{a.counts.answers}</b><span>Answers</span></div>
-            <div className="tile"><b>{a.counts.topics}</b><span>Topics completed</span></div>
+            {isOwner ? <div className="tile"><b>{a.counts.topics}</b><span>Topics completed</span></div> : <div className="tile"><b>{a.counts.solved}</b><span>Solutions</span></div>}
             <div className="tile"><b>{a.counts.teams}</b><span>Teams</span></div>
           </div>
 
           <section className="profile-section" aria-labelledby="act-h">
             <h2 id="act-h">{a.total} {a.total === 1 ? "contribution" : "contributions"} in the last year</h2>
             <div className="heatmap-scroll">
-              <div className="heatmap" role="img" aria-label={`${a.total} contributions in the last year: articles, discussion posts, completed topics and accepted solutions.`}>
+              <div className="heatmap" role="img" aria-label={`${a.total} contributions in the last year: articles, discussion posts${isOwner ? ", completed topics" : ""} and accepted solutions.`}>
                 <div className="heatmap-months" aria-hidden="true">{months.map((mo) => <span key={`${mo.col}-${mo.label}`} style={{ gridColumn: mo.col + 1 }}>{mo.label}</span>)}</div>
                 <div className="heatmap-cells" aria-hidden="true">
                   {cells.map((c) => <i key={c.date} data-l={c.level} title={`${c.n || "No"} ${c.n === 1 ? "contribution" : "contributions"} on ${c.date}`} />)}
