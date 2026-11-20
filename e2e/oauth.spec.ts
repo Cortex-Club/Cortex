@@ -30,10 +30,11 @@ test("Continue with Google creates a verified, password-less account", async ({ 
   expect(user).toMatchObject({ email, name: "Google Newcomer", emailVerified: true });
   expect((await userByEmail(email)).passwordHash).toBeNull();
 
-  await page.goto("/dashboard/settings");
+  await page.goto("/dashboard/settings/account");
   await expect(page.getByRole("heading", { name: "Set a password" })).toBeVisible();
+  await page.goto("/dashboard/settings/connections");
   await expect(page.getByRole("button", { name: "Disconnect" })).toBeVisible(); // Google is connected
-  await expect(page.getByRole("link", { name: "Connect" })).toBeVisible(); // GitHub is not
+  await expect(page.getByRole("link", { name: "Connect", exact: true })).toBeVisible(); // GitHub is not
 });
 
 test("GitHub sign-in links to the existing account with the same verified email", async ({ page, browser, baseURL }) => {
@@ -91,7 +92,7 @@ test("a provider email that is not verified is refused", async ({ page, baseURL 
 test("connect and disconnect from Settings", async ({ page, baseURL }) => {
   const u = await signedInUser(page, baseURL!, "Settings Linker");
   await oauthAs(page, baseURL!, { id: `g-${uniq()}`, email: u.email, verified: true, name: "Settings Linker" });
-  await page.goto("/dashboard/settings");
+  await page.goto("/dashboard/settings/connections");
   const google = page.locator(".connected li", { hasText: "Google" });
   await google.getByRole("link", { name: "Connect" }).click();
   await expect(page).toHaveURL(/oauth_linked=google/);
@@ -108,7 +109,7 @@ test("connecting a new sign-in method needs a recent sign-in", async ({ page, ba
   // As if this session cookie had been stolen an hour ago.
   await sql(`UPDATE "Session" SET "createdAt" = now() - interval '1 hour' WHERE "userId" = $1`, u.id);
   await oauthAs(page, baseURL!, { id: `g-${uniq()}`, email: `thief-${uniq()}@e2e.cortex`, verified: true, name: "Thief" });
-  await page.goto("/dashboard/settings");
+  await page.goto("/dashboard/settings/connections");
   await page.locator(".connected li", { hasText: "Google" }).getByRole("link", { name: "Connect" }).click();
   await expect(page).toHaveURL(/oauth_error=reauth/);
   await expect(page.getByText("sign in again, then connect it within 10 minutes")).toBeVisible();

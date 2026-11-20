@@ -95,7 +95,7 @@ teams.post("/:id/invites", async (c) => {
   if (team.members.length >= team.maxSize) throw new HttpError(409, "This team is full.");
   if (await db.teamRequest.findFirst({ where: { teamId: team.id, userId: target.userId, status: "pending" } })) throw new HttpError(409, "There is already a pending request or invitation for that member.");
   const r = await db.teamRequest.create({ data: { teamId: team.id, userId: target.userId, type: "invite", initiatedBy: v.id } });
-  void notifyUser(target.userId, "teams", "teamInvite", (u) => ({ name: u.name, inviter: v.name, team: team.name, url: `${appUrl()}/dashboard#teams` }), `tinv:${r.id}`);
+  void notifyUser(target.userId, "teams", "teamInvite", (u) => ({ name: u.name, inviter: v.name, team: team.name, url: `${appUrl()}/dashboard/teams` }), `tinv:${r.id}`);
   return ok(c, { id: r.id });
 });
 

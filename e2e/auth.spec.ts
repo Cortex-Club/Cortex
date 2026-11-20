@@ -62,7 +62,7 @@ test("the dashboard and settings need a signed-in user", async ({ page }) => {
 test("turn on two-factor login in Settings, then sign in with a code", async ({ page, baseURL }) => {
   test.setTimeout(90_000);
   const { email, id } = await signedInUser(page, baseURL!, "Ui Two Factor");
-  await page.goto("/dashboard/settings");
+  await page.goto("/dashboard/settings/account");
   const card = page.locator("section", { has: page.locator("#s-2fa") });
   await card.getByLabel("Current password").fill(PASSWORD);
   await card.getByRole("button", { name: "Set up two-factor login" }).click();
