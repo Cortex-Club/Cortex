@@ -613,6 +613,20 @@ d("CORTEX API", () => {
       expect((await manager.c.put(`/api/admin/roles/${own.id}`, { name: ownName, permissions: ["profile.edit_own"] })).status).toBe(200);
       expect((await admin.put(`/api/admin/roles/${own.id}`, { name: ownName, permissions: ["user.manage"] })).status).toBe(200);
       await db.role.delete({ where: { id: own.id } });
+      // Nor can it act on accounts above it: suspend, rename or reset an Administrator, or vacate their position.
+      const adminUser = await db.user.findUniqueOrThrow({ where: { email: process.env.SEED_ADMIN_EMAIL ?? "admin@cortex.local" }, include: { profile: true } });
+      expect((await manager.c.post(`/api/admin/users/${adminUser.id}/status`, { action: "suspend" })).status).toBe(403);
+      expect((await manager.c.patch(`/api/admin/users/${adminUser.id}/profile`, { displayName: "Hijacked" })).status).toBe(403);
+      expect((await db.user.findUniqueOrThrow({ where: { id: adminUser.id } })).accountStatus).toBe("active");
+      const siteName = `Site Editor ${uniq()}`;
+      expect((await admin.post("/api/admin/roles", { name: siteName, permissions: ["site.manage"] })).status).toBe(200);
+      const siteRole = await db.role.findFirstOrThrow({ where: { name: siteName } });
+      const editor = await registerVerified("Site Editor");
+      expect((await admin.post(`/api/admin/users/${editor.id}/roles`, { action: "grant", role: siteRole.key })).status).toBe(200);
+      const seat = await db.leadershipEntry.create({ data: { group: "leadership", title: "President", name: adminUser.profile!.displayName, profileSlug: adminUser.profile!.slug, year: 2099 } });
+      expect((await editor.c.post(`/api/admin/leadership/${seat.id}/vacate`, {})).status).toBe(403);
+      await db.leadershipEntry.delete({ where: { id: seat.id } });
+      await db.role.delete({ where: { id: siteRole.id } });
       // …and a role with admin permissions can't be self-assigned even when you hold them.
       expect((await manager.c.post(`/api/admin/users/${manager.id}/roles`, { action: "grant", role: managerKey })).status).toBe(409);
 

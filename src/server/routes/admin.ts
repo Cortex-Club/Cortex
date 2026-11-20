@@ -62,6 +62,7 @@ admin.patch("/users/:id/profile", async (c) => {
   const d = await body(c, profileSchema.pick({ username: true, displayName: true, avatarUrl: true, branch: true, academicYear: true, githubUrl: true, xUrl: true, bio: true }));
   const target = await db.user.findUnique({ where: { id: c.req.param("id") }, select: { id: true, profile: { select: { id: true } } } });
   if (!target?.profile) throw new HttpError(404, "User not found.");
+  await outranks(v, target.id);
   const r = await updateProfile(target.id, d, { canPickDivision: true });
   await audit(v.id, "user.profile_edit", { type: "user", id: target.id }, { fields: Object.keys(d) });
   return ok(c, r);
@@ -75,6 +76,7 @@ admin.post("/users/:id/status", async (c) => {
   const target = await db.user.findUnique({ where: { id }, include: { profile: true } });
   if (!target) throw new HttpError(404, "User not found.");
   if (target.accountStatus === "deleted") throw new HttpError(409, "This account was deleted by its owner and cannot be restored.");
+  await outranks(v, id);
   await db.user.update({ where: { id }, data: { accountStatus: d.action === "suspend" ? "suspended" : "active" } });
   if (d.action === "suspend") await db.session.deleteMany({ where: { userId: id } });
   await audit(v.id, d.action === "suspend" ? "user.suspend" : "user.restore", { type: "user", id }, { reason: d.reason });
@@ -92,6 +94,7 @@ admin.post("/users/:id/2fa/reset", async (c) => {
   const target = await db.user.findUnique({ where: { id }, include: { profile: true } });
   if (!target) throw new HttpError(404, "User not found.");
   if (!target.totpEnabledAt) throw new HttpError(409, "This account does not use two-factor login.");
+  await outranks(v, id);
   await db.$transaction([
     db.user.update({ where: { id }, data: twoFactorOff }),
     db.session.deleteMany({ where: { userId: id } }),
@@ -163,6 +166,7 @@ admin.post("/users/:id/membership/revoke", async (c) => {
   const { reason } = await body(c, z.object({ reason: z.string().trim().max(500).optional() }));
   const u = await db.user.findUnique({ where: { id } });
   if (!u || u.membershipStatus !== "approved") throw new HttpError(404, "That user is not an approved member.");
+  await outranks(v, id); // this also removes division lead roles
   await db.user.update({ where: { id }, data: { membershipStatus: "none" } });
   await revokeRole(id, "member");
   await revokeRole(id, "associate");
@@ -180,6 +184,13 @@ admin.post("/users/:id/membership/revoke", async (c) => {
 /** Throws unless the viewer holds every permission listed: no one hands out (or takes away) more than they have. */
 function holdsAll(v: Viewer, perms: Iterable<string>, message: string) {
   for (const p of perms) if (!v.perms.has(p)) throw new HttpError(403, message, { permissions: `Includes "${p}", which you do not have.` });
+}
+
+/** Acting on someone else's account (suspend, edit, reset 2FA, remove membership) needs every permission that account
+ *  holds, so a narrower custom role cannot lock out, rename or demote the officers above it. */
+async function outranks(v: Viewer, userId: string) {
+  const rows = await db.rolePermission.findMany({ where: { role: { users: { some: { userId } } } }, select: { permission: { select: { key: true } } } });
+  holdsAll(v, rows.map((r) => r.permission.key), "You can only manage accounts whose permissions you hold yourself.");
 }
 
 const roleSchema = z.object({
@@ -577,8 +588,8 @@ const settingSchemas = {
 admin.put("/site/:key", async (c) => {
   const v = need(c, "site.manage");
   const key = c.req.param("key") as keyof typeof settingSchemas;
-  const schema = settingSchemas[key];
-  if (!schema || !(key in SETTING_DEFAULTS)) throw new HttpError(404, "Unknown setting.");
+  const schema = Object.hasOwn(settingSchemas, key) ? settingSchemas[key] : undefined; // not "constructor", "__proto__"…
+  if (!schema || !Object.hasOwn(SETTING_DEFAULTS, key)) throw new HttpError(404, "Unknown setting.");
   const d = await body(c, schema);
   await db.siteSetting.upsert({ where: { key }, update: { value: JSON.stringify(d) }, create: { key, value: JSON.stringify(d) } });
   await audit(v.id, "site.update", { type: "setting", id: key });
@@ -691,6 +702,9 @@ admin.post("/leadership/:id/vacate", async (c) => {
   if (!current) throw new HttpError(404, "Position not found.");
   const linked = current.profileSlug ? await db.profile.findUnique({ where: { slug: current.profileSlug }, select: { userId: true } }) : null;
   if (linked) {
+    // Vacating revokes the officer and lead roles below, so it needs what revoking them in Users & roles needs.
+    if (!v.perms.has("role.assign")) throw new HttpError(403, "Vacating a linked position removes its role: ask someone who can assign roles.");
+    await outranks(v, linked.userId);
     const officerRole: Record<string, string> = { President: "president", "Vice President": "vice_president", "Faculty Coordinator": "faculty_coordinator", "Junior President": "junior_president", "Junior Vice President": "junior_vice_president" };
     const role = officerRole[current.title];
     if (role && !(ADMIN_ROLE_KEYS as readonly string[]).includes(role)) await revokeRole(linked.userId, role);
