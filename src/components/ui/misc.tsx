@@ -4,11 +4,11 @@ import type { ReactNode } from "react";
 import { initials } from "@/lib/utils";
 import { MazeC } from "../brand/logo";
 
-export function Avatar({ name, src, size }: { name: string; src?: string | null; size?: "md" | "lg" }) {
+export function Avatar({ name, src, size }: { name: string; src?: string | null; size?: "md" | "lg" | "xl" }) {
   const localMedia = !!src && src.startsWith("/media/");
   return (
     <span className={`avatar ${size ?? ""}`} aria-hidden="true">
-      {src ? localMedia ? <Image src={src} alt="" width={80} height={80} sizes={size === "lg" ? "64px" : "44px"} /> : <img src={src} alt="" loading="lazy" /> : initials(name)}
+      {src ? localMedia ? <Image src={src} alt="" width={size === "xl" ? 256 : 80} height={size === "xl" ? 256 : 80} sizes={size === "xl" ? "128px" : size === "lg" ? "64px" : "44px"} /> : <img src={src} alt="" loading="lazy" /> : initials(name)}
     </span>
   );
 }
