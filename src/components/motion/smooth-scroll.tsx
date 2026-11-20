@@ -10,9 +10,11 @@ import type Lenis from "lenis";
  */
 export function SmoothScroll() {
   const path = usePathname();
+  // Admin, Dashboard and Settings are forms, tables and a sidebar with its own scroll: native scrolling there.
+  const app = /^\/(admin|dashboard)(\/|$)/.test(path);
 
   useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (app || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let stop = () => {};
     let cancelled = false;
     // Lenis and GSAP arrive just after the page is interactive instead of in its first download.
@@ -31,7 +33,7 @@ export function SmoothScroll() {
       };
     });
     return () => { cancelled = true; stop(); };
-  }, []);
+  }, [app]);
 
   useEffect(() => {
     if (!location.hash) {
