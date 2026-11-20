@@ -21,6 +21,9 @@ const FAQ: [string, string][] = [
   ["Do I need to be a member to attend CORTEX events?", "No. Event registration is open to visitors; members and Learner accounts are not required unless an event says otherwise."],
 ];
 
+// Admin question types → form controls ("checkbox" questions are a group of boxes; "phone" is a tel input).
+const QUESTION_FIELD: Record<string, FieldDef["type"]> = { text: "text", textarea: "textarea", number: "number", email: "email", url: "url", phone: "tel", date: "date", select: "select", radio: "radio", checkbox: "checkboxes" };
+
 export const metadata: Metadata = { title: "Join CORTEX", description: "CORTEX welcomes interested students from every branch. Learn how Community membership auditions work and when applications open." };
 export const dynamic = "force-dynamic";
 
@@ -45,9 +48,9 @@ export default async function JoinPage() {
     { name: "skills", label: "Skills", type: "list", placeholder: "e.g. Python, SQL, PyTorch" },
     { name: "githubUrl", label: "GitHub profile", type: "url", placeholder: "https://github.com/you" },
     { name: "xUrl", label: "X profile", type: "url", placeholder: "https://x.com/you" },
-    { name: "experience", label: "Projects & experience", type: "textarea", rows: 4 },
-    { name: "motivation", label: "Why do you want to join CORTEX?", type: "textarea", rows: 5, required: true, help: "At least 30 characters." },
-    ...extra.map((f): FieldDef => ({ name: `answers.${f.key}`, label: f.label, help: f.help ?? undefined, required: f.required, type: f.type === "select" ? "select" : f.type === "textarea" ? "textarea" : "text", options: parseList(f.options).map((o) => ({ value: o, label: o })) })),
+    { name: "experience", label: "Projects you have built", type: "textarea", rows: 4, full: true, help: "For each: the problem, your role, the tools you used and the result." },
+    { name: "motivation", label: "Why do you want to join CORTEX?", type: "textarea", rows: 5, required: true, full: true, help: "At least 30 characters." },
+    ...extra.map((f): FieldDef => ({ name: `answers.${f.key}`, label: f.label, help: f.help ?? undefined, required: f.required, type: QUESTION_FIELD[f.type] ?? "text", full: f.type === "textarea" || f.type === "radio" || f.type === "checkbox", min: f.min, max: f.max, options: parseList(f.options).map((o) => ({ value: o, label: o })) })),
   ];
 
   return (

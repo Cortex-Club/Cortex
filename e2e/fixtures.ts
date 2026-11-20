@@ -1,5 +1,6 @@
 import { test as base, expect, type APIRequestContext, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
 import { Pool } from "pg";
+import { sampleAnswers, type QuestionRow } from "../tests/join-answers";
 
 export { expect };
 
@@ -11,6 +12,9 @@ export async function sql<T = Record<string, unknown>>(text: string, ...values: 
 }
 
 export const PASSWORD = "Sup3rSecret-pass";
+
+/** Valid answers for the required admin-managed join questions currently active. */
+export const joinAnswers = async () => sampleAnswers(await sql<QuestionRow>(`SELECT key, type, options, min, max FROM "ApplicationField" WHERE form = 'join' AND active AND required`));
 export const uniq = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const randomIp = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
 
@@ -72,7 +76,7 @@ export async function adminSession(browser: Browser, baseURL: string, device: Br
 /** Turn a verified account into an approved member (apply + admin approval through the API). */
 export async function makeMember(page: Page, browser: Browser, baseURL: string, name: string) {
   const u = await signedInUser(page, baseURL, name);
-  const apply = await api(page.request, baseURL, "/api/membership", { fullName: name, branch: "CSE", academicYear: "2nd year", interests: ["nlp"], skills: ["python"], motivation: "I want to build and learn with other people who care about AI." });
+  const apply = await api(page.request, baseURL, "/api/membership", { fullName: name, branch: "CSE", academicYear: "2nd year", interests: ["nlp"], skills: ["python"], motivation: "I want to build and learn with other people who care about AI.", answers: await joinAnswers() });
   expect(apply.status, JSON.stringify(apply.data)).toBe(200);
   const [app] = await sql<{ id: string }>(`SELECT id FROM "MembershipApplication" WHERE "userId" = $1 ORDER BY "createdAt" DESC LIMIT 1`, u.id);
   const admin = await adminSession(browser, baseURL);

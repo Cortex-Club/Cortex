@@ -13,6 +13,7 @@ import { Hono } from "hono";
 import { jsonLdString } from "@/components/seo/json-ld";
 import { base32Decode, base32Encode, totpAt, verifyTotp } from "@/lib/totp";
 import { z } from "zod";
+import { checkAnswer } from "@/server/profile-update";
 import { body, errorHandler, originGuard, type Env } from "@/server/core";
 import { hostMatches } from "@/server/routes/problems";
 
@@ -346,5 +347,45 @@ describe("structured data", () => {
     expect(out).not.toContain("<");
     expect(JSON.parse(out).headline).toBe("</script><script>alert(1)</script>");
     expect(JSON.parse(out)["@context"]).toBe("https://schema.org");
+  });
+});
+
+describe("checkAnswer (admin-managed questions)", () => {
+  const q = (type: string, extra: Partial<{ options: string; required: boolean; min: number | null; max: number | null }> = {}) =>
+    ({ key: "k", label: "Q", type, options: "[]", required: false, min: null, max: null, ...extra });
+  const opts = JSON.stringify(["A", "B", "C"]);
+
+  it("enforces required and text length limits", () => {
+    expect(checkAnswer(q("text", { required: true }), "  ")).toHaveProperty("error");
+    expect(checkAnswer(q("text"), "")).toEqual({ value: "" });
+    expect(checkAnswer(q("textarea", { min: 5 }), "abc")).toHaveProperty("error");
+    expect(checkAnswer(q("textarea", { max: 3 }), "abcd")).toHaveProperty("error");
+    expect(checkAnswer(q("text"), "x".repeat(2001))).toHaveProperty("error");
+    expect(checkAnswer(q("textarea", { min: 2, max: 5 }), " abc ")).toEqual({ value: "abc" });
+  });
+
+  it("checks one-choice and many-choice answers against the options", () => {
+    expect(checkAnswer(q("radio", { options: opts }), "B")).toEqual({ value: "B" });
+    expect(checkAnswer(q("select", { options: opts }), "Z")).toHaveProperty("error");
+    expect(checkAnswer(q("radio", { options: opts }), ["A"])).toHaveProperty("error");
+    expect(checkAnswer(q("checkbox", { options: opts, max: 2 }), ["A", "C"])).toEqual({ value: "A, C" });
+    expect(checkAnswer(q("checkbox", { options: opts, max: 2 }), ["A", "B", "C"])).toHaveProperty("error");
+    expect(checkAnswer(q("checkbox", { options: opts, min: 2 }), ["A"])).toHaveProperty("error");
+    expect(checkAnswer(q("checkbox", { options: opts }), ["A", "Z"])).toHaveProperty("error");
+    expect(checkAnswer(q("checkbox", { options: opts, required: true }), [])).toHaveProperty("error");
+  });
+
+  it("validates numbers, emails, links, phones and dates", () => {
+    expect(checkAnswer(q("number", { min: 1, max: 10 }), "11")).toHaveProperty("error");
+    expect(checkAnswer(q("number"), "abc")).toHaveProperty("error");
+    expect(checkAnswer(q("number", { min: 1, max: 10 }), "7")).toEqual({ value: "7" });
+    expect(checkAnswer(q("email"), "a@b.co")).toEqual({ value: "a@b.co" });
+    expect(checkAnswer(q("email"), "nope")).toHaveProperty("error");
+    expect(checkAnswer(q("url"), "javascript:alert(1)")).toHaveProperty("error");
+    expect(checkAnswer(q("url"), "https://github.com/x")).toEqual({ value: "https://github.com/x" });
+    expect(checkAnswer(q("phone"), "+91 98765 43210")).toEqual({ value: "+91 98765 43210" });
+    expect(checkAnswer(q("phone"), "12ab")).toHaveProperty("error");
+    expect(checkAnswer(q("date"), "2026-11-20")).toEqual({ value: "2026-11-20" });
+    expect(checkAnswer(q("date"), "20/11/2026")).toHaveProperty("error");
   });
 });

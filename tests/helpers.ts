@@ -1,4 +1,8 @@
 import { db } from "../src/lib/db";
+import { sampleAnswers } from "./join-answers";
+
+/** Valid answers for the required admin-managed join questions currently active. */
+export const joinAnswers = async () => sampleAnswers(await db.applicationField.findMany({ where: { form: "join", active: true, required: true } }));
 
 export const BASE = process.env.TEST_BASE_URL ?? "http://localhost:3000";
 export { db };
@@ -79,7 +83,7 @@ export async function adminClient() {
 /** Register, verify, apply, and have the admin approve → an approved CORTEX member. */
 export async function makeMember(admin: Client, name: string) {
   const u = await registerVerified(name);
-  const apply = await u.c.post("/api/membership", { fullName: name, branch: "CSE", academicYear: "2nd year", interests: ["nlp"], skills: ["python"], motivation: "I want to build and learn with other people who care about AI." });
+  const apply = await u.c.post("/api/membership", { fullName: name, branch: "CSE", academicYear: "2nd year", interests: ["nlp"], skills: ["python"], motivation: "I want to build and learn with other people who care about AI.", answers: await joinAnswers() });
   if (apply.status !== 200) throw new Error(`apply failed: ${JSON.stringify(apply)}`);
   const app = await db.membershipApplication.findFirstOrThrow({ where: { userId: u.id }, orderBy: { createdAt: "desc" } });
   const d = await admin.post(`/api/admin/applications/${app.id}/decision`, { decision: "approve" });

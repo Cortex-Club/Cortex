@@ -7,6 +7,7 @@ import { HttpError, grantRole, revokeRole } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { notifyUser, sendTemplate } from "@/lib/email";
 import { parseList, toList, uniqueSlug } from "@/lib/utils";
+import { CHOICE_TYPES, QUESTION_TYPES, type QuestionType } from "@/lib/constants";
 import { body, need, ok, router } from "../core";
 import { decideApplication, appAnswers } from "../membership";
 import { UPLOAD_DIR } from "../media";
@@ -309,7 +310,14 @@ admin.post("/applications/:id/decision", async (c) => {
   return ok(c);
 });
 
-const fieldSchema = z.object({ key: z.string().trim().regex(/^[a-z][a-z0-9_]{1,30}$/, "Lowercase letters, numbers and underscores."), label: z.string().trim().min(2).max(120), help: z.string().trim().max(200).nullable().optional(), type: z.enum(["text", "textarea", "select"]), options: z.array(z.string().trim().min(1)).default([]), required: z.boolean().default(false), active: z.boolean().default(true), sortOrder: z.number().int().default(0), form: z.enum(["join", "welcome"]).default("join") });
+const fieldSchema = z.object({ key: z.string().trim().regex(/^[a-z][a-z0-9_]{1,30}$/, "Lowercase letters, numbers and underscores."), label: z.string().trim().min(2).max(120), help: z.string().trim().max(200).nullable().optional(), type: z.enum(Object.keys(QUESTION_TYPES) as [QuestionType, ...QuestionType[]]), options: z.array(z.string().trim().min(1).max(200)).max(50).default([]), min: z.number().int().min(0).max(100000).nullable().optional(), max: z.number().int().min(1).max(100000).nullable().optional(), required: z.boolean().default(false), active: z.boolean().default(true), sortOrder: z.number().int().default(0), form: z.enum(["join", "welcome"]).default("join") });
+/** Rules that span fields: choice questions need options, and a minimum can't exceed the maximum. Returns the row data. */
+function questionData<T extends Omit<z.infer<typeof fieldSchema>, "key">>(d: T) {
+  const choice = CHOICE_TYPES.includes(d.type);
+  if (choice && d.options.length === 0) throw new HttpError(422, "Add at least one option.", { options: "Dropdowns, radio buttons and checkboxes need options." });
+  if (d.min != null && d.max != null && d.min > d.max) throw new HttpError(422, "The minimum is larger than the maximum.", { min: "Must be less than or equal to the maximum." });
+  return { ...d, options: toList(choice ? d.options : []), min: d.min ?? null, max: d.max ?? null };
+}
 admin.get("/application-fields", async (c) => {
   need(c, "settings.manage");
   const rows = await db.applicationField.findMany({ orderBy: { sortOrder: "asc" } });
@@ -319,14 +327,14 @@ admin.post("/application-fields", async (c) => {
   const v = need(c, "settings.manage");
   const d = await body(c, fieldSchema);
   if (await db.applicationField.findUnique({ where: { key: d.key } })) throw new HttpError(409, "That key is already in use.", { key: "Already in use." });
-  await db.applicationField.create({ data: { ...d, options: toList(d.options) } });
+  await db.applicationField.create({ data: questionData(d) });
   await audit(v.id, "application_field.change", { type: "application_field", id: d.key }, { op: "create" });
   return ok(c);
 });
 admin.put("/application-fields/:id", async (c) => {
   const v = need(c, "settings.manage");
   const d = await body(c, fieldSchema.omit({ key: true }));
-  const f = await db.applicationField.update({ where: { id: c.req.param("id") }, data: { ...d, options: toList(d.options) } }).catch(() => null);
+  const f = await db.applicationField.update({ where: { id: c.req.param("id") }, data: questionData(d) }).catch(() => null);
   if (!f) throw new HttpError(404, "Field not found.");
   await audit(v.id, "application_field.change", { type: "application_field", id: f.key }, { op: "update" });
   return ok(c);

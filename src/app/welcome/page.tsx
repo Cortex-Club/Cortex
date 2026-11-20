@@ -27,7 +27,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
         <WelcomeForm
           next={next}
           initial={{ username: p.slug, displayName: p.displayName, avatarUrl: p.avatarUrl ?? "", branch: p.branch ?? "", academicYear: p.academicYear ?? "", githubUrl: p.githubUrl ?? "", skills: parseList(p.skills).join(", "), interests: parseList(p.interests) }}
-          questions={questions.map((q) => ({ key: q.key, label: q.label, help: q.help, type: q.type, options: parseList(q.options), required: q.required }))}
+          questions={questions.map((q) => ({ key: q.key, label: q.label, help: q.help, type: q.type, options: parseList(q.options), required: q.required, min: q.min, max: q.max }))}
         />
       </div>
     </>

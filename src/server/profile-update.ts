@@ -108,14 +108,68 @@ export async function updateProfile(userId: string, d: ProfileInput, opts: { can
 }
 
 /** Answers to admin-managed questions (the join form or the welcome step), checked against the active list. */
-export async function checkAnswers(form: "join" | "welcome", answers: Record<string, string | null>) {
+// An unanswered optional select arrives as null; checkboxes arrive as a list.
+export const answersSchema = z.record(z.string(), z.union([z.string().max(5000), z.array(z.string().max(200)).max(50)]).nullable()).default({});
+
+type Question = { key: string; label: string; type: string; options: string; required: boolean; min: number | null; max: number | null };
+
+/** One answer checked against its question's type and limits: the stored text, "" for no answer, or an error message. */
+export function checkAnswer(f: Question, raw: string | string[] | null | undefined): { value: string } | { error: string } {
+  const opts = parseList(f.options);
+  const { min, max } = f;
+  if (f.type === "checkbox") {
+    const picked = [...new Set((Array.isArray(raw) ? raw : []).map((s) => s.trim()).filter(Boolean))];
+    if (picked.some((p) => !opts.includes(p))) return { error: "Choose from the listed options." };
+    if (!picked.length) return f.required ? { error: "This question is required." } : { value: "" };
+    if (min && picked.length < min) return { error: `Pick at least ${min}.` };
+    if (max && picked.length > max) return { error: `Pick at most ${max}.` };
+    return { value: picked.join(", ") };
+  }
+  if (Array.isArray(raw)) return { error: "Enter a single answer." };
+  const val = (raw ?? "").trim();
+  if (!val) return f.required ? { error: "This question is required." } : { value: "" };
+  switch (f.type) {
+    case "select":
+    case "radio":
+      return opts.includes(val) ? { value: val } : { error: "Choose one of the options." };
+    case "number": {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return { error: "Enter a number." };
+      if (min !== null && n < min) return { error: `Enter ${min} or more.` };
+      if (max !== null && n > max) return { error: `Enter ${max} or less.` };
+      return { value: String(n) };
+    }
+    case "email":
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val) && val.length <= 200 ? { value: val } : { error: "Enter a valid email address." };
+    case "url":
+      try {
+        const u = new URL(val);
+        if ((u.protocol === "https:" || u.protocol === "http:") && val.length <= 500) return { value: val };
+      } catch { /* fall through */ }
+      return { error: "Enter a full link starting with https://" };
+    case "phone":
+      return /^\+?[\d\s()-]+$/.test(val) && /^\d{7,15}$/.test(val.replace(/\D/g, "")) ? { value: val } : { error: "Enter a valid phone number (7–15 digits)." };
+    case "date":
+      return /^\d{4}-\d{2}-\d{2}$/.test(val) && !Number.isNaN(Date.parse(val)) ? { value: val } : { error: "Enter a valid date." };
+    default: { // text, textarea
+      if (min && val.length < min) return { error: `Write at least ${min} characters (you have ${val.length}).` };
+      const cap = Math.min(max ?? 2000, 5000);
+      if (val.length > cap) return { error: `Keep it under ${cap} characters (you have ${val.length}).` };
+      return { value: val };
+    }
+  }
+}
+
+/** Answers to admin-managed questions (the join form or the welcome step), checked against the active list. */
+export async function checkAnswers(form: "join" | "welcome", answers: Record<string, string | string[] | null>) {
   const questions = await db.applicationField.findMany({ where: { active: true, form } });
   const out: Record<string, string> = {};
+  const errors: Record<string, string> = {};
   for (const f of questions) {
-    const val = (answers[f.key] ?? "").trim();
-    if (f.required && !val) throw new HttpError(422, "Please check the highlighted fields.", { [`answers.${f.key}`]: `${f.label} is required.` });
-    if (f.type === "select" && val && !parseList(f.options).includes(val)) throw new HttpError(422, "Please check the highlighted fields.", { [`answers.${f.key}`]: "Choose one of the options." });
-    if (val) out[f.key] = val;
+    const r = checkAnswer(f, answers[f.key]);
+    if ("error" in r) errors[`answers.${f.key}`] = r.error;
+    else if (r.value) out[f.key] = r.value;
   }
+  if (Object.keys(errors).length) throw new HttpError(422, "Please check the highlighted fields.", errors);
   return out;
 }
