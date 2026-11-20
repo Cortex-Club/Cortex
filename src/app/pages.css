@@ -81,7 +81,7 @@ details.panel > .inner { padding: 16px 18px 18px; border-top: 1px solid var(--li
 .admin-shell .stat { display: block; padding: var(--s-4) 0; border-top: 1px solid var(--line); transition: color .15s; }
 .admin-shell .stat:hover b { color: var(--accent); }
 /* App shell (Dashboard, Settings, Admin): fixed sidebar | one line | content. */
-.app-shell { --side-top: 57px; --side-w: 248px; min-height: calc(100dvh - var(--side-top)); padding-left: var(--side-w); }
+.app-shell { --side-top: 61px; --side-w: 248px; min-height: calc(100dvh - var(--side-top)); padding-left: var(--side-w); }
 /* Fixed to the left edge of the window, full height under the header, with its own scroll. */
 .app-side { position: fixed; z-index: 20; left: 0; top: var(--side-top); bottom: 0; width: var(--side-w); overflow-y: auto; overscroll-behavior: contain;
   padding: var(--s-5) var(--s-3) var(--s-6); border-right: 1px solid var(--line); }
