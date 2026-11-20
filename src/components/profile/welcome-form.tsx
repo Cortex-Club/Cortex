@@ -9,7 +9,9 @@ import { Avatar } from "@/components/ui/misc";
 import { useHydrated } from "@/components/ui/auto-form";
 import { UsernameField } from "./username-field";
 
-export type WelcomeQuestion = { key: string; label: string; help: string | null; type: string; options: string[]; required: boolean };
+export type WelcomeQuestion = { key: string; label: string; help: string | null; type: string; options: string[]; required: boolean; min: number | null; max: number | null };
+
+const INPUT_TYPE: Record<string, string> = { number: "number", email: "email", url: "url", phone: "tel", date: "date" };
 type Initial = { username: string; displayName: string; avatarUrl: string; branch: string; academicYear: string; githubUrl: string; skills: string; interests: string[] };
 
 /** The one-time welcome step after sign-up: who you are, then the admin's own questions. */
@@ -17,7 +19,7 @@ export function WelcomeForm({ initial, questions, next }: { initial: Initial; qu
   const router = useRouter();
   const hydrated = useHydrated();
   const [v, setV] = useState(initial);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -127,20 +129,29 @@ export function WelcomeForm({ initial, questions, next }: { initial: Initial; qu
           <div className="stack">
             {questions.map((q) => {
               const id = `q-${q.key}`;
-              const val = answers[q.key] ?? "";
-              const on = (x: string) => setAnswers((a) => ({ ...a, [q.key]: x }));
+              const val = answers[q.key] ?? (q.type === "checkbox" ? [] : "");
+              const on = (x: string | string[]) => setAnswers((a) => ({ ...a, [q.key]: x }));
+              const lim = q.type === "number" ? { min: q.min ?? undefined, max: q.max ?? undefined } : { minLength: q.min ?? undefined, maxLength: q.max ?? undefined };
               return (
                 <div key={q.key} className="field">
                   <label htmlFor={id}>{q.label}{q.required && <span aria-hidden="true" style={{ color: "var(--accent)" }}> *</span>}</label>
-                  {q.type === "select" ? (
+                  {q.type === "checkbox" && Array.isArray(val) ? (
+                    <div className="choice-row" role="group" aria-labelledby={id}>
+                      <span id={id} hidden>{q.label}</span>
+                      {q.options.map((o) => {
+                        const picked = val.includes(o);
+                        return <button key={o} type="button" role="checkbox" aria-checked={picked} disabled={!picked && !!q.max && val.length >= q.max} className={`chip${picked ? " solid" : ""}`} onClick={() => on(picked ? val.filter((x) => x !== o) : [...val, o])}>{o}</button>;
+                      })}
+                    </div>
+                  ) : q.type === "select" || q.type === "radio" ? (
                     <div className="choice-row" role="radiogroup" aria-labelledby={id}>
                       <span id={id} hidden>{q.label}</span>
                       {q.options.map((o) => <button key={o} type="button" role="radio" aria-checked={val === o} className={`chip${val === o ? " solid" : ""}`} onClick={() => on(val === o ? "" : o)}>{o}</button>)}
                     </div>
                   ) : q.type === "textarea" ? (
-                    <textarea id={id} className="input" rows={3} required={q.required} value={val} onChange={(e) => on(e.target.value)} />
+                    <textarea id={id} className="input" rows={3} required={q.required} {...lim} value={String(val)} onChange={(e) => on(e.target.value)} />
                   ) : (
-                    <input id={id} className="input" required={q.required} value={val} onChange={(e) => on(e.target.value)} />
+                    <input id={id} className="input" type={INPUT_TYPE[q.type] ?? "text"} required={q.required} {...(q.type === "date" ? {} : lim)} value={String(val)} onChange={(e) => on(e.target.value)} />
                   )}
                   {q.help && <span className="help">{q.help}</span>}
                   {err(`answers.${q.key}`)}

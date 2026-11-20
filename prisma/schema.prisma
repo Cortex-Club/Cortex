@@ -317,12 +317,14 @@ model ApplicationField {
   key       String  @unique
   label     String
   help      String?
-  type      String  @default("text") // text | textarea | select
+  type      String  @default("text") // see QUESTION_TYPES in src/lib/constants.ts
   options   String  @default("[]") // JSON string[] for select
   required  Boolean @default(false)
   active    Boolean @default(true)
   sortOrder Int     @default(0)
   form      String  @default("join") // join (membership application) | welcome (asked once, right after sign-up)
+  min       Int? // characters for text, value for number, choices for checkboxes
+  max       Int?
 }
 
 model MediaAsset {

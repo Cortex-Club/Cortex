@@ -6,7 +6,7 @@ import { parseList, toList } from "@/lib/utils";
 import { getSetting } from "@/server/site";
 import { rateLimit } from "@/lib/rate-limit";
 import { body, need, ok, router } from "../core";
-import { checkAnswers } from "../profile-update";
+import { answersSchema, checkAnswers } from "../profile-update";
 
 export const membership = router();
 
@@ -39,8 +39,7 @@ const applicationSchema = z.object({
   xUrl: url(["x.com", "twitter.com"]),
   experience: z.string().trim().max(2000).optional(),
   motivation: z.string().trim().min(30, "Tell us a little more (at least 30 characters).").max(2000),
-  // An unanswered optional select arrives as null.
-  answers: z.record(z.string(), z.string().max(2000).nullable()).default({}),
+  answers: answersSchema,
 });
 
 membership.get("/", async (c) => {
@@ -80,5 +79,5 @@ membership.get("/form", async (c) => {
     db.applicationField.findMany({ where: { active: true, form: "join" }, orderBy: { sortOrder: "asc" } }),
     db.division.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true } }),
   ]);
-  return c.json({ fields: fields.map((f) => ({ key: f.key, label: f.label, help: f.help, type: f.type, options: parseList(f.options), required: f.required })), divisions });
+  return c.json({ fields: fields.map((f) => ({ key: f.key, label: f.label, help: f.help, type: f.type, options: parseList(f.options), required: f.required, min: f.min, max: f.max })), divisions });
 });

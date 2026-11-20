@@ -9,7 +9,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { parseJson } from "@/lib/utils";
 import { body, need, needUser, ok, router } from "../core";
 import { serializeProfile, profileInclude } from "../profiles";
-import { USERNAME_RULE, checkAnswers, profileSchema, updateProfile, usernameAvailable, usernameSchema } from "../profile-update";
+import { USERNAME_RULE, checkAnswers, profileSchema, updateProfile, usernameAvailable, usernameSchema, answersSchema } from "../profile-update";
 import { sniffImage, storeImage } from "../media";
 import { consumeSecondFactor, newRecoveryCodes, setupQr, twoFactorOff } from "../two-factor";
 import { deleteAccount, exportAccount } from "../account";
@@ -42,7 +42,7 @@ me.get("/username-available", async (c) => {
 /** The one-time welcome step: core profile fields plus the admin-managed welcome questions. */
 me.post("/welcome", async (c) => {
   const v = need(c, "profile.edit_own");
-  const d = await body(c, profileSchema.extend({ answers: z.record(z.string(), z.string().max(2000).nullable()).default({}) }));
+  const d = await body(c, profileSchema.extend({ answers: answersSchema }));
   const { answers, ...profile } = d;
   const saved = await checkAnswers("welcome", answers);
   const r = await updateProfile(v.id, profile, { canPickDivision: v.isMember || v.isAdmin, extra: { onboardingAnswers: JSON.stringify(saved), onboardedAt: new Date() } });

@@ -4,6 +4,7 @@ import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { PERMISSIONS, DEFAULT_ROLES } from "@/lib/permissions";
 import { parseList } from "@/lib/utils";
+import { QUESTION_TYPES } from "@/lib/constants";
 import { Act } from "@/components/ui/act";
 import { AutoForm, type FieldDef } from "@/components/ui/auto-form";
 import { fmtDate } from "@/components/ui/misc";
@@ -13,8 +14,10 @@ export const metadata: Metadata = { title: "Platform settings" };
 const FIELD_DEF: FieldDef[] = [
   { name: "label", label: "Question", required: true },
   { name: "help", label: "Help text" },
-  { name: "type", label: "Type", type: "select", options: ["text", "textarea", "select"].map((t) => ({ value: t, label: t })), required: true },
-  { name: "options", label: "Options (for select)", type: "list" },
+  { name: "type", label: "Answer type", type: "select", options: Object.entries(QUESTION_TYPES).map(([value, label]) => ({ value, label })), required: true },
+  { name: "options", label: "Options (dropdown, radio buttons, checkboxes)", type: "list", help: "Comma-separated." },
+  { name: "min", label: "Minimum", type: "number", help: "Characters for text, the lowest value for numbers, boxes to tick for checkboxes. Empty = no limit." },
+  { name: "max", label: "Maximum", type: "number", help: "Same units as the minimum. Empty = no limit (text stops at 2000 characters)." },
   { name: "sortOrder", label: "Order", type: "number" },
   { name: "required", label: "Required", type: "checkbox" },
   { name: "active", label: "Shown on the form", type: "checkbox" },
@@ -36,7 +39,7 @@ export default async function PlatformSettings() {
       <h1 style={{ fontSize: "1.6rem" }}>Platform settings</h1>
 
       {([
-        { form: "join", title: "Membership application questions", text: "The core fields (name, branch, year, interests, skills, division, GitHub, X, experience, motivation) are fixed. Add extra questions here; they are stored with each application." },
+        { form: "join", title: "Membership application questions", text: "The core fields (name, branch, year, interests, skills, division, GitHub, X, projects, motivation) are fixed. Add, edit, reorder or deactivate the extra questions here; answers are stored with each application. To stop or start hiring, use \"Open membership applications now\" under Website → Join." },
         { form: "welcome", title: "Welcome questions for new accounts", text: "Asked once, right after someone signs up (with Google, GitHub or email), after username, photo, branch, year, skills and interests. For example: how did you hear about CORTEX? Answers are shown to admins on Users & roles." },
       ] as const).map((g) => {
         const list = fields.filter((f) => f.form === g.form);
@@ -49,7 +52,7 @@ export default async function PlatformSettings() {
               <details key={f.id} className="panel">
                 <summary><span><b>{f.label}</b> <span className="muted small mono">{f.key}</span> {f.required && <span className="chip">required</span>} {!f.active && <span className="chip">inactive</span>}</span></summary>
                 <div className="inner stack">
-                  <AutoForm columns url={`/api/admin/application-fields/${f.id}`} method="PUT" submitLabel="Save" extra={{ form: f.form }} fields={FIELD_DEF} initial={{ label: f.label, help: f.help ?? "", type: f.type, options: parseList(f.options), sortOrder: f.sortOrder, required: f.required, active: f.active }} />
+                  <AutoForm columns url={`/api/admin/application-fields/${f.id}`} method="PUT" submitLabel="Save" extra={{ form: f.form }} fields={FIELD_DEF} initial={{ label: f.label, help: f.help ?? "", type: f.type, options: parseList(f.options), min: f.min ?? "", max: f.max ?? "", sortOrder: f.sortOrder, required: f.required, active: f.active }} />
                   {f.active && <Act url={`/api/admin/application-fields/${f.id}`} method="DELETE" confirm="Deactivate this question? Past answers are kept." className="btn sm danger">Deactivate</Act>}
                 </div>
               </details>

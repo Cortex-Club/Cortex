@@ -88,3 +88,20 @@ export const DEFAULT_JOIN = {
 export const ROLE_LABEL: Record<string, string> = { member: "Community member", associate: "Associate", cortex_team_lead: "Team Lead", division_lead: "Division Lead", treasurer: "Treasurer", president: "President", vice_president: "Vice President", faculty_coordinator: "Faculty Coordinator", admin: "Administrator", user: "Learner" };
 /** Roles shown as a public tag on someone's profile. "admin" is deliberately absent: never advertise who holds it. */
 export const PUBLIC_TITLE_ROLES = ["president", "vice_president", "faculty_coordinator", "treasurer", "cortex_team_lead", "division_lead"] as const;
+
+/** Answer types an admin can pick for a join or welcome question. min/max mean characters for text,
+ * the value for numbers and how many boxes may be ticked for checkboxes. */
+export const QUESTION_TYPES = {
+  text: "Short text",
+  textarea: "Paragraph",
+  number: "Number",
+  email: "Email",
+  url: "Link (URL)",
+  phone: "Phone number",
+  date: "Date",
+  select: "Dropdown (pick one)",
+  radio: "Radio buttons (pick one)",
+  checkbox: "Checkboxes (pick several)",
+} as const;
+export type QuestionType = keyof typeof QUESTION_TYPES;
+export const CHOICE_TYPES: readonly string[] = ["select", "radio", "checkbox"];

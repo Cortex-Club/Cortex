@@ -8,7 +8,7 @@ import { FilePicker } from "@/components/ui/file-picker";
 export type FieldDef = {
   name: string; // dotted names build nested objects: "answers.heard_about"
   label: string;
-  type?: "text" | "email" | "password" | "textarea" | "select" | "number" | "checkbox" | "list" | "date" | "datetime-local" | "url" | "image";
+  type?: "text" | "email" | "password" | "textarea" | "select" | "radio" | "checkboxes" | "number" | "tel" | "checkbox" | "list" | "date" | "datetime-local" | "url" | "image";
   options?: { value: string; label: string }[];
   help?: string;
   placeholder?: string;
@@ -18,6 +18,8 @@ export type FieldDef = {
   autoComplete?: string;
   timezoneField?: string;
   suggestions?: { value: string; label: string }[]; // text inputs: a native search-as-you-type list (<datalist>)
+  min?: number | null; // characters for text, the value for numbers, ticked boxes for checkboxes
+  max?: number | null;
 };
 
 type Values = Record<string, unknown>;
@@ -65,7 +67,8 @@ function toPayload(fields: FieldDef[], values: Values, extra?: Values): Values {
       case "number": v = raw === "" || raw === undefined || raw === null ? undefined : Number(raw); break;
       case "datetime-local": v = raw ? datetimeForZone(String(raw), f.timezoneField ? String(getDeep(values, f.timezoneField) ?? "") : undefined) : null; break;
       case "list": v = String(raw ?? "").split(/[\n,]/).map((s) => s.trim()).filter(Boolean); break;
-      case "select": v = raw === "" || raw === undefined ? null : raw; break;
+      case "select": case "radio": v = raw === "" || raw === undefined ? null : raw; break;
+      case "checkboxes": v = Array.isArray(raw) ? raw : []; break;
       case "image": v = raw ? raw : null; break;
       default: v = raw ?? "";
     }
@@ -80,6 +83,7 @@ export function initialValues(fields: FieldDef[], data: Values = {}): Values {
     const raw = getDeep(data, f.name);
     if (f.type === "list") setDeep(v, f.name, Array.isArray(raw) ? raw.join(", ") : "");
     else if (f.type === "checkbox") setDeep(v, f.name, !!raw);
+    else if (f.type === "checkboxes") setDeep(v, f.name, Array.isArray(raw) ? raw : []);
     else if (f.type === "date") setDeep(v, f.name, raw ? new Date(raw as string).toISOString().slice(0, 10) : "");
     else if (f.type === "datetime-local") setDeep(v, f.name, datetimeInputValue(raw, f.timezoneField ? String(getDeep(data, f.timezoneField) ?? "") : undefined));
     else setDeep(v, f.name, raw ?? "");
@@ -189,14 +193,39 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
                 </label>
               ) : (
                 <>
-                  {f.type === "image" ? <span className="label">{f.label}{f.required && <span aria-hidden="true" style={{ color: "var(--accent)" }}> *</span>}</span> : (
+                  {f.type === "image" || f.type === "radio" || f.type === "checkboxes" ? <span className="label" id={`${id}-label`}>{f.label}{f.required && <span aria-hidden="true" style={{ color: "var(--accent)" }}> *</span>}</span> : (
                     <label htmlFor={id}>
                       {f.label}
                       {f.required && <span aria-hidden="true" style={{ color: "var(--accent)" }}> *</span>}
                     </label>
                   )}
                   {f.type === "textarea" ? (
-                    <textarea className="input" {...common} rows={f.rows ?? 4} placeholder={f.placeholder} value={String(val ?? "")} onChange={(e) => set(f.name, e.target.value)} />
+                    <>
+                      <textarea className="input" {...common} rows={f.rows ?? 4} placeholder={f.placeholder} minLength={f.min ?? undefined} maxLength={f.max ?? undefined} value={String(val ?? "")} onChange={(e) => set(f.name, e.target.value)} />
+                      {f.max ? <span className="help count" aria-live="polite">{String(val ?? "").length} / {f.max}</span> : null}
+                    </>
+                  ) : f.type === "radio" || f.type === "checkboxes" ? (
+                    <div className="choices" role={f.type === "radio" ? "radiogroup" : "group"} aria-labelledby={`${id}-label`} aria-invalid={err ? true : undefined} aria-describedby={err ? `${id}-err` : undefined}>
+                      {f.options?.map((o, i) => {
+                        const picked = Array.isArray(val) ? val.includes(o.value) : val === o.value;
+                        const full = f.type === "checkboxes" && !!f.max && !picked && Array.isArray(val) && val.length >= f.max;
+                        return (
+                          <label key={o.value} className={`check choice${picked ? " on" : ""}`}>
+                            <input
+                              type={f.type === "radio" ? "radio" : "checkbox"}
+                              id={i === 0 ? id : undefined}
+                              name={f.name}
+                              value={o.value}
+                              required={f.type === "radio" && !!f.required}
+                              checked={picked}
+                              disabled={full}
+                              onChange={(e) => f.type === "radio" ? set(f.name, o.value) : set(f.name, e.target.checked ? [...(Array.isArray(val) ? val : []), o.value] : (val as string[]).filter((x) => x !== o.value))}
+                            />
+                            <span>{o.label}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
                   ) : f.type === "select" ? (
                     <select className="input" {...common} value={String(val ?? "")} onChange={(e) => set(f.name, e.target.value)}>
                       <option value="">{f.placeholder ?? "Select…"}</option>
@@ -217,6 +246,7 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
                       {...common}
                       list={f.suggestions ? `${id}-list` : undefined}
                       type={f.type === "list" ? "text" : f.type ?? "text"}
+                      {...(f.type === "number" ? { min: f.min ?? undefined, max: f.max ?? undefined } : f.type !== "list" && f.type !== "date" && f.type !== "datetime-local" ? { minLength: f.min ?? undefined, maxLength: f.max ?? undefined } : {})}
                       placeholder={f.placeholder ?? (f.type === "list" ? "Comma-separated" : undefined)}
                       autoComplete={f.autoComplete}
                       value={String(val ?? "")}
