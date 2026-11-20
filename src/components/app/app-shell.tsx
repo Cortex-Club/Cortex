@@ -4,7 +4,7 @@ import { Sidebar, type NavItem } from "./sidebar";
 export function AppShell({ items, label, className = "", children }: { items: (NavItem | null)[]; label: string; className?: string; children: React.ReactNode }) {
   return (
     <div className={`app-shell ${className}`}>
-      <aside className="app-side"><Sidebar items={compactNav(items)} label={label} /></aside>
+      <aside className="app-side" data-lenis-prevent><Sidebar items={compactNav(items)} label={label} /></aside>
       <div className="app-main">{children}</div>
     </div>
   );

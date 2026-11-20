@@ -42,7 +42,12 @@ export function Loader() {
     // GSAP is fetched only when the sequence plays (once a session), not shipped with every page.
     let cleanup = () => {};
     let cancelled = false;
-    import("../motion/gsap").then(({ gsap }) => {
+    import("../motion/gsap").then(async ({ gsap }) => {
+      if (cancelled || !root.current) return;
+      // Start only once the logo letters are decoded, so the iris never opens on an empty space on a slow first
+      // visit; give up waiting after 1.5s and play anyway.
+      const imgs = Array.from(root.current.querySelectorAll("img"));
+      await Promise.race([Promise.all(imgs.map((i) => i.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 1500))]);
       if (cancelled || !root.current) return;
       const skip = () => tl.progress(1);
       const q = gsap.utils.selector(root);
