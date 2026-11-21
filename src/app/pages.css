@@ -81,20 +81,30 @@ details.panel > .inner { padding: 16px 18px 18px; border-top: 1px solid var(--li
 .admin-shell .stat { display: block; padding: var(--s-4) 0; border-top: 1px solid var(--line); transition: color .15s; }
 .admin-shell .stat:hover b { color: var(--accent); }
 /* App shell (Dashboard, Settings, Admin): fixed sidebar | one line | content. */
-.app-shell { --side-top: 61px; --side-w: 248px; min-height: calc(100dvh - var(--side-top)); padding-left: var(--side-w); }
-/* Fixed to the left edge of the window, full height under the header, with its own scroll. */
-.app-side { position: fixed; z-index: 20; left: 0; top: var(--side-top); bottom: 0; width: var(--side-w); overflow-y: auto; overscroll-behavior: contain;
-  padding: var(--s-5) var(--s-3) var(--s-6); border-right: 1px solid var(--line); }
+.app-shell { --side-top: 65px; --side-w: 264px; min-height: calc(100dvh - var(--side-top)); padding-left: var(--side-w); }
+/* A rounded panel floating 12px in from the window edge and the header, full height under the header, with its own scroll. */
+.app-side { position: fixed; z-index: 20; left: 12px; top: calc(var(--side-top) + 12px); bottom: 12px; width: calc(var(--side-w) - 24px); overflow-y: auto; overscroll-behavior: contain;
+  padding: 12px 10px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); /* the same solid colour as the top bar on these pages */
+  /* A thin, quiet scrollbar that only shows its thumb while the pointer is over the sidebar. */
+  scrollbar-width: thin; scrollbar-color: transparent transparent; scrollbar-gutter: stable; transition: scrollbar-color .2s; }
+.app-side:hover, .app-side:focus-within { scrollbar-color: color-mix(in srgb, var(--fg) 22%, transparent) transparent; }
+.app-side::-webkit-scrollbar { width: 6px; }
+.app-side::-webkit-scrollbar-track { background: transparent; }
+.app-side::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; }
+.app-side:hover::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--fg) 22%, transparent); }
 .app-main { min-width: 0; padding: var(--s-6) clamp(16px, 4vw, 56px) var(--s-8); }
 .app-main .container { max-width: 1100px; margin-inline: 0; padding-inline: 0; }
 .app-nav { display: grid; gap: 1px; }
-.app-nav a { display: flex; justify-content: space-between; align-items: center; gap: var(--s-2); min-height: 34px; padding: 0 var(--s-3);
-  border-left: 2px solid transparent; font-size: 0.88rem; color: var(--muted); transition: color .15s, border-color .15s; }
-.app-nav a:hover { color: var(--fg); border-left-color: var(--line-strong); }
-.app-nav a[aria-current="page"] { color: var(--fg); font-weight: 600; border-left-color: var(--accent); }
+.app-nav a { display: flex; justify-content: space-between; align-items: center; gap: var(--s-2); min-height: 34px; padding: 0 10px;
+  border-radius: 9px; font-size: 0.88rem; color: color-mix(in srgb, var(--fg) 78%, transparent); transition: color .15s, background .15s; }
+.app-nav a:hover { color: var(--fg); background: color-mix(in srgb, var(--fg) 5%, transparent); }
+.app-nav a[aria-current="page"] { color: var(--fg); font-weight: 600; background: color-mix(in srgb, var(--fg) 9%, transparent); }
+.app-nav .lbl { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.app-nav .ico { flex: none; opacity: .75; }
+.app-nav a:hover .ico, .app-nav a[aria-current="page"] .ico { opacity: 1; }
 .app-nav .count { min-width: 20px; padding: 1px 5px; border-radius: var(--r-1); background: var(--accent-fill); color: var(--accent-fg); font: 600 0.66rem/1.4 var(--font-mono); text-align: center; }
-.app-nav .grp { padding: var(--s-4) var(--s-3) var(--s-1); font: 500 0.64rem var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.app-nav .grp:first-child { padding-top: 0; }
+.app-nav .grp { padding: 18px 10px 6px; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+.app-nav .grp:first-child { padding-top: 6px; }
 
 /* Google / GitHub sign-in */
 .oauth { margin: 22px 0 6px; }
@@ -210,10 +220,11 @@ details.panel summary .avatar { width: 26px; height: 26px; vertical-align: middl
 @media (max-width: 560px) { .tiles { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 900px) {
   .app-shell { padding-left: 0; min-height: 0; }
-  .app-side { position: static; width: auto; height: auto; overflow: visible; border-right: 0; border-bottom: 1px solid var(--line); padding: var(--s-2) 0; }
+  .app-side { position: static; width: auto; height: auto; overflow: visible; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none !important; padding: var(--s-2) 0; }
   .app-nav { grid-auto-flow: column; justify-content: start; overflow-x: auto; padding-inline: clamp(16px, 4vw, 40px); scrollbar-width: none; }
   .app-nav .grp { display: none; }
-  .app-nav a { white-space: nowrap; border-left: 0; border-bottom: 2px solid transparent; }
+  .app-nav a { white-space: nowrap; border-radius: 0; border-bottom: 2px solid transparent; }
+  .app-nav a:hover, .app-nav a[aria-current="page"] { background: none; }
   .app-nav a:hover { border-bottom-color: var(--line-strong); }
   .app-nav a[aria-current="page"] { border-bottom-color: var(--accent); }
   .app-main { padding: var(--s-5) clamp(16px, 4vw, 40px) var(--s-7); }

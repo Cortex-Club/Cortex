@@ -24,20 +24,17 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 export function Nav({ brand, account, theme, cta }: { brand: ReactNode; account: ReactNode; theme: ReactNode; cta: ReactNode }) {
   const path = usePathname();
   const reduce = useReducedMotion();
-  const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState(false);
   const [explore, setExplore] = useState(false);
   const { scrollY } = useScroll();
-  // Public pages: the floating bar (hides on scroll down, turns to glass). Admin, Dashboard and Settings: a fixed
+  // Public pages: clear at the top, frosted once you scroll; it never hides. Admin, Dashboard and Settings: a fixed
   // full-width bar that never moves, so it stays lined up with the sidebar under it.
   const app = /^\/(admin|dashboard)(\/|$)/.test(path);
 
   useMotionValueEvent(scrollY, "change", (y) => {
     if (app) return;
-    const prev = scrollY.getPrevious() ?? 0;
     setScrolled(y > 24);
-    setHidden(y > 220 && y > prev && !menu);
   });
   useEffect(() => { setMenu(false); setExplore(false); }, [path]);
   // The account menu is a <details>: it stays open across client navigation unless closed.
@@ -69,8 +66,6 @@ export function Nav({ brand, account, theme, cta }: { brand: ReactNode; account:
         style={{ viewTransitionName: "site-header" }} // stays still while the page under it fades
         data-scrolled={(!app && scrolled) || undefined}
         data-fixed={app || undefined}
-        animate={{ y: !app && hidden ? -110 : 0 }}
-        transition={{ duration: reduce ? 0 : 0.5, ease: EASE }}
       >
         <div className="nav-bar">
           <div className="nav-brand">{brand}</div>
