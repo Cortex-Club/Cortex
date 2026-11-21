@@ -21,7 +21,7 @@ export default async function Taxonomy() {
       <section className="card stack" aria-labelledby="cats">
         <h2 id="cats" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Categories</h2>
         {cats.map((c) => (
-          <div key={c.id} className="row between" style={{ borderBottom: "1px solid var(--line)", paddingBottom: 10 }}>
+          <div key={c.id} className="row between" style={{ borderBottom: "1px solid var(--line)", paddingBottom: 10, alignItems: "flex-end" }}>
             <div style={{ flex: 1, minWidth: 220 }}>
               <AutoForm url={`/api/admin/categories/${c.id}`} method="PUT" submitLabel="Rename" initial={{ name: c.name }} fields={[{ name: "name", label: `${c._count.posts} article${c._count.posts === 1 ? "" : "s"}` }]} />
             </div>

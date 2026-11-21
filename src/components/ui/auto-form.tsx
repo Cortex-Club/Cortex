@@ -175,14 +175,14 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
     <form method="post" onSubmit={onSubmit}>
       <input type="text" name="_cortex_hp" className="honeypot" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       {message?.kind === "err" && <div className="alert error" role="alert">{message.text}</div>}
-      <div className={columns ? "form-grid" : undefined}>
+      <div className={columns ? "form-grid" : "form-stack"}>
         {fields.map((f) => {
           const id = `f-${f.name.replace(/\./g, "-")}`;
           const err = errors[f.name];
           const val = getDeep(values, f.name);
           const common = { id, name: f.name, required: !!f.required && f.type !== "image", "aria-invalid": err ? true : undefined, "aria-describedby": err ? `${id}-err` : undefined } as const;
           return (
-            <div key={f.name} className={`field ${f.full || f.type === "textarea" ? "full" : ""}`}>
+            <div key={f.name} className={`field ${f.full || f.type === "textarea" || f.type === "checkbox" ? "full" : ""}`}>
               {f.type === "checkbox" ? (
                 <label className="check">
                   <input type="checkbox" {...common} checked={!!val} onChange={(e) => set(f.name, e.target.checked)} />
@@ -262,7 +262,7 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
           );
         })}
       </div>
-      <div className="row form-actions" style={{ marginTop: 8 }}>
+      <div className="row form-actions" style={{ marginTop: 22 }}>
         <button className={`btn primary ${done ? "is-done" : ""}`} type="submit" disabled={busy || !hydrated}>
           {busy ? "Saving…" : done ? <><span aria-hidden="true">✓</span> {successMessage === "Saved." ? "Saved" : "Done"}</> : submitLabel}
         </button>

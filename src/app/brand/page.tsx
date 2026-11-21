@@ -21,7 +21,7 @@ export default function BrandPage() {
         <div className="row" style={{ marginTop: 32, gap: 32 }}>
           <MazeC className="mono-c" title="CORTEX labyrinth mark" />
         </div>
-        <style>{`.brand-big .wordmark{--wm:4rem} .card .wordmark{--wm:3.4rem} .row .mono-c{width:96px;height:auto}`}</style>
+        <style>{`.brand-big .wordmark{--wm:4rem} .card .wordmark{--wm:3.4rem} .card .wordmark,.card .wordmark .wm-c{color:inherit} .row .mono-c{width:96px;height:auto}`}</style>
       </div>
       <SiteFooter />
     </>

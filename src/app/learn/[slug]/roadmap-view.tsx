@@ -97,9 +97,9 @@ export function RoadmapView({ roadmapId, stages, signedIn, canTrack, saved, goal
               <p className="small" style={{ margin: "10px 0 0" }}><b>{count}</b> of {all.length} topics · {pct}%{minutes > 0 && count < all.length ? ` · ~${Math.max(1, Math.round(minutes / 60))} h left` : ""}</p>
               <hr style={{ border: 0, borderTop: "1px solid var(--line)", margin: "16px 0" }} />
               <div className="field"><label htmlFor="goal">Personal goal</label><input id="goal" className="input" value={g.goal} onChange={(e) => setG({ ...g, goal: e.target.value })} placeholder="e.g. Finish before exams" maxLength={300} /></div>
-              <div className="field"><label htmlFor="td">Target date</label><input id="td" type="date" className="input" value={g.targetDate} onChange={(e) => setG({ ...g, targetDate: e.target.value })} /></div>
+              <div className="field" style={{ marginTop: 14 }}><label htmlFor="td">Target date</label><input id="td" type="date" className="input" value={g.targetDate} onChange={(e) => setG({ ...g, targetDate: e.target.value })} /></div>
               {msg && <p className="small" role="status" style={{ color: "var(--muted)" }}>{msg}</p>}
-              <div className="row">
+              <div className="row" style={{ marginTop: 16 }}>
                 <button className="btn sm primary" onClick={() => saveGoal(true)}>{isSaved ? "Update goal" : "Save roadmap"}</button>
                 {isSaved && <button className="btn sm" onClick={() => saveGoal(false)}>Unsave</button>}
               </div>

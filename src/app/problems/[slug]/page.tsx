@@ -52,11 +52,11 @@ export default async function ProblemPage({ params }: { params: Promise<{ slug: 
 
         <div className="grid" style={{ gridTemplateColumns: "minmax(0,1fr) 320px", gap: 40, alignItems: "start" }}>
           <div className="stack">
-            <section><h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>The problem</h2><p style={{ whiteSpace: "pre-wrap" }}>{p.description}</p></section>
-            {p.whyMatters && <section><h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Why it matters</h2><p style={{ whiteSpace: "pre-wrap" }}>{p.whyMatters}</p></section>}
-            {p.expectedOutcome && <section><h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Expected outcome</h2><p style={{ whiteSpace: "pre-wrap" }}>{p.expectedOutcome}</p></section>}
-            {p.direction && <section><h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Suggested direction</h2><p style={{ whiteSpace: "pre-wrap" }}>{p.direction}</p></section>}
-            {p.resources && <section><h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Suggested resources</h2><p style={{ whiteSpace: "pre-wrap" }}>{p.resources}</p></section>}
+            <section><h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em", marginBottom: 14 }}>The problem</h2><p style={{ whiteSpace: "pre-wrap" }}>{p.description}</p></section>
+            {p.whyMatters && <section><h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em", marginBottom: 14 }}>Why it matters</h2><p style={{ whiteSpace: "pre-wrap" }}>{p.whyMatters}</p></section>}
+            {p.expectedOutcome && <section><h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em", marginBottom: 14 }}>Expected outcome</h2><p style={{ whiteSpace: "pre-wrap" }}>{p.expectedOutcome}</p></section>}
+            {p.direction && <section><h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em", marginBottom: 14 }}>Suggested direction</h2><p style={{ whiteSpace: "pre-wrap" }}>{p.direction}</p></section>}
+            {p.resources && <section><h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em", marginBottom: 14 }}>Suggested resources</h2><p style={{ whiteSpace: "pre-wrap" }}>{p.resources}</p></section>}
 
             {p.approval === "approved" && (
               <section aria-labelledby="subs">
@@ -107,7 +107,7 @@ export default async function ProblemPage({ params }: { params: Promise<{ slug: 
               <div className="row" style={{ marginBottom: 12 }}><DifficultyChip level={p.difficulty} />{p.deadline && <span className="chip">Due {fmtDate(p.deadline)}</span>}</div>
               <div className="small muted" style={{ marginBottom: 14 }}>Suggested by <Link href={`/members/${p.suggestedBy.slug}`} className="link">{p.suggestedBy.name}</Link> · {p.interested} interested</div>
               {p.approval === "approved" && (
-                <div className="stack">
+                <div className="problem-actions">
                   {canParticipate ? (
                     <>
                       <Toggle url={`/api/problems/${p.id}/interest`} initial={p.myInterest} onLabel="✓ You're interested" offLabel="I'm interested" field="interested" className="btn primary" />

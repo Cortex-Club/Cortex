@@ -30,7 +30,7 @@ export default async function Audit({ searchParams }: { searchParams: Promise<{ 
             <td>{r.actorId ? actors.get(r.actorId) ?? r.actorId.slice(0, 8) : "system"}</td>
             <td className="mono">{r.action}</td>
             <td className="small muted">{r.targetType} {r.targetId?.slice(0, 10)}</td>
-            <td className="small mono muted" style={{ maxWidth: 340, overflowWrap: "anywhere" }}>{Object.keys(parseJson(r.meta, {})).length ? r.meta : ""}</td>
+            <td className="small mono muted" style={{ maxWidth: 340, overflowWrap: "break-word" }}>{Object.keys(parseJson(r.meta, {})).length ? r.meta : ""}</td>
           </tr>
         ))}
         {rows.length === 0 && <tr><td colSpan={5} className="muted">No entries.</td></tr>}

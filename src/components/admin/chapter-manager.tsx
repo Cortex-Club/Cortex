@@ -72,7 +72,7 @@ export function ChapterManager({ initialChapters, accounts }: { initialChapters:
   return (
     <div className="stack chapter-manager">
       <section className="card stack" aria-labelledby="chapter-create-heading">
-        <div><span className="eyebrow">New cohort</span><h2 id="chapter-create-heading">Create a chapter / batch</h2><p className="small muted">A chapter is a named CORTEX community cohort. Add verified existing accounts as associates or chapter team leads; old chapter rosters remain archived for reference.</p></div>
+        <div><span className="eyebrow">New cohort</span><h2 id="chapter-create-heading" style={{ fontSize: "1.1rem", margin: "4px 0 6px" }}>Create a chapter / batch</h2><p className="small muted">A chapter is a named CORTEX community cohort. Add verified existing accounts as associates or chapter team leads; old chapter rosters remain archived for reference.</p></div>
         <form id="chapter-create-form" action={createChapter} className="grid c2">
           <div className="field"><label htmlFor="chapter-name">Chapter name</label><input id="chapter-name" name="name" className="input" placeholder="CORTEX Community" minLength={2} maxLength={80} required /></div>
           <div className="field"><label htmlFor="chapter-batch">Batch / academic year</label><input id="chapter-batch" name="batch" className="input" placeholder="2026–27" minLength={2} maxLength={80} required /></div>
@@ -84,7 +84,7 @@ export function ChapterManager({ initialChapters, accounts }: { initialChapters:
       {error && <p role="alert" className="alert">{error}</p>}
 
       <section className="card stack" aria-labelledby="chapter-add-heading">
-        <div><span className="eyebrow">Community roster</span><h2 id="chapter-add-heading">Add people to a chapter</h2><p className="small muted">Only verified, active accounts can be added. Learners added as associates receive Community member access. Team Lead here is a chapter appointment; division-scoped lead permissions remain managed under Users &amp; roles.</p></div>
+        <div><span className="eyebrow">Community roster</span><h2 id="chapter-add-heading" style={{ fontSize: "1.1rem", margin: "4px 0 6px" }}>Add people to a chapter</h2><p className="small muted">Only verified, active accounts can be added. Learners added as associates receive Community member access. Team Lead here is a chapter appointment; division-scoped lead permissions remain managed under Users &amp; roles.</p></div>
         {!chapters.some((c) => c.status === "active") ? <p className="small muted">Create an active chapter first.</p> : <form className="stack" onSubmit={addMembers}>
           <div className="grid c2">
             <div className="field"><label htmlFor="target-chapter">Chapter / batch</label><select id="target-chapter" className="input" value={chapterId} onChange={(e) => { setChapterId(e.target.value); setSelected([]); }}><option value="">Choose a chapter</option>{chapters.filter((c) => c.status === "active").map((c) => <option key={c.id} value={c.id}>{c.name} · {c.batch}</option>)}</select></div>

@@ -136,7 +136,7 @@ export function RoadmapEditor({ initial, divisions, canSetDivision, canFeature }
       ))}
       <div><button type="button" className="btn" onClick={() => setD({ ...d, stages: [...d.stages, { title: "", description: "", topics: [] }] })}>+ Add stage</button></div>
 
-      <div className="card row between" style={{ position: "sticky", bottom: 12, zIndex: 5 }}>
+      <div className="card row between" style={{ position: "sticky", bottom: 12, zIndex: 5, background: "var(--surface)", boxShadow: "0 8px 24px rgb(0 0 0 / 0.18)" }}>
         <span className="small muted">Status: <b style={{ color: "var(--fg)" }}>{d.status}</b></span>
         <span className="row">
           <button className="btn" disabled={busy} onClick={() => save()}>{d.id ? "Save changes" : "Create draft"}</button>

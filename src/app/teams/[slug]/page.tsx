@@ -27,10 +27,10 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
       <div className="container" style={{ paddingBottom: 80 }}>
         <div className="grid" style={{ gridTemplateColumns: "minmax(0,1fr) 340px", gap: 40, alignItems: "start" }}>
           <div className="stack">
-            {t.objective && <section><h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Objective</h2><p style={{ whiteSpace: "pre-wrap" }}>{t.objective}</p></section>}
-            {t.problem && <section><h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Challenge</h2><Link className="link" href={`/problems/${t.problem.slug}`}>{t.problem.title}</Link></section>}
+            {t.objective && <section><h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em", marginBottom: 14 }}>Objective</h2><p style={{ whiteSpace: "pre-wrap" }}>{t.objective}</p></section>}
+            {t.problem && <section><h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em", marginBottom: 14 }}>Challenge</h2><Link className="link" href={`/problems/${t.problem.slug}`}>{t.problem.title}</Link></section>}
             <section>
-              <h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Members · {t.members.length}/{t.maxSize}</h2>
+              <h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em", marginBottom: 14 }}>Members · {t.members.length}/{t.maxSize}</h2>
               <div className="grid c2">
                 {t.members.map((m) => (
                   <div key={m.userId} className="card person">

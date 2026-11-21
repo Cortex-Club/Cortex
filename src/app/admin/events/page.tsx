@@ -57,7 +57,7 @@ export default async function AdminEventsPage() {
       {!rows.length && <div className="empty">No events yet.</div>}
       {rows.map((e) => (
         <details className="panel" key={e.id}>
-          <summary><span><b>{e.title}</b> <span className="muted small">· {new Intl.DateTimeFormat("en-IN", { timeZone: e.timezone, dateStyle: "medium", timeStyle: "short" }).format(e.startsAt)} · {e._count.registrations} registrations</span> {e.published && <span className="chip on">published</span>} {!e.registrationOpen && <span className="chip">registration closed</span>} {e.featured && <span className="chip">featured</span>}</span></summary>
+          <summary><span><b>{e.title}</b> <span className="muted small">· {new Intl.DateTimeFormat("en-IN", { timeZone: e.timezone, dateStyle: "medium", timeStyle: "short" }).format(e.startsAt)} · {e._count.registrations} registration{e._count.registrations === 1 ? "" : "s"}</span> {e.published && <span className="chip on">published</span>} {!e.registrationOpen && <span className="chip">registration closed</span>} {e.featured && <span className="chip">featured</span>}</span></summary>
           <div className="inner stack">
             <div className="row"><a className="link" href={`/events/${e.slug}`} target="_blank" rel="noreferrer">Open public event page ↗</a>{canManage && <Act url={`/api/admin/events/${e.id}/archive`} confirm="Archive this event? Its attendee records will be retained." className="btn sm danger">Archive event</Act>}</div>
             {canManage && <AutoForm columns url={`/api/admin/events/${e.id}`} method="PUT" submitLabel="Save event changes" fields={fields} initial={toInitial(e)} successMessage="Event updated." />}
