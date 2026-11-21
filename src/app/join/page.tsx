@@ -56,10 +56,12 @@ export default async function JoinPage() {
 
   return (
     <>
-      <PageHead eyebrow="A college-wide community" title="Join CORTEX">Students from every branch who are interested in AI, software, data or technology are welcome to learn with CORTEX. Community membership is a separate selective pathway with auditions. Applications open after a session ends, when current third-year members move into fourth year, or when a Community position becomes vacant. An account or application alone does not make someone a Community member.</PageHead>
+      <PageHead eyebrow="A college-wide community" title="Join CORTEX"
+        stats={[{ value: join.applicationsOpen ? "Open" : "Closed", label: "Applications" }, { value: join.process.length, label: "Steps to join" }, { value: "Any", label: "Branch or year" }]}>
+        Students from every branch can learn with CORTEX. Community membership is a separate, selective pathway with auditions.
+      </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
-        <div className="grid" style={{ gridTemplateColumns: "minmax(0,1fr) 360px", gap: 48, alignItems: "start" }}>
-          <div>
+          <div className="join-status">
             {!v && (
               <div className="card stack">
                 <h2 style={{ fontSize: "1.1rem" }}>Start with an account</h2>
@@ -94,18 +96,25 @@ export default async function JoinPage() {
               </div>
             )}
           </div>
-          <aside className="stack">
-            <div className="card"><h3>Benefits</h3><ul className="small stack list-disc" style={{ paddingLeft: 18, margin: 0 }}>{join.benefits.map((b) => <li key={b}>{b}</li>)}</ul></div>
-            <div className="card"><h3>Requirements</h3><ul className="small stack list-disc" style={{ paddingLeft: 18, margin: 0 }}>{join.requirements.map((b) => <li key={b}>{b}</li>)}</ul></div>
-            <div className="card"><h3>Selection process</h3><p className="small muted">Applications open after a session ends as current third-year members move into fourth year, or when a Community position becomes vacant. Selection includes auditions.</p><ol className="small stack list-decimal" style={{ paddingLeft: 18, margin: 0 }}>{join.process.map((b) => <li key={b}>{b}</li>)}</ol></div>
-          </aside>
+
+        <section className="join-steps" aria-labelledby="steps">
+          <div className="join-steps-head">
+            <h2 id="steps">How selection works</h2>
+            <p className="muted">Applications open after a session ends, when current third-year members move into fourth year, or when a Community position becomes vacant. Selection includes auditions. An account or application alone does not make someone a Community member.</p>
+          </div>
+          <ol className="join-path">{join.process.map((b, i) => <li key={b}><span className="join-path-n">{String(i + 1).padStart(2, "0")}</span><span>{b}</span></li>)}</ol>
+        </section>
+
+        <div className="join-cols">
+          <section aria-labelledby="benefits"><h2 id="benefits" className="join-col-h">What members get</h2><ul className="join-list">{join.benefits.map((b) => <li key={b}>{b}</li>)}</ul></section>
+          <section aria-labelledby="reqs"><h2 id="reqs" className="join-col-h">What we look for</h2><ul className="join-list">{join.requirements.map((b) => <li key={b}>{b}</li>)}</ul></section>
         </div>
-        <section aria-labelledby="faq" style={{ marginTop: 64, maxWidth: 820 }}>
-          <h2 id="faq">Frequently asked questions</h2>
-          {FAQ.map(([q, a]) => <details key={q} className="card" style={{ marginTop: 12 }}><summary style={{ cursor: "pointer", fontWeight: 600 }}>{q}</summary><p className="muted" style={{ margin: "12px 0 0" }}>{a}</p></details>)}
+
+        <section className="join-faq" aria-labelledby="faq">
+          <h2 id="faq">Questions, answered</h2>
+          <div>{FAQ.map(([q, a]) => <details key={q} className="faq-item"><summary>{q}<span className="faq-icon" aria-hidden="true" /></summary><p>{a}</p></details>)}</div>
           <JsonLd data={{ "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }} />
         </section>
-        <style>{`@media (max-width: 900px){ .grid[style*="360px"]{ grid-template-columns: 1fr !important; } }`}</style>
       </div>
       <SiteFooter />
     </>

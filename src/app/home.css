@@ -140,6 +140,9 @@
 .event-date span { font: 400 0.8rem var(--font-mono); color: var(--accent); text-transform: uppercase; margin-top: 6px; }
 .event-main { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .event-title { font: 600 clamp(1.3rem, 2.2vw, 1.9rem)/1.1 var(--font-display); letter-spacing: -0.03em; }
+.event-when { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; text-align: right; }
+.event-venue { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
+.event-seats { color: var(--muted); } .event-seats.low { color: var(--accent); }
 .event-arrow { color: var(--muted); transition: transform .5s var(--ease-out-expo), color .3s; }
 .event-row:hover .event-arrow { color: var(--accent); transform: translate(3px, -3px); }
 .empty-cal { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; padding: 40px; border: 1px dashed var(--line-strong); border-radius: 10px; }
@@ -148,6 +151,7 @@
 
 /* ── Team: pinned half wheel under the title that opens into the coverflow row (--m: 0 wheel, 1 row) ── */
 .team-track { position: relative; height: 340dvh; }
+.team-track[data-done] { height: 100dvh; } /* the wheel has opened: no more scroll runway */
 .team-stage { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; justify-content: center; overflow: hidden; --team-card: clamp(180px, 18vw, 250px); }
 .team-ring { position: relative; transform: translateY(calc(6dvh + var(--m) * 1dvh)); }
 .team-ring button[aria-label$="slide"] { opacity: var(--m); }

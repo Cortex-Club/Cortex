@@ -13,31 +13,33 @@ export function Avatar({ name, src, size }: { name: string; src?: string | null;
   );
 }
 
-export function PageHead({ eyebrow, title, children, actions, kind = "default" }: { eyebrow?: string; title: string; children?: ReactNode; actions?: ReactNode; kind?: "default" | "events" | "teams" | "problems" | "learning" | "research" | "insights" }) {
+/**
+ * A post's cover image. Without one, a generated cover: one of four brand patterns picked from `seed`, with the
+ * category set large, so a page of posts never turns into a wall of identical grey boxes.
+ */
+export function Cover({ src, alt = "", label, seed = "" }: { src?: string | null; alt?: string; label?: string | null; seed?: string }) {
+  const localMedia = !!src && src.startsWith("/media/");
+  if (src) return <div className="cover">{localMedia ? <Image src={src} alt={alt} fill sizes="(max-width: 700px) 100vw, 33vw" /> : <img src={src} alt={alt} loading="lazy" />}</div>;
+  let h = 0;
+  for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return (
-    <div className={`page-head page-head-${kind}`}>
-      <div className="container row between" style={{ alignItems: "end" }}>
-        <div className="page-head-copy">
-          {eyebrow && <span className="eyebrow">{eyebrow}</span>}
-          <h1 style={{ marginBottom: children ? 14 : 0 }}>{title}</h1>
-          {children && <p>{children}</p>}
-        </div>
-        <div className="page-head-aside">
-          {actions}
-          <div className="page-head-mark" aria-hidden="true"><MazeC /><span>FIELD NOTES<br />CORTEX / {kind.toUpperCase()}</span></div>
-        </div>
-      </div>
+    <div className="cover cover-gen" data-p={h % 4} style={{ ["--tilt" as string]: `${(h % 50) - 25}deg` }} aria-hidden="true">
+      {label && <span className="cover-word">{label}</span>}
+      <MazeC className="mono-c" />
     </div>
   );
 }
 
-export function Cover({ src, alt = "" }: { src?: string | null; alt?: string }) {
-  const localMedia = !!src && src.startsWith("/media/");
-  return <div className="cover">{src ? localMedia ? <Image src={src} alt={alt} fill sizes="(max-width: 700px) 100vw, 33vw" /> : <img src={src} alt={alt} loading="lazy" /> : <MazeC className="mono-c" />}</div>;
-}
-
+/** Difficulty as a three-bar meter (one, two or three bars lit) with the word beside it. */
 export function DifficultyChip({ level }: { level: string }) {
-  return <span className="chip">{level.charAt(0).toUpperCase() + level.slice(1)}</span>;
+  const l = level.toLowerCase();
+  const n = l.startsWith("adv") ? 3 : l.startsWith("int") ? 2 : 1;
+  return (
+    <span className="level" data-n={n}>
+      <span className="level-bars" aria-hidden="true"><i /><i /><i /></span>
+      {l.charAt(0).toUpperCase() + l.slice(1)}
+    </span>
+  );
 }
 
 export function Empty({ children }: { children: ReactNode }) {
