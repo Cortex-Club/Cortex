@@ -25,6 +25,15 @@ const FAQ: [string, string][] = [
 // Admin question types → form controls ("checkbox" questions are a group of boxes; "phone" is a tel input).
 const QUESTION_FIELD: Record<string, FieldDef["type"]> = { text: "text", textarea: "textarea", number: "number", email: "email", url: "url", phone: "tel", date: "date", select: "select", radio: "radio", checkbox: "checkboxes" };
 
+// The application in four steps. Admin questions (answers.<key>, from the detailed_join_form migration) are placed
+// by key; any question an admin adds later goes on the last step.
+const JOIN_STEPS = [
+  { title: "About you", fields: ["fullName", "branch", "academicYear", "collegeEmail", "answers.phone", "answers.roll_number"] },
+  { title: "Skills", fields: ["preferredDivisionId", "interests", "skills", "answers.role", "answers.expertise_level", "answers.expertise", "answers.achievements"] },
+  { title: "Experience", fields: ["githubUrl", "xUrl", "answers.linkedin", "answers.portfolio", "experience", "answers.previous_roles", "answers.helped_others", "answers.teamwork", "answers.unique"] },
+  { title: "Commitment", fields: ["motivation", "answers.idea", "answers.hours_per_week", "answers.commitment_duration", "answers.availability", "answers.offline_events", "answers.other_commitments", "answers.agreement"] },
+];
+
 export const metadata: Metadata = { title: "Join CORTEX", description: "CORTEX welcomes interested students from every branch. Learn how Community membership auditions work and when applications open." };
 export const dynamic = "force-dynamic";
 
@@ -92,6 +101,7 @@ export default async function JoinPage() {
                   successMessage="Application submitted. CORTEX will contact you about audition arrangements and the selection outcome."
                   initial={{ fullName: profile?.displayName ?? "", branch: profile?.branch ?? "", academicYear: profile?.academicYear ?? "", interests: parseList(profile?.interests), skills: parseList(profile?.skills), githubUrl: profile?.githubUrl ?? "", xUrl: profile?.xUrl ?? "" }}
                   fields={fields}
+                  steps={JOIN_STEPS}
                 />
               </div>
             )}

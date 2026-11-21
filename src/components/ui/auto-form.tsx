@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore, useState, type ReactNode } from "react";
+import { useEffect, useRef, useSyncExternalStore, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api-client";
 import { FilePicker } from "@/components/ui/file-picker";
@@ -106,6 +106,9 @@ type Props = {
   columns?: boolean;
   footer?: ReactNode;
   secondary?: ReactNode;
+  // A multi-step form: a numbered timeline on top, one step's fields at a time, Submit only on the last step.
+  // Fields not listed in any step go on the last one.
+  steps?: { title: string; fields: string[] }[];
 };
 
 const noop = () => () => {};
@@ -113,8 +116,26 @@ const noop = () => () => {};
  * would put every field (passwords included) in the URL, history and server logs. */
 export const useHydrated = () => useSyncExternalStore(noop, () => true, () => false);
 
-export function AutoForm({ fields, url, method = "POST", initial, extra, submitLabel = "Save", successMessage = "Saved.", redirect, refresh, reset, hard, columns, footer, secondary }: Props) {
+export function AutoForm({ fields, url, method = "POST", initial, extra, submitLabel = "Save", successMessage = "Saved.", redirect, refresh, reset, hard, columns, footer, secondary, steps }: Props) {
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [step, setStep] = useState(0);
+  const last = steps ? steps.length - 1 : 0;
+  const stepOf = (name: string) => { const i = steps?.findIndex((s) => s.fields.includes(name)) ?? -1; return i < 0 ? last : i; };
+  // The first control in step i that fails the browser's own checks (required, email, minlength…).
+  const invalidIn = (i: number) => [...(formRef.current?.querySelectorAll<HTMLInputElement>(`[data-step="${i}"] :is(input, select, textarea)`) ?? [])].find((el) => !el.checkValidity());
+  function goTo(i: number, focus?: HTMLInputElement) {
+    setStep(i);
+    requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (focus) focus.reportValidity();
+    });
+  }
+  function next() {
+    const bad = invalidIn(step);
+    if (bad) { bad.reportValidity(); return; }
+    goTo(step + 1);
+  }
   const [values, setValues] = useState<Values>(() => initialValues(fields, initial));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
@@ -145,6 +166,10 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (steps) {
+      if (step < last) { next(); return; } // Enter in a field moves on rather than submitting early
+      for (let i = 0; i <= last; i++) { const bad = invalidIn(i); if (bad) { goTo(i, bad); return; } }
+    }
     const trap = new FormData(e.currentTarget).get("_cortex_hp");
     setBusy(true);
     setErrors({});
@@ -165,6 +190,8 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
       if (err instanceof ApiError) {
         setErrors(err.fields ?? {});
         setMessage({ kind: "err", text: err.message });
+        const firstBad = Object.keys(err.fields ?? {})[0];
+        if (steps && firstBad) goTo(stepOf(firstBad)); // show the step holding the field the server rejected
       } else setMessage({ kind: "err", text: "Network problem. Please try again." });
     } finally {
       setBusy(false);
@@ -172,8 +199,20 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
   }
 
   return (
-    <form method="post" onSubmit={onSubmit}>
+    <form method="post" onSubmit={onSubmit} ref={formRef} noValidate={!!steps} className={steps ? "stepped-form" : undefined}>
       <input type="text" name="_cortex_hp" className="honeypot" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+      {steps && (
+        <ol className="form-steps" style={{ gridTemplateColumns: `repeat(${steps.length - 1}, minmax(0, 1fr)) auto` }}>
+          {steps.map((s, i) => (
+            <li key={s.title} className={i === step ? "on" : i < step ? "done" : ""} aria-current={i === step ? "step" : undefined}>
+              <button type="button" disabled={i > step} onClick={() => i < step && goTo(i)} aria-label={`Step ${i + 1}: ${s.title}${i < step ? " (done)" : ""}`}>
+                <span className="n" aria-hidden="true">{i < step ? "✓" : i + 1}</span>
+                <span className="t">{s.title}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
       {message?.kind === "err" && <div className="alert error" role="alert">{message.text}</div>}
       <div className={columns ? "form-grid" : "form-stack"}>
         {fields.map((f) => {
@@ -182,7 +221,7 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
           const val = getDeep(values, f.name);
           const common = { id, name: f.name, required: !!f.required && f.type !== "image", "aria-invalid": err ? true : undefined, "aria-describedby": err ? `${id}-err` : undefined } as const;
           return (
-            <div key={f.name} className={`field ${f.full || f.type === "textarea" || f.type === "checkbox" ? "full" : ""}`}>
+            <div key={f.name} className={`field ${f.full || f.type === "textarea" || f.type === "checkbox" ? "full" : ""}`} data-step={steps ? stepOf(f.name) : undefined} hidden={!!steps && stepOf(f.name) !== step}>
               {f.type === "checkbox" ? (
                 <label className="check">
                   <input type="checkbox" {...common} checked={!!val} onChange={(e) => set(f.name, e.target.checked)} />
@@ -263,9 +302,14 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
         })}
       </div>
       <div className="row form-actions" style={{ marginTop: 22 }}>
-        <button className={`btn primary ${done ? "is-done" : ""}`} type="submit" disabled={busy || !hydrated}>
+        {steps && step > 0 && <button type="button" className="btn" onClick={() => goTo(step - 1)}>← Back</button>}
+        {steps && step < last ? (
+          <button key="next" type="button" className="btn primary" disabled={!hydrated} onClick={(e) => { e.preventDefault(); next(); }}>Next: {steps[step + 1].title} →</button>
+        ) : (
+        <button key="submit" className={`btn primary ${done ? "is-done" : ""}`} type="submit" disabled={busy || !hydrated}>
           {busy ? "Saving…" : done ? <><span aria-hidden="true">✓</span> {successMessage === "Saved." ? "Saved" : "Done"}</> : submitLabel}
         </button>
+        )}
         {secondary}
         <span className="form-note ok small" role="status">{message?.kind === "ok" ? message.text : ""}</span>
       </div>
