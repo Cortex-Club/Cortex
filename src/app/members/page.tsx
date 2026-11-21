@@ -26,35 +26,30 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
   });
   return (
     <>
-      <PageHead eyebrow="People" title="Community directory">Public profiles of CORTEX Community members. Contact details appear only to approved Community members, and only when the profile owner chooses to share them.</PageHead>
+      <PageHead kind="members" eyebrow="People" title="Community directory" stats={[{ value: res.total, label: sp.scope === "all" ? "Public profiles" : "Community members" }]}>Public profiles of CORTEX Community members. Contact details appear only to approved Community members, and only when the profile owner chooses to share them.</PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
         <FilterForm action="/members">
           <div className="field grow"><label htmlFor="q">Name</label><input id="q" className="input" name="q" defaultValue={sp.q} placeholder="Search by name" /></div>
           <div className="field"><label htmlFor="skill">Skills or interests</label><input id="skill" className="input" name="skill" defaultValue={sp.skill} placeholder="e.g. AI, DSA, PyTorch" /></div>
           <div className="field"><label htmlFor="scope">Show</label><select id="scope" name="scope" className="input" defaultValue={sp.scope ?? "members"}><option value="members">Community members</option><option value="all">Everyone with a public profile</option></select></div>
         </FilterForm>
-        <p className="muted small">{res.total} {res.total === 1 ? "profile" : "profiles"}</p>
         <h2 className="sr-only">Members</h2>
         {res.items.length ? (
           <div className="grid c3">
             {res.items.map((m) => (
-              <article key={m.slug} className="card hover">
-                <div className="person">
-                  <Avatar name={m.name} src={m.avatarUrl} size="md" />
-                  <div>
-                    <h3><Link href={`/members/${m.slug}`}>{m.name}</Link></h3>
-                    <div className="role">{[m.branch, m.academicYear].filter(Boolean).join(" · ") || "—"}</div>
-                  </div>
+              <article key={m.slug} className={`mem-card${m.titles[0] ? " is-lead" : ""}`}>
+                <div className="mem-top">
+                  <Avatar name={m.name} src={m.avatarUrl} size="lg" />
+                  <span className={`mem-status${m.isMember ? " on" : ""}`}>{m.isMember ? "Member" : "Registered"}</span>
                 </div>
-                <div className="chips" style={{ margin: "14px 0 8px" }}>
-                  {m.isMember ? <span className="chip solid">Member</span> : <span className="chip">Registered</span>}
-                  {m.titles[0] && <span className="chip title-tag">{m.titles[0]}</span>}
-                  {m.division && <span className="chip">{m.division.name}</span>}
-                </div>
-                {m.skills.length > 0 && <div className="chips"><span className="small muted">Skills</span>{m.skills.slice(0, 4).map((s) => <span key={s} className="chip">{s}</span>)}</div>}
-                {m.interests.length > 0 && <div className="chips profile-interest-tags"><span className="small muted">Interests</span>{m.interests.map((interest) => {
+                <h3 className="mem-name"><Link href={`/members/${m.slug}`} className="mem-link">{m.name}</Link></h3>
+                <p className="mem-meta">{[m.branch, m.academicYear, m.division?.name].filter(Boolean).join(" · ") || "CORTEX"}</p>
+                {m.titles[0] && <p className="mem-title">{m.titles[0]}</p>}
+                {m.bio && <p className="mem-bio">{m.bio}</p>}
+                {m.skills.length > 0 && <p className="mem-skills">{m.skills.slice(0, 4).join(" / ")}</p>}
+                {m.interests.length > 0 && <div className="chips mem-interests">{m.interests.slice(0, 3).map((interest) => {
                   const known = PROFILE_INTERESTS.includes(interest as (typeof PROFILE_INTERESTS)[number]);
-                  return <Link key={interest} className="chip on" href={known ? `/members?scope=all&interest=${encodeURIComponent(interest)}` : `/members?scope=all&skill=${encodeURIComponent(interest)}`}>{interest}</Link>;
+                  return <Link key={interest} className="chip" href={known ? `/members?scope=all&interest=${encodeURIComponent(interest)}` : `/members?scope=all&skill=${encodeURIComponent(interest)}`}>{interest}</Link>;
                 })}</div>}
               </article>
             ))}

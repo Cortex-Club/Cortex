@@ -55,13 +55,15 @@ void main() {
   // Layers whose weight is zero are skipped (a uniform branch).
   // Ink: warped flow that drifts up the screen as the page scrolls; the cursor nudges it.
   float ink = 0.;
-  if (uTone.x > .002) {
+  // Dashboard and admin (uCorner): the red only rises out of the bottom-right corner and fades well before the middle,
+  // so the costly noise is skipped wherever that mask is zero.
+  vec2 corner = vec2(.5 * uRes.x / uRes.y, -.5);
+  float cornerMask = mix(1., 1. - smoothstep(.1, .85, length(p - corner)), uCorner);
+  if (uTone.x > .002 && cornerMask > .001) {
     vec2 q = p * 1.35 + vec2(0., s * .32) + uMouse * .12;
     vec2 w = vec2(fbm(q + t), fbm(q + vec2(5.2, 1.3) - t * .8));
     ink = smoothstep(.42, .96, fbm(q + uTone.y * 2.4 * w + vec2(t * .5, 0.)));
-    // Dashboard and admin (uCorner): the red only rises out of the bottom-right corner and fades well before the middle.
-    vec2 corner = vec2(.5 * uRes.x / uRes.y, -.5);
-    ink *= mix(1., 1. - smoothstep(.1, .85, length(p - corner)), uCorner);
+    ink *= cornerMask;
   }
 
   // Falling stars: a sparse jittered lattice in two parallax layers. Each column drifts down at its own pace, so
@@ -194,7 +196,9 @@ export default function Background() {
   useEffect(() => { setApp(!!document.querySelector(".app-shell")); }, [path]);
   return (
     <div className="scene-bg" aria-hidden="true">
-      <Canvas dpr={[1, 2]} gl={{ antialias: false, alpha: false, powerPreference: "high-performance" }} camera={{ position: [0, 0, 1] }}>
+      {/* 1x: the full-screen shader is too heavy at 2x (about a third of the frame rate while scrolling). The star
+          dots are sized in real pixels, so they stay crisp anyway. */}
+      <Canvas dpr={1} gl={{ antialias: false, alpha: false, powerPreference: "high-performance" }} camera={{ position: [0, 0, 1] }}>
         <Shader app={app} />
       </Canvas>
     </div>

@@ -17,6 +17,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:seed:roles": "tsx prisma/seed-roles.ts",
     "db:seed:test-accounts": "tsx prisma/seed-test-accounts.ts",
+    "db:seed:demo": "tsx prisma/seed-demo.ts",
     "db:reset": "prisma migrate reset --force && tsx prisma/seed.ts",
     "admin:sync": "tsx prisma/sync-admin-password.ts",
     "admin:sync:production": "node --env-file=.env.production --import tsx prisma/sync-admin-password.ts --force",

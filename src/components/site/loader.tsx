@@ -22,7 +22,7 @@ const Letter = ({ k, w }: { k: string; w: number }) => (
 export const LOADER_DONE = "cortex:loaded";
 
 /**
- * Opening sequence, once per browser session. Hidden on the server; the inline bootstrap in the root layout
+ * Opening sequence, on every full page load or refresh (never on in-site navigation). Hidden on the server; the inline bootstrap in the root layout
  * sets html[data-loader="1"] before first paint when it should play. A counter runs to 100 while the
  * labyrinth C opens like an iris, the rest of the wordmark rises, the tagline arrives, then the panel
  * splits and the page underneath takes over. Any key or click skips it.
@@ -34,7 +34,6 @@ export function Loader() {
     const html = document.documentElement;
     const done = () => {
       html.removeAttribute("data-loader");
-      try { sessionStorage.setItem("cortex-v2-loader", "1"); } catch {}
       window.dispatchEvent(new Event(LOADER_DONE));
     };
     if (html.dataset.loader !== "1") { window.dispatchEvent(new Event(LOADER_DONE)); return; }
