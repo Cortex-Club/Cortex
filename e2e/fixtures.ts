@@ -26,7 +26,10 @@ export const test = base.extend({
   extraHTTPHeaders: async ({}, use) => use({ "X-Forwarded-For": randomIp() }),
   page: async ({ page }, use) => {
     await page.addInitScript(() => {
-      try { sessionStorage.setItem("cortex-v2-loader", "1"); localStorage.setItem("cortex-cookie-choice", "rejected"); } catch {}
+      try { localStorage.setItem("cortex-cookie-choice", "rejected"); } catch {}
+      // The opening animation plays on every full load; drop its flag the moment the inline bootstrap sets it.
+      new MutationObserver(() => document.documentElement?.removeAttribute("data-loader"))
+        .observe(document, { subtree: true, attributes: true, attributeFilter: ["data-loader"] });
     });
     await use(page);
   },
