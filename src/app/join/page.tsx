@@ -95,9 +95,9 @@ export default async function JoinPage() {
             )}
           </div>
           <aside className="stack">
-            <div className="card"><h3>Benefits</h3><ul className="small stack" style={{ paddingLeft: 18, margin: 0 }}>{join.benefits.map((b) => <li key={b}>{b}</li>)}</ul></div>
-            <div className="card"><h3>Requirements</h3><ul className="small stack" style={{ paddingLeft: 18, margin: 0 }}>{join.requirements.map((b) => <li key={b}>{b}</li>)}</ul></div>
-            <div className="card"><h3>Selection process</h3><p className="small muted">Applications open after a session ends as current third-year members move into fourth year, or when a Community position becomes vacant. Selection includes auditions.</p><ol className="small stack" style={{ paddingLeft: 18, margin: 0 }}>{join.process.map((b) => <li key={b}>{b}</li>)}</ol></div>
+            <div className="card"><h3>Benefits</h3><ul className="small stack list-disc" style={{ paddingLeft: 18, margin: 0 }}>{join.benefits.map((b) => <li key={b}>{b}</li>)}</ul></div>
+            <div className="card"><h3>Requirements</h3><ul className="small stack list-disc" style={{ paddingLeft: 18, margin: 0 }}>{join.requirements.map((b) => <li key={b}>{b}</li>)}</ul></div>
+            <div className="card"><h3>Selection process</h3><p className="small muted">Applications open after a session ends as current third-year members move into fourth year, or when a Community position becomes vacant. Selection includes auditions.</p><ol className="small stack list-decimal" style={{ paddingLeft: 18, margin: 0 }}>{join.process.map((b) => <li key={b}>{b}</li>)}</ol></div>
           </aside>
         </div>
         <section aria-labelledby="faq" style={{ marginTop: 64, maxWidth: 820 }}>

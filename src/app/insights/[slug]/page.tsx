@@ -64,7 +64,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
         {post.references.length > 0 && (
           <section style={{ marginTop: 40 }} aria-labelledby="refs">
             <h2 id="refs" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>References</h2>
-            <ol className="small" style={{ paddingLeft: 20 }}>
+            <ol className="small list-decimal" style={{ paddingLeft: 20 }}>
               {post.references.map((r) => <li key={r.url}><a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="link">{r.title}</a></li>)}
             </ol>
           </section>

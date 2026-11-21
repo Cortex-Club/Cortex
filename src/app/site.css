@@ -11,7 +11,7 @@
 /* ── Wordmark (shared MazeC + ORTEX) ── */
 /* Geist bold, widely spaced. The maze C is drawn a touch taller than the capitals (Geist caps are 0.7em) and the
    row is centred on the capitals, so the C reads as the first letter. */
-.wordmark { display: inline-flex; align-items: center; gap: 0.12em; font: 700 1.45rem/1 var(--font-mark); letter-spacing: 0.16em; color: var(--fg); }
+.wordmark { display: inline-flex; align-items: center; gap: 0.12em; font: 700 var(--wm, 1.45rem)/1 var(--font-mark); letter-spacing: 0.16em; color: var(--fg); }
 .wordmark .wm-rest { display: inline-flex; align-items: center; height: 0.7em; margin-right: -0.16em; } /* line box = cap height; drop trailing tracking */
 .wordmark .wm-c { width: 0.78em; height: 0.78em; color: var(--fg); }
 .wordmark .wm-x.accent { color: var(--accent); }

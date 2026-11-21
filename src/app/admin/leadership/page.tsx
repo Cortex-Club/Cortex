@@ -56,8 +56,8 @@ export default async function Leadership() {
           <div className="inner stack">
             <AutoForm columns url={`/api/admin/leadership/${r.id}`} method="PUT" submitLabel="Save" fields={fields}
               initial={{ year: r.year, group: r.group, name: r.name, title: r.title, divisionId: r.divisionId ?? "", photoUrl: r.photoUrl ?? "", bio: r.bio ?? "", profileSlug: r.profileSlug ?? "", githubUrl: r.githubUrl ?? "", xUrl: r.xUrl ?? "", linkedinUrl: r.linkedinUrl ?? "", sortOrder: r.sortOrder, visible: r.visible }} />
-            {r.name !== "Vacant" && <Act url={`/api/admin/leadership/${r.id}/vacate`} confirm={`Vacate “${r.title}” and revoke any linked officer or division lead role?`} className="btn sm">Vacate position</Act>}
-            <Act url={`/api/admin/leadership/${r.id}`} method="DELETE" confirm="Remove this entry?" className="btn sm danger">Remove</Act>
+            <div className="row">{r.name !== "Vacant" && <Act url={`/api/admin/leadership/${r.id}/vacate`} confirm={`Vacate “${r.title}” and revoke any linked officer or division lead role?`} className="btn sm">Vacate position</Act>}
+            <Act url={`/api/admin/leadership/${r.id}`} method="DELETE" confirm="Remove this entry?" className="btn sm danger">Remove</Act></div>
           </div>
         </details>
       ))}

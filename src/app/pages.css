@@ -53,11 +53,11 @@ details.panel[open] > summary::after { transform: rotate(45deg); }
 details.panel > .inner { padding: 16px 18px 18px; border-top: 1px solid var(--line); }
 .inner { min-width: 0; }
 
-.legal-page { max-width: 900px; padding-top: 24px; padding-bottom: 88px; }
-.legal-page section { padding: 28px 0; border-bottom: 1px solid var(--line); }
+.legal-page { padding-top: 24px; padding-bottom: 88px; }
+.legal-page section { max-width: 820px; padding: 28px 0; border-bottom: 1px solid var(--line); }
 .legal-page h2 { font-size: 1.4rem; margin-bottom: 12px; }
 .legal-page p, .legal-page li { color: var(--muted); max-width: 72ch; }
-.legal-page ul { display: grid; gap: 8px; padding-left: 22px; }
+.legal-page ul { display: grid; gap: 8px; padding-left: 22px; margin-block: 12px; list-style: disc; }
 
 /* Events (detail page and cards) */
 .event-grid { gap: 20px; }
@@ -109,9 +109,10 @@ details.panel > .inner { padding: 16px 18px 18px; border-top: 1px solid var(--li
 .connected-name { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; font-weight: 600; }
 
 /* Messages: a tinted card with an icon, coloured by kind. */
-.alert { display: flex; align-items: flex-start; gap: 12px; line-height: 1.5;
+/* Block flow, icon in a hanging gutter: as a flex row, every text node and link became its own column. */
+.alert { position: relative; display: block; padding-left: 50px; line-height: 1.5;
   --tone: var(--accent); border-left-color: var(--tone); background: color-mix(in srgb, var(--tone) 7%, var(--surface)); }
-.alert::before { content: "i"; flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin-top: 1px; border-radius: 999px;
+.alert::before { content: "i"; position: absolute; left: 16px; top: 15px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 999px;
   font: 700 0.72rem/1 var(--font-mono); color: #fff; background: var(--tone); }
 .alert.ok { --tone: #2f9e6a; }
 .alert.ok::before { content: "✓"; }
@@ -251,7 +252,8 @@ details.panel summary .avatar { width: 26px; height: 26px; vertical-align: middl
 .profile-banner { height: 140px; border-bottom: 1px solid var(--line);
   background: linear-gradient(120deg, var(--bg-2), color-mix(in srgb, var(--accent) 7%, var(--bg-2)) 70%, var(--bg-2)); }
 .profile-grid { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: var(--s-7); align-items: start; }
-.profile-side { margin-top: -64px; display: grid; gap: var(--s-3); align-content: start; }
+.profile-side { margin-top: -64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); align-content: start; } /* a long name or email must not widen the column */
+.profile-side h1, .profile-handle, .profile-contact a { overflow-wrap: anywhere; }
 .profile-side .avatar.xl { width: 128px; height: 128px; font-size: 1.8rem; border: 4px solid var(--bg); background: var(--bg-2); }
 .profile-side h1 { margin: var(--s-2) 0 0; font-size: 1.5rem; letter-spacing: -0.02em; line-height: 1.15; }
 .profile-handle { margin: 0; color: var(--muted); }
@@ -274,7 +276,8 @@ details.panel summary .avatar { width: 26px; height: 26px; vertical-align: middl
 .profile-tags { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--s-5); }
 
 /* Activity grid: 53 weeks x 7 days, four accent steps. */
-.heatmap-scroll { overflow-x: auto; padding-bottom: var(--s-1); direction: rtl; } /* rtl: a narrow screen opens on the latest weeks */
+.heatmap-scroll { overflow-x: auto; padding-bottom: var(--s-1); direction: rtl; }
+@media (min-width: 1100px) { .heatmap-scroll { direction: ltr; } } /* the whole year fits: keep it left-aligned */ /* rtl: a narrow screen opens on the latest weeks */
 .heatmap { display: grid; gap: 4px; width: max-content; direction: ltr; }
 .heatmap-months { display: grid; grid-template-columns: repeat(53, 11px); gap: 3px; font-size: 0.68rem; color: var(--muted); height: 14px; }
 .heatmap-months span { white-space: nowrap; }
@@ -304,3 +307,56 @@ details.panel summary .avatar { width: 26px; height: 26px; vertical-align: middl
 .grid > .card.hover h3 a { transition: color .2s; }
 @media (prefers-reduced-motion: reduce) { .grid > .card.hover:hover, .card.post-card:hover { transform: none; } }
 .auth-card .field input { height: 50px; border-radius: 14px; background: color-mix(in srgb, var(--fg) 4%, transparent); }
+
+/* Roadmap topics (learn/[slug]): a tick, the title, then the time estimate on one row. */
+details.topic { border-bottom: 1px solid var(--line); }
+details.topic > summary { display: flex; align-items: center; gap: 12px; padding: 12px 0; list-style: none; cursor: pointer; }
+details.topic > summary::-webkit-details-marker { display: none; }
+details.topic .tick { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--line-strong); background: transparent; color: #fff; cursor: pointer; }
+details.topic .tick.on { background: var(--accent); border-color: var(--accent); }
+details.topic .tick:disabled { cursor: default; opacity: 0.6; }
+details.topic.done > summary > span:first-of-type { color: var(--muted); }
+details.topic .body { padding: 0 0 14px 34px; }
+
+/* Cards: a category chip is taller than plain meta text, so reserve its height to keep titles level across a row. */
+.post-card > .meta:first-of-type { min-height: 26px; }
+.resource-external { margin-left: 0.25em; }
+.resource-card > .row.between { flex-wrap: nowrap; align-items: flex-end; }
+.resource-card > .row.between > .chips { flex: 1; min-width: 0; }
+
+.form-stack { display: grid; gap: 18px; } /* AutoForm without columns: same field rhythm as .form-grid */
+/* Problem detail actions: full-width buttons with real gaps (inline buttons in a .stack had none). */
+.problem-actions { display: grid; gap: 10px; }
+.problem-actions > *, .problem-actions > * > .btn, .problem-actions > .btn { width: 100%; margin: 0; }
+/* The first row of cards draws its own top rule: no second line under the filter bar. */
+.filters:has(+ .grid), .filters:has(+ .sr-only + .grid) { border-bottom: 0; }
+
+/* Admin: wide tables scroll inside their wrapper on phones instead of squeezing a column to one letter. */
+.admin-shell .table-wrap table { min-width: 640px; } /* admin tables are wider */
+/* Admin users list: avatar column, then name, email and tags on their own lines. */
+.user-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; }
+.user-row-main { display: grid; gap: 3px; min-width: 0; }
+.user-row-main .user-email { overflow-wrap: anywhere; }
+.user-row-main .chips:empty { display: none; }
+
+/* Interest picker (settings and /welcome): pill buttons with a round +/✓ icon. Lost when v2 was promoted. */
+.interest-options { margin: 0; padding: 0; border: 0; min-width: 0; }
+.interest-option { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--fg); font: inherit; font-size: 0.86rem; cursor: pointer; transition: border-color .15s, color .15s; }
+.interest-option:hover { border-color: var(--fg); }
+.interest-option.is-selected { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.interest-option .interest-check { display: inline-grid; place-items: center; width: 17px; height: 17px; padding: 0; border: 1px solid currentColor; border-radius: 50%; font-size: 0.68rem; line-height: 1; }
+
+/* Article editor: writing column beside a settings column on wide screens, every part spaced. */
+.editor { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: start; }
+@media (max-width: 960px) { .editor { grid-template-columns: minmax(0, 1fr); } }
+.editor > div:first-child { display: grid; gap: 12px; min-width: 0; }
+.editor .card { display: grid; gap: 14px; }
+.md-toolbar button { height: 30px; min-width: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--fg); font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+.md-toolbar button:hover { border-color: var(--fg); }
+textarea.input.md-area { min-height: 380px; }
+
+/* A form's error banner and the auth cards whose heading is followed by a panel, not a paragraph. */
+form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
+.auth-card h1 + .stack { margin-top: 12px; }
+/* Tables scroll inside their wrapper on phones instead of squeezing titles to one word per line. */
+.table-wrap table { min-width: 560px; }

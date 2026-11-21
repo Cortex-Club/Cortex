@@ -32,7 +32,7 @@ export default async function Website() {
         {divisions.map((d, i) => (
           <details key={d.id} className="panel" open={i === 0}>
             <summary>{i + 1}. {d.name} <span className="muted small">/{d.slug}</span></summary>
-            <div className="inner">
+            <div className="inner stack">
               <AutoForm columns url={`/api/admin/divisions/${d.id}`} method="PATCH" submitLabel="Save division" initial={{ name: d.name, slug: d.slug, tagline: d.tagline ?? "", description: d.description ?? "", sortOrder: d.sortOrder }}
                 fields={[
                   { name: "name", label: "Name", required: true },

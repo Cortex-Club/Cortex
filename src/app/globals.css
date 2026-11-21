@@ -146,7 +146,8 @@
   .icon-btn:hover { border-color: var(--line-strong); background: var(--surface); }
 
   /* Chips: small square-cornered labels. */
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .card .chips + .chips { margin-top: 6px; }
   .chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--line); font: 500 0.72rem/1 var(--font-mono); letter-spacing: 0.02em; color: var(--muted); white-space: nowrap; transition: border-color .2s, color .2s; }
   a.chip:hover, button.chip:hover { color: var(--fg); border-color: var(--line-strong); }
   .chip.on { color: var(--fg); border-color: color-mix(in srgb, var(--accent) 50%, transparent); background: color-mix(in srgb, var(--accent) 9%, transparent); }
@@ -234,7 +235,7 @@
   /* flex-basis only on bare controls: inside a .field (a column) it would set the height, not the width */
   .filters > .input, .filters > input, .filters > select { flex: 1 1 180px; }
   .filters .input, .filters input, .filters select { min-height: 40px; height: 40px; width: 100%; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line-strong); background-color: transparent; color: var(--fg); font: inherit; font-size: 0.88rem; }
-  .filters select { padding-right: 38px; background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; }
+  .filters select, .filters select.input { padding-right: 38px; background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; }
   .filters .btn { height: 40px; }
   .seg { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 999px; gap: 2px; }
   .seg a, .seg button { padding: 6px 14px; border-radius: 999px; font-size: 0.84rem; color: var(--muted); background: none; border: 0; }
@@ -270,6 +271,8 @@
   .prose blockquote { margin: 1.5em 0; padding-left: 20px; border-left: 2px solid var(--accent); color: var(--muted); }
   .prose img { border-radius: var(--r-2); }
   .prose ul, .prose ol { padding-left: 1.3em; }
+  .prose ul { list-style: disc; } .prose ol { list-style: decimal; } /* preflight strips markers */
+  .prose pre code { font-variant-ligatures: none; }
 
   /* Pagination. */
   .pagination { display: flex; gap: 6px; justify-content: center; margin-top: 40px; font-family: var(--font-mono); font-size: 0.85rem; }

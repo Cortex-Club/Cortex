@@ -35,11 +35,11 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
         {rows.map((r) => (
           <tr key={r.id}>
             <td className="small" style={{ whiteSpace: "nowrap" }}>{r.createdAt.toLocaleString("en-GB")}</td>
-            <td className="small" style={{ overflowWrap: "anywhere" }}>{r.toEmail}</td>
+            <td className="small" style={{ overflowWrap: "break-word" }}>{r.toEmail}</td>
             <td><span className="mono small">{r.template}</span><br /><span className="small muted">{r.subject}</span></td>
             <td><span className={`chip ${r.status === "sent" ? "on" : ""}`}>{r.status}</span>{r.sentAt && <div className="small muted">{r.sentAt.toLocaleString("en-GB")}</div>}</td>
             <td className="small">{r.attempts}</td>
-            <td className="small mono muted" style={{ maxWidth: 300, overflowWrap: "anywhere" }}>{r.lastError ?? ""}</td>
+            <td className="small mono muted" style={{ maxWidth: 300, overflowWrap: "break-word" }}>{r.lastError ?? ""}</td>
           </tr>
         ))}
         {rows.length === 0 && <tr><td colSpan={6} className="muted">No emails.</td></tr>}

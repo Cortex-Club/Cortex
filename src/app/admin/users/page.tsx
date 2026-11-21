@@ -62,10 +62,16 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       {rows.map((u) => (
         <details key={u.id} className="panel">
           <summary>
-            <span>
-              <Avatar name={u.profile?.displayName ?? "?"} src={u.profile?.avatarUrl} /> <b>{u.profile?.displayName}</b> <span className="mono small">@{u.profile?.slug}</span> <span className="muted small">{u.email}</span>{" "}
-              {!u.emailVerifiedAt && <span className="chip">unverified</span>} {u.accountStatus === "suspended" && <span className="chip solid">suspended</span>} {u.accountStatus === "deleted" && <span className="chip">deleted</span>} {u.totpEnabledAt && <span className="chip">2FA</span>}{" "}
-              {u.roles.filter((r) => r.role.key !== "user").map((r) => <span key={r.id} className="chip on">{["division_lead", "cortex_team_lead"].includes(r.role.key) ? `lead · ${r.division?.name}` : r.role.name}</span>)}
+            <span className="user-row">
+              <Avatar name={u.profile?.displayName ?? "?"} src={u.profile?.avatarUrl} />
+              <span className="user-row-main">
+                <span><b>{u.profile?.displayName}</b> <span className="mono small">@{u.profile?.slug}</span></span>
+                <span className="muted small user-email">{u.email}</span>
+                <span className="chips">
+                  {!u.emailVerifiedAt && <span className="chip">unverified</span>}{u.accountStatus === "suspended" && <span className="chip solid">suspended</span>}{u.accountStatus === "deleted" && <span className="chip">deleted</span>}{u.totpEnabledAt && <span className="chip">2FA</span>}
+                  {u.roles.filter((r) => r.role.key !== "user").map((r) => <span key={r.id} className="chip on">{["division_lead", "cortex_team_lead"].includes(r.role.key) ? `lead · ${r.division?.name}` : r.role.name}</span>)}
+                </span>
+              </span>
             </span>
           </summary>
           <div className="inner stack">
