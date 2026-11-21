@@ -360,3 +360,19 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
 .auth-card h1 + .stack { margin-top: 12px; }
 /* Tables scroll inside their wrapper on phones instead of squeezing titles to one word per line. */
 .table-wrap table { min-width: 560px; }
+
+/* Multi-step forms (AutoForm `steps`, e.g. the join application): a numbered timeline joined by a progress line. */
+.field[hidden] { display: none !important; }
+.form-steps { list-style: none; margin: 4px 0 26px; padding: 0; display: grid; gap: 8px; } /* columns set inline: the last one fits its label */
+.form-steps li { position: relative; min-width: 0; }
+.form-steps li:not(:last-child)::after { content: ""; position: absolute; top: 15px; left: 38px; right: -2px; height: 2px; border-radius: 2px; background: var(--line-strong); transition: background .3s; }
+.form-steps li.done::after { background: var(--accent); }
+.form-steps button { display: grid; justify-items: start; gap: 8px; width: 100%; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; text-align: left; cursor: default; }
+.form-steps li.done button { cursor: pointer; color: var(--fg); }
+.form-steps button:disabled { opacity: 1; }
+.form-steps .n { position: relative; z-index: 1; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--line-strong); background: var(--bg); font: 600 0.8rem/1 var(--font-mono); transition: background .2s, border-color .2s, color .2s; }
+.form-steps li.on .n { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent); }
+.form-steps li.done .n { border-color: var(--accent); background: var(--accent); color: #fff; }
+.form-steps li.on button { color: var(--fg); }
+.form-steps .t { font-size: 0.8rem; font-weight: 600; line-height: 1.25; }
+@media (max-width: 520px) { .form-steps .t { font-size: 0.72rem; } }
