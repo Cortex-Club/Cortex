@@ -41,6 +41,7 @@ export const profileSchema = z.object({
   interests: list,
   githubUrl: optionalUrl(["github.com"], "GitHub"),
   xUrl: optionalUrl(["x.com", "twitter.com"], "X"),
+  linkedinUrl: optionalUrl(["linkedin.com"], "LinkedIn"),
   contactEmail: z.string().trim().max(200).transform((v) => (v === "" ? null : v)).refine((v) => v === null || /^\S+@\S+\.\S+$/.test(v), "Enter a valid email.").nullable().optional(),
   contactPhone: text(30),
   showEmail: z.boolean().optional(),

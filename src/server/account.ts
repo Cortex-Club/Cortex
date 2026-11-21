@@ -92,7 +92,7 @@ export async function deleteAccount(userId: string) {
     ...(u.profile ? [db.leadershipEntry.updateMany({ where: { profileSlug: u.profile.slug }, data: { name: "Vacant", profileSlug: null, photoUrl: null, bio: null, githubUrl: null, xUrl: null, linkedinUrl: null } })] : []),
     db.profile.update({
       where: { userId },
-      data: { slug: gone, displayName: "Deleted member", avatarUrl: null, branch: null, academicYear: null, bio: null, skills: "[]", interests: "[]", githubUrl: null, xUrl: null, contactEmail: null, contactPhone: null, showEmail: false, showPhone: false, isPublic: false, divisionId: null, onboardingAnswers: "{}", onboardedAt: null },
+      data: { slug: gone, displayName: "Deleted member", avatarUrl: null, branch: null, academicYear: null, bio: null, skills: "[]", interests: "[]", githubUrl: null, xUrl: null, linkedinUrl: null, contactEmail: null, contactPhone: null, showEmail: false, showPhone: false, isPublic: false, divisionId: null, onboardingAnswers: "{}", onboardedAt: null },
     }),
     db.user.update({
       where: { id: userId },

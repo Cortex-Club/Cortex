@@ -68,6 +68,7 @@ model Profile {
   interests    String    @default("[]") // JSON string[]
   githubUrl    String?
   xUrl         String?
+  linkedinUrl  String?
   contactEmail String? // optional public-contact address (never the login email)
   contactPhone String?
   showEmail    Boolean   @default(false) // visible to approved members only, owner-controlled

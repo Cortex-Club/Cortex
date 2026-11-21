@@ -25,7 +25,7 @@ export default async function ProfileSettings() {
           url="/api/me/profile"
           method="PATCH"
           submitLabel="Save profile"
-          initial={{ username: p.slug, displayName: p.displayName, avatarUrl: p.avatarUrl ?? "", branch: p.branch ?? "", academicYear: p.academicYear ?? "", bio: p.bio ?? "", skills: parseList(p.skills), githubUrl: p.githubUrl ?? "", xUrl: p.xUrl ?? "", divisionId: p.divisionId ?? "", isPublic: p.isPublic }}
+          initial={{ username: p.slug, displayName: p.displayName, avatarUrl: p.avatarUrl ?? "", branch: p.branch ?? "", academicYear: p.academicYear ?? "", bio: p.bio ?? "", skills: parseList(p.skills), githubUrl: p.githubUrl ?? "", xUrl: p.xUrl ?? "", linkedinUrl: p.linkedinUrl ?? "", divisionId: p.divisionId ?? "", isPublic: p.isPublic }}
           fields={[
             { name: "username", label: "Username", required: true, autoComplete: "username", help: "3–30 lowercase letters, numbers or hyphens. Must be unique." },
             { name: "displayName", label: "Display name", required: true },
@@ -36,6 +36,7 @@ export default async function ProfileSettings() {
             { name: "skills", label: "Skills", type: "list", placeholder: "Python, PyTorch, SQL" },
             { name: "githubUrl", label: "GitHub URL", type: "url", placeholder: "https://github.com/you" },
             { name: "xUrl", label: "X URL", type: "url", placeholder: "https://x.com/you" },
+            { name: "linkedinUrl", label: "LinkedIn URL", type: "url", placeholder: "https://www.linkedin.com/in/you" },
             { name: "bio", label: "Short biography", type: "textarea", rows: 4, full: true },
             { name: "isPublic", label: "Show my profile in the public directory", help: "Community members are listed by default. Turn this off to hide your profile from search and the directory.", type: "checkbox", full: true },
           ]}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarCheck, ChatsCircle, GithubLogo, Path, PencilLine, Trophy, UsersThree, XLogo } from "@phosphor-icons/react/ssr";
+import { CalendarCheck, ChatsCircle, GithubLogo, LinkedinLogo, Path, PencilLine, Trophy, UsersThree, XLogo } from "@phosphor-icons/react/ssr";
 import { getViewer } from "@/lib/auth";
 import { getMember } from "@/server/profiles";
 import { activityGrid, memberActivity, type Badge } from "@/server/member-activity";
@@ -54,10 +54,11 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
             <li><span className="muted">Joined</span>{a.joined.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</li>
           </ul>
 
-          {(p.githubUrl || p.xUrl) && (
+          {(p.githubUrl || p.xUrl || p.linkedinUrl) && (
             <div className="profile-links small">
               {p.githubUrl && <a href={p.githubUrl} target="_blank" rel="noopener noreferrer nofollow" className="link"><GithubLogo size={16} aria-hidden="true" /> {p.githubUrl.replace(/^https?:\/\/(www\.)?/, "")}</a>}
               {p.xUrl && <a href={p.xUrl} target="_blank" rel="noopener noreferrer nofollow" className="link"><XLogo size={16} aria-hidden="true" /> {p.xUrl.replace(/^https?:\/\/(www\.)?/, "")}</a>}
+              {p.linkedinUrl && <a href={p.linkedinUrl} target="_blank" rel="noopener noreferrer nofollow" className="link"><LinkedinLogo size={16} aria-hidden="true" /> {p.linkedinUrl.replace(/^https?:\/\/(www\.)?/, "")}</a>}
             </div>
           )}
 
