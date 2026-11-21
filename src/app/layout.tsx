@@ -30,12 +30,12 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: "#09090a" };
 
-// Runs before first paint: theme (dark by default) and whether the opening sequence plays this session.
+// Runs before first paint, on every full page load (not on in-site navigation): theme (dark by default) and whether the
+// opening sequence plays, which it does on each load or refresh.
 const bootstrap = `(function(){try{var d=document.documentElement,t=null;try{t=localStorage.getItem('cortex-theme')}catch(e){}
 if(t!=='light'&&t!=='dark'){t='dark'}d.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='dark'?'#09090a':'#eeede9';
-var seen=null;try{seen=sessionStorage.getItem('cortex-v2-loader')}catch(e){}
 var rm=matchMedia('(prefers-reduced-motion: reduce)').matches,skip=/^\\/(admin|verify-email|reset-password)/.test(location.pathname);
-if(!rm&&!skip&&!seen){d.setAttribute('data-loader','1')}}catch(e){}})();`;
+if(!rm&&!skip){d.setAttribute('data-loader','1')}}catch(e){}})();`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [latest] = await getAnnouncements(1).catch(() => []);

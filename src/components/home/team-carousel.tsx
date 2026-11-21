@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { ArrowRight } from "@phosphor-icons/react";
 import type { TeamShowcaseMember } from "@/components/site/team-showcase";
 import { titleRank } from "@/lib/leadership";
@@ -65,6 +65,8 @@ const usePhone = () => useSyncExternalStore(subscribe, () => matchMedia(PHONE).m
 /**
  * Leadership, pinned while you scroll (not on phones): profile cards ride the upper half of a wheel under the title for half a
  * turn, then open out into the coverflow row. Clicking the front card flips it to its About side.
+ * The wheel plays once per page load: progress only ever moves forward, so scrolling back up leaves the row open.
+ * A refresh starts it again.
  */
 export function TeamCarousel({ members, year }: { members: TeamShowcaseMember[]; year: number }) {
   const [front, setFront] = useState(0);
@@ -76,8 +78,30 @@ export function TeamCarousel({ members, year }: { members: TeamShowcaseMember[];
   const phone = usePhone();
   const still = useReducedMotion() || phone;
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
+  // The furthest the wheel has got: it follows the scroll forwards and never back.
+  const progress = useMotionValue(0);
+  useMotionValueEvent(scrollYProgress, "change", (v) => {
+    if (v <= progress.get()) return;
+    progress.set(v);
+    if (v >= 0.999) collapse();
+  });
+  // Once the row is open, the 340dvh scroll runway has nothing left to drive: scrolling through it (either way) only
+  // felt stuck. Shrink the section to one screen and move the scroll position up by the same amount, so nothing
+  // on screen jumps.
+  const collapse = () => {
+    const el = track.current;
+    if (!el || el.dataset.done !== undefined) return;
+    const before = el.offsetHeight;
+    el.dataset.done = "";
+    const delta = before - el.offsetHeight;
+    if (delta <= 0) return;
+    const lenis = (window as unknown as { __lenis?: { scroll: number; scrollTo: (y: number, o: object) => void } }).__lenis;
+    if (lenis) lenis.scrollTo(lenis.scroll - delta, { immediate: true, force: true });
+    else window.scrollBy(0, -delta);
+    import("../motion/gsap").then(({ ScrollTrigger }) => ScrollTrigger.refresh());
+  };
   // Same window the carousel uses to unfold (0.6 to 1), so the footer and cards move together.
-  const unfold = useTransform(scrollYProgress, [0.6, 1], [0, 1]);
+  const unfold = useTransform(progress, [0.6, 1], [0, 1]);
   const ordered = useMemo(() => byRank(members), [members]);
   const cards = useMemo(() => ordered.map(toCard), [ordered]);
   const slides = useMemo<CoverflowSlide[]>(() => {
@@ -106,7 +130,7 @@ export function TeamCarousel({ members, year }: { members: TeamShowcaseMember[];
           <CoverflowCarousel
             slides={slides}
             label="CORTEX leadership"
-            introProgress={still ? undefined : scrollYProgress}
+            introProgress={still ? undefined : progress}
             autoRotate={0.09}
             paused={flipped !== null}
             cardWidth="var(--team-card)"
