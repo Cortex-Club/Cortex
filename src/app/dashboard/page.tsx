@@ -11,7 +11,7 @@ import { hasAdminAccess } from "@/lib/access";
 import { adminTiles } from "@/server/admin-stats";
 import { Notice, Panel, NeedsYou, needsFromTiles, type Need } from "@/components/dashboard/parts";
 import { Hourglass, Sparkle, UsersThree } from "@phosphor-icons/react/ssr";
-import { RoleBadge } from "@/components/ui/role-badge";
+import { RoleBadge, VerifiedTick } from "@/components/ui/role-badge";
 
 export const metadata: Metadata = { title: "Dashboard", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -85,7 +85,7 @@ export default async function Dashboard() {
       <header className="dash-hero">
         <Avatar name={v.name} src={profile.avatarUrl} size="lg" />
         <div className="dash-hero-copy">
-          <h1>Hello, {first}</h1>
+          <h1 style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><span>Hello, {first}</span>{member && <VerifiedTick size={20} />}</h1>
           <div className="dash-meta">
             <span className="mono">@{profile.slug}</span>
             {titles.map((t) => <RoleBadge key={t} tier="lead">{t}</RoleBadge>)}
