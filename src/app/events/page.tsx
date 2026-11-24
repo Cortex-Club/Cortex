@@ -29,17 +29,11 @@ export default async function EventsPage() {
     months.set(key, [...(months.get(key) ?? []), e]);
   }
   const inDays = next ? Math.ceil((next.startsAt.getTime() - now.getTime()) / DAY) : 0;
-  const thisMonth = events.filter((e) => e.startsAt.getMonth() === now.getMonth() && e.startsAt.getFullYear() === now.getFullYear()).length;
   const left = next ? seatsLeft(next) : null;
 
   return <>
     <PageHead kind="events" eyebrow="Calendar" title="Events"
-      actions={viewer ? undefined : <Link href="/register" className="btn">Create an account</Link>}
-      stats={events.length ? [
-        { value: events.length, label: "Upcoming" },
-        { value: thisMonth, label: "This month" },
-        { value: inDays <= 0 ? "Today" : `${inDays} d`, label: "Until the next one" },
-      ] : undefined}>
+      actions={viewer ? undefined : <Link href="/register" className="btn">Create an account</Link>}>
       Talks, workshops and society sessions. Browse publicly and register right here.
     </PageHead>
     <div className="container" style={{ paddingBottom: 80 }}>
@@ -47,11 +41,12 @@ export default async function EventsPage() {
         <Reveal>
           <article className="ev-next">
             <div className="ev-next-date" aria-hidden="true">
+              <span className="ev-next-wd">{fmt(next.startsAt, next.timezone, { weekday: "short" })}</span>
               <b>{fmt(next.startsAt, next.timezone, { day: "2-digit" })}</b>
-              <span>{fmt(next.startsAt, next.timezone, { month: "short", weekday: "short" })}</span>
+              <span>{fmt(next.startsAt, next.timezone, { month: "short" })}</span>
             </div>
             <div className="ev-next-body">
-              <p className="ev-next-kicker"><span className="hero-dot" aria-hidden="true" />{inDays <= 0 ? "Happening today" : inDays === 1 ? "Tomorrow" : `In ${inDays} days`} · {next.category}</p>
+              <p className="ev-next-kicker">{inDays <= 0 ? "Happening today" : inDays === 1 ? "Tomorrow" : `In ${inDays} days`} · {next.category}</p>
               <h2 className="ev-next-title"><Link href={`/events/${next.slug}`} className="ev-next-link">{next.title}</Link></h2>
               <p className="ev-next-sum">{next.summary}</p>
               <ul className="ev-next-facts">

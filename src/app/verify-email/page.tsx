@@ -10,7 +10,6 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
   const v = await getViewer();
   return (
     <AuthScene>
-        <span className="eyebrow">Email verification</span>
         <h1>Verify your email</h1>
         <VerifyPanel token={token} signedIn={!!v} verified={!!v?.emailVerified} email={v?.email} />
     </AuthScene>

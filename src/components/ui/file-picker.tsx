@@ -7,9 +7,11 @@ type Props = {
   accept?: string;
   label?: string;
   onFile: (file: File) => void | Promise<void>;
+  /** Pick several at once; onFile runs for each, one after another. */
+  multiple?: boolean;
 };
 
-export function FilePicker({ id, accept = "image/png,image/jpeg,image/webp,image/gif", label = "Choose image", onFile }: Props) {
+export function FilePicker({ id, accept = "image/png,image/jpeg,image/webp,image/gif", label = "Choose image", onFile, multiple }: Props) {
   const [filename, setFilename] = useState("");
   const generatedId = useId().replace(/:/g, "");
   const inputId = id ?? `file-${generatedId}`;
@@ -23,13 +25,14 @@ export function FilePicker({ id, accept = "image/png,image/jpeg,image/webp,image
         className="file-picker-input"
         type="file"
         accept={accept}
+        multiple={multiple}
         tabIndex={-1}
         aria-hidden="true"
         onChange={(event) => {
-          const file = event.target.files?.[0];
-          if (!file) return;
-          setFilename(file.name);
-          void onFile(file);
+          const files = Array.from(event.target.files ?? []);
+          if (!files.length) return;
+          setFilename(files.length === 1 ? files[0].name : `${files.length} files`);
+          void (async () => { for (const f of files) await onFile(f); })();
           event.target.value = "";
         }}
       />

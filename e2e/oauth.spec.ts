@@ -17,7 +17,7 @@ test("Continue with Google creates a verified, password-less account", async ({ 
   await expect(page).toHaveURL(/\/welcome/);
   await formReady(page);
   expect((await userByEmail(email)).avatarUrl ?? "").toMatch(/^\/media\//);
-  await expect(page.getByText("Imported from your Google/GitHub account.")).toBeVisible();
+  await expect(page.getByText("Your photo from Google/GitHub", { exact: false })).toBeVisible();
   const username = `gnew-${uniq()}`.slice(0, 30);
   await page.getByLabel("Username").fill(username);
   await expect(page.getByText(/Available/)).toBeVisible();
@@ -98,8 +98,9 @@ test("connect and disconnect from Settings", async ({ page, baseURL }) => {
   await expect(page).toHaveURL(/oauth_linked=google/);
   await expect(page.locator(".connected li", { hasText: "Google" }).getByRole("button", { name: "Disconnect" })).toBeVisible();
 
-  page.once("dialog", (d) => d.accept());
   await page.locator(".connected li", { hasText: "Google" }).getByRole("button", { name: "Disconnect" }).click();
+  // The in-page confirm dialog (not a browser pop-up): confirm with its action button.
+  await page.locator("dialog.confirm-dialog[open] button[type=submit]").click();
   await expect(page.locator(".connected li", { hasText: "Google" }).getByRole("link", { name: "Connect" })).toBeVisible();
   expect(await providersOf(u.id)).toEqual([]);
 });
