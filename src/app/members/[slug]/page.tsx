@@ -41,10 +41,12 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
           <Avatar name={p.name} src={p.avatarUrl} size="xl" />
           <h1><span>{p.name}</span>{p.isMember && <VerifiedTick size={20} />}</h1>
           <p className="profile-handle mono">@{p.slug}</p>
-          <div className="chips">
-            {p.titles.map((t) => <RoleBadge key={t} tier="lead">{t}</RoleBadge>)}
-            <RoleBadge tier={p.isMember ? "member" : "learner"}>{p.isMember ? "Community member" : "Learner"}</RoleBadge>
-          </div>
+          {(p.titles.length > 0 || !p.isMember) && (
+            <div className="chips">
+              {p.titles.map((t) => <RoleBadge key={t} tier="lead">{t}</RoleBadge>)}
+              {!p.isMember && <RoleBadge tier="learner">Learner</RoleBadge>}
+            </div>
+          )}
           {p.bio && <p className="profile-bio">{p.bio}</p>}
           {isOwner && <Link href="/dashboard/settings/profile" className="btn sm profile-edit">Edit profile</Link>}
 
