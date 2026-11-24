@@ -7,6 +7,7 @@ import { getMember } from "@/server/profiles";
 import { activityGrid, memberActivity, type Badge } from "@/server/member-activity";
 import { Avatar, fmtDate } from "@/components/ui/misc";
 import { PROFILE_INTERESTS } from "@/lib/constants";
+import { RoleBadge } from "@/components/ui/role-badge";
 
 export const dynamic = "force-dynamic";
 
@@ -41,8 +42,8 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
           <h1>{p.name}</h1>
           <p className="profile-handle mono">@{p.slug}</p>
           <div className="chips">
-            {p.titles.map((t) => <span key={t} className="chip title-tag">{t}</span>)}
-            <span className="chip">{p.isMember ? "Community member" : "Learner"}</span>
+            {p.titles.map((t) => <RoleBadge key={t} tier="lead">{t}</RoleBadge>)}
+            <RoleBadge tier={p.isMember ? "member" : "learner"}>{p.isMember ? "Community member" : "Learner"}</RoleBadge>
           </div>
           {p.bio && <p className="profile-bio">{p.bio}</p>}
           {isOwner && <Link href="/dashboard/settings/profile" className="btn sm profile-edit">Edit profile</Link>}

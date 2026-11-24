@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api-client";
+import { confirmDialog } from "@/components/ui/confirm";
 
 type ChapterMember = { id: string; userId: string; name: string; email: string; role: string; joinedAt: string };
 type Chapter = { id: string; name: string; batch: string; description: string | null; status: string; members: ChapterMember[] };
@@ -47,7 +48,7 @@ export function ChapterManager({ initialChapters, accounts }: { initialChapters:
   }
 
   async function removeMember(chapter: Chapter, member: ChapterMember) {
-    if (!window.confirm(`Remove ${member.name} from ${chapter.name} (${chapter.batch})? Their account and community history stay intact.`)) return;
+    if (null === await confirmDialog({ message: `Remove ${member.name} from ${chapter.name} (${chapter.batch})? Their account and community history stay intact.` })) return;
     setBusy(true); setError("");
     try { await api(`/api/admin/chapters/${chapter.id}/members/${member.userId}`, { method: "DELETE" }); await reload(); }
     catch (e) { setError(e instanceof ApiError ? e.message : "Could not remove this person from the chapter."); }
@@ -56,7 +57,7 @@ export function ChapterManager({ initialChapters, accounts }: { initialChapters:
 
   async function toggleChapter(chapter: Chapter) {
     const nextStatus = chapter.status === "active" ? "archived" : "active";
-    if (nextStatus === "archived" && !window.confirm(`Archive ${chapter.name} (${chapter.batch})? Existing members remain in the history.`)) return;
+    if (nextStatus === "archived" && null === await confirmDialog({ message: `Archive ${chapter.name} (${chapter.batch})? Existing members remain in the history.` })) return;
     setBusy(true); setError("");
     try {
       await api(`/api/admin/chapters/${chapter.id}`, { method: "PUT", body: { name: chapter.name, batch: chapter.batch, description: chapter.description ?? "", status: nextStatus } });

@@ -5,6 +5,7 @@ import { PROFILE_INTERESTS } from "@/lib/constants";
 import { listMembers } from "@/server/profiles";
 import { Avatar, Empty, FilterForm, Pagination } from "@/components/ui/misc";
 import { PageHead } from "@/components/ui/page-head";
+import { RoleBadge } from "@/components/ui/role-badge";
 
 export const metadata: Metadata = { title: "Member directory", description: "Meet CORTEX community members working across AI, machine learning and related fields." };
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
   });
   return (
     <>
-      <PageHead kind="members" eyebrow="People" title="Community directory" stats={[{ value: res.total, label: sp.scope === "all" ? "Public profiles" : "Community members" }]}>Public profiles of CORTEX Community members. Contact details appear only to approved Community members, and only when the profile owner chooses to share them.</PageHead>
+      <PageHead kind="members" eyebrow="People" title="Community directory">Public profiles of CORTEX Community members. Contact details appear only to approved Community members, and only when the profile owner chooses to share them.</PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
         <FilterForm action="/members">
           <div className="field grow"><label htmlFor="q">Name</label><input id="q" className="input" name="q" defaultValue={sp.q} placeholder="Search by name" /></div>
@@ -44,7 +45,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
                 </div>
                 <h3 className="mem-name"><Link href={`/members/${m.slug}`} className="mem-link">{m.name}</Link></h3>
                 <p className="mem-meta">{[m.branch, m.academicYear, m.division?.name].filter(Boolean).join(" · ") || "CORTEX"}</p>
-                {m.titles[0] && <p className="mem-title">{m.titles[0]}</p>}
+                {m.titles[0] && <p className="mem-title"><RoleBadge tier="lead" size="sm">{m.titles[0]}</RoleBadge></p>}
                 {m.bio && <p className="mem-bio">{m.bio}</p>}
                 {m.skills.length > 0 && <p className="mem-skills">{m.skills.slice(0, 4).join(" / ")}</p>}
                 {m.interests.length > 0 && <div className="chips mem-interests">{m.interests.slice(0, 3).map((interest) => {

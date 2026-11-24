@@ -8,7 +8,6 @@ export default async function ConfirmSeatPage({ searchParams }: { searchParams: 
   const { token } = await searchParams;
   return (
     <AuthScene>
-      <span className="eyebrow">Event registration</span>
       <h1>Confirm your place</h1>
       <ConfirmSeat token={token} />
     </AuthScene>
