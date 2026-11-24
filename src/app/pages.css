@@ -289,7 +289,7 @@ details.panel summary .avatar { width: 26px; height: 26px; vertical-align: middl
 /* Member profile (GitHub-style): a quiet banner, the photo overlapping it, details left, activity right. */
 .profile { padding-bottom: var(--s-8); }
 .profile-banner { height: 140px; border-bottom: 1px solid var(--line);
-  background: linear-gradient(120deg, var(--bg-2), color-mix(in srgb, var(--oxblood) 22%, var(--bg-2)) 70%, var(--bg-2)); }
+  background: linear-gradient(120deg, var(--bg-2), color-mix(in srgb, var(--oxblood) 11%, var(--bg-2)) 70%, var(--bg-2)); }
 .profile-grid { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: var(--s-7); align-items: start; }
 .profile-side { margin-top: -64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); align-content: start; } /* a long name or email must not widen the column */
 .profile-side h1, .profile-handle, .profile-contact a { overflow-wrap: anywhere; }
@@ -456,7 +456,7 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
 /* ── Events: the next event as a feature card, then the calendar grouped by month ── */
 .ev-next { position: relative; display: grid; grid-template-columns: auto 1fr auto; gap: clamp(20px, 3.5vw, 48px); align-items: center; margin-bottom: clamp(40px, 6vw, 72px);
   padding: clamp(24px, 3.5vw, 40px); border: 1px solid var(--line-strong); border-radius: var(--r-2);
-  background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--oxblood) 32%, transparent), transparent 60%), color-mix(in srgb, var(--fg) 2%, transparent);
+  background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--oxblood) 15%, transparent), transparent 60%), color-mix(in srgb, var(--fg) 2%, transparent);
   transition: border-color .3s, transform .6s var(--ease-out-expo); }
 .ev-next:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--line-strong)); transform: translateY(-3px); }
 .ev-next-date { display: flex; flex-direction: column; align-items: center; padding-right: clamp(20px, 3.5vw, 48px); border-right: 1px solid var(--line); line-height: 1; }
@@ -528,7 +528,7 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
   filter: grayscale(1) brightness(.5) contrast(1.15); transform: scale(1.02); transition: filter 1s var(--ease-out-expo), transform 1.4s var(--ease-out-expo); }
 /* The duotone wash at rest, and the dark floor that keeps the title readable. */
 .ps-card::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; transition: opacity .9s var(--ease-out-expo);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--oxblood) 75%, transparent), color-mix(in srgb, var(--oxblood) 45%, transparent)); mix-blend-mode: color; }
+  background: linear-gradient(180deg, color-mix(in srgb, var(--oxblood) 55%, transparent), color-mix(in srgb, var(--oxblood) 30%, transparent)); mix-blend-mode: color; }
 .ps-card::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: linear-gradient(180deg, rgb(0 0 0 / .45) 0%, transparent 26%, transparent 48%, rgb(0 0 0 / .82) 100%); }
 .ps-card:hover .ps-img, .ps-card:focus-visible .ps-img { filter: grayscale(0) brightness(.88) contrast(1.05); transform: scale(1.08); }
@@ -885,3 +885,9 @@ details.how > summary::-webkit-details-marker { display: none; }
 details.how > summary::after { content: " +"; }
 details.how[open] > summary::after { content: " −"; }
 details.how > p { max-width: 72ch; margin: 10px 0 0; font-size: 0.88rem; line-height: 1.6; color: var(--muted); }
+
+/* Expandable panels open and close smoothly (native: no script). */
+:root { interpolate-size: allow-keywords; }
+details::details-content { block-size: 0; overflow: clip; transition: block-size .35s cubic-bezier(.2, .7, .2, 1), content-visibility .35s allow-discrete; }
+details[open]::details-content { block-size: auto; }
+@media (prefers-reduced-motion: reduce) { details::details-content { transition: none; } }

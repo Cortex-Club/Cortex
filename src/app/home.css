@@ -13,7 +13,7 @@
   -webkit-mask-image: var(--hero-fade); mask-image: var(--hero-fade); }
 /* The glow's red haze carries on past the hero and dies out in the next section, so there is no dividing line. */
 .hero::after { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: calc(100% - 22vh); height: 60vh; pointer-events: none;
-  background: radial-gradient(70% 55% at 50% 30%, color-mix(in srgb, var(--oxblood) 70%, transparent), color-mix(in srgb, var(--oxblood) 22%, transparent) 55%, transparent 100%);
+  background: radial-gradient(70% 55% at 50% 30%, color-mix(in srgb, var(--oxblood) 38%, transparent), color-mix(in srgb, var(--oxblood) 10%, transparent) 55%, transparent 100%);
   -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%, #000 45%, transparent); mask-image: linear-gradient(180deg, transparent, #000 30%, #000 45%, transparent); }
 :root[data-theme="light"] .hero::after { opacity: 0.55; }
 .hero-field canvas { pointer-events: auto; }
@@ -122,7 +122,7 @@
   background: color-mix(in srgb, var(--surface) 88%, transparent); transition: border-color .4s, transform .7s var(--ease-out-expo); }
 /* Cursor spotlight: a soft oxblood light that follows the pointer across all panels (spot-grid.tsx sets --mx/--my). */
 .div-panel::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .5s;
-  background: radial-gradient(420px circle at var(--mx) var(--my), color-mix(in srgb, var(--oxblood) 55%, transparent), transparent 65%); }
+  background: radial-gradient(420px circle at var(--mx) var(--my), color-mix(in srgb, var(--oxblood) 28%, transparent), transparent 65%); }
 .div-grid:hover .div-panel::before { opacity: 1; }
 /* The top edge: a red hairline that draws across on hover. */
 .div-panel::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; transition: transform .8s var(--ease-out-expo); }
@@ -133,7 +133,7 @@
 /* The plate: the division's mark drawn large on a dot grid, with corner ticks like a technical drawing. */
 .div-plate { position: relative; display: grid; place-items: center; height: clamp(190px, 17vw, 240px); margin: 10px; border-radius: 4px;
   border: 1px solid var(--line); overflow: hidden;
-  background: radial-gradient(60% 80% at 50% 55%, color-mix(in srgb, var(--oxblood) 22%, transparent), transparent 75%), color-mix(in srgb, var(--bg) 55%, transparent); }
+  background: radial-gradient(60% 80% at 50% 55%, color-mix(in srgb, var(--oxblood) 11%, transparent), transparent 75%), color-mix(in srgb, var(--bg) 55%, transparent); }
 .div-plate::before { content: ""; position: absolute; inset: 0; opacity: .55;
   background-image: radial-gradient(color-mix(in srgb, var(--fg) 22%, transparent) 1px, transparent 1.3px); background-size: 14px 14px; background-position: center;
   -webkit-mask-image: radial-gradient(70% 90% at 50% 50%, #000 20%, transparent 80%); mask-image: radial-gradient(70% 90% at 50% 50%, #000 20%, transparent 80%); }
@@ -262,8 +262,8 @@
 /* Insights without a cover: the article's opening as a pull quote on a dark plate. A red highlight sweeps
    under the words on hover, the quote rises a little, and a slow sheen crosses the plate. */
 .bento-quote { position: absolute; inset: 0; display: flex; flex-direction: column; padding: clamp(22px, 2.6vw, 34px); overflow: hidden;
-  background: radial-gradient(90% 70% at 85% 0%, color-mix(in srgb, var(--oxblood) 60%, transparent), transparent 65%),
-    radial-gradient(60% 60% at 0% 100%, color-mix(in srgb, var(--oxblood) 30%, transparent), transparent 70%), var(--bg-2); }
+  background: radial-gradient(90% 70% at 85% 0%, color-mix(in srgb, var(--oxblood) 30%, transparent), transparent 65%),
+    radial-gradient(60% 60% at 0% 100%, color-mix(in srgb, var(--oxblood) 14%, transparent), transparent 70%), var(--bg-2); }
 .bento-quote::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
   background-image: linear-gradient(color-mix(in srgb, var(--fg) 5%, transparent) 1px, transparent 1px); background-size: 100% 30px;
   -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent); }
@@ -293,7 +293,7 @@
 .bento-prob-meta { display: flex; align-items: center; gap: 14px; margin-top: 4px; }
 .bento-concepts { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 500 0.72rem/1.4 var(--font-mono); color: color-mix(in srgb, var(--fg) 70%, transparent); }
 .bento-concepts span::before { content: "/ "; color: var(--accent); }
-.bento-research { grid-column: span 2; background: linear-gradient(120deg, color-mix(in srgb, var(--oxblood) 26%, var(--surface)), color-mix(in srgb, var(--surface) 82%, transparent) 65%); }
+.bento-research { grid-column: span 2; background: linear-gradient(120deg, color-mix(in srgb, var(--oxblood) 13%, var(--surface)), color-mix(in srgb, var(--surface) 82%, transparent) 65%); }
 .bento-figure { margin: 0; font: 400 0.8rem var(--font-mono); color: var(--muted); display: flex; gap: 6px 14px; align-items: baseline; flex-wrap: wrap; }
 .bento-figure b { font: 700 2.4rem/1 var(--font-display); letter-spacing: -0.04em; color: var(--fg); margin-right: 4px; }
 @media (max-width: 900px) { .bento { grid-template-columns: 1fr 1fr; } .bento-insights { grid-column: span 2; grid-row: auto; } .bento-research { grid-column: span 2; } }

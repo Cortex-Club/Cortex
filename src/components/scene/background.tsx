@@ -95,8 +95,9 @@ void main() {
   vec3 red = mix(vec3(.82, .1, .2), vec3(.94, .17, .28), uDark);
 
   vec3 col = bg;
-  col = mix(col, mix(bg, red, mix(.28, .62, uDark)), clamp(ink * uTone.x, 0., 1.) * mix(.6, .75, uDark));
-  col = mix(col, mix(fg, red, .45), clamp(nodes * uTone.w, 0., 1.) * .5);
+  // Quiet: the red ink is a faint stain on near-black, not a glow.
+  col = mix(col, mix(bg, red, mix(.2, .34, uDark)), clamp(ink * uTone.x, 0., 1.) * mix(.45, .5, uDark));
+  col = mix(col, mix(fg, red, .2), clamp(nodes * uTone.w, 0., 1.) * .45);
   col *= 1. - mix(.12, .45, uDark) * smoothstep(.35, 1.25, length(p));
   // Dither: a dark gradient quantised to 8 bits shows as rings around the vignette; half a step of noise hides them.
   col += (hash(gl_FragCoord.xy) - .5) / 255.;
