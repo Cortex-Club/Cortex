@@ -61,7 +61,6 @@ model Profile {
   slug         String    @unique
   displayName  String
   avatarUrl    String?
-  avatarChosenAt DateTime? // set when the member picks/uploads/removes a photo; provider photos only import while null
   branch       String?
   academicYear String?
   bio          String?
@@ -268,7 +267,6 @@ model Event {
   summary              String
   description          String
   coverImage           String?
-  photos               String              @default("[]") // JSON list of /media/ images from the event (Memories)
   startsAt             DateTime
   endsAt               DateTime?
   timezone             String              @default("Asia/Kolkata")

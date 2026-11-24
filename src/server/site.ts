@@ -8,7 +8,6 @@ export const SETTING_DEFAULTS = {
   contact: DEFAULT_CONTACT,
   divisionSection: DEFAULT_DIVISION_SECTION,
   join: DEFAULT_JOIN,
-  memories: { show: true },
 } as const;
 export type SettingKey = keyof typeof SETTING_DEFAULTS;
 
@@ -18,14 +17,7 @@ export async function getSetting<K extends SettingKey>(key: K): Promise<(typeof 
 }
 
 export async function getDivisions() {
-  return db.division.findMany({
-    orderBy: { sortOrder: "asc" },
-    // Real figures for the homepage panels: approved members in the division, and its live roadmaps.
-    include: { _count: { select: {
-      profiles: { where: { user: { membershipStatus: "approved" } } },
-      roadmaps: { where: { status: "published", stages: { some: { archivedAt: null } } } },
-    } } },
-  });
+  return db.division.findMany({ orderBy: { sortOrder: "asc" } });
 }
 
 /** Years that have a visible team, newest first. */

@@ -9,6 +9,7 @@ export default async function ResetPage({ searchParams }: { searchParams: Promis
   const { token } = await searchParams;
   return (
     <AuthScene>
+        <span className="eyebrow">Account recovery</span>
         <h1>Choose a new password</h1>
         {token ? (
           <AutoForm

@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { after } from "next/server";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { db } from "@/lib/db";
 import { HttpError, SESSION_COOKIE, createSession, destroySession, grantRole, hashPassword, sessionCookieOptions, sessionIsFresh, verifyPassword } from "@/lib/auth";
@@ -247,29 +246,19 @@ auth.get("/oauth/:provider/start", async (c) => {
 /**
  * After an account gains a Google/GitHub login, borrow what the provider knows: the profile photo (copied into
  * our media store) and, for GitHub, the profile link. Only fills empty fields, never overwrites the user's own.
- * On later sign-ins (`photoOnly`) just the photo, so a link the user cleared stays cleared.
  */
-async function fillFromProvider(userId: string, p: Provider, id: Identity, photoOnly = false) {
-  const profile = await db.profile.findUnique({ where: { userId }, select: { avatarUrl: true, avatarChosenAt: true, githubUrl: true } });
+async function fillFromProvider(userId: string, p: Provider, id: Identity) {
+  const profile = await db.profile.findUnique({ where: { userId }, select: { avatarUrl: true, githubUrl: true } });
   if (!profile) return;
-  const githubUrl = !photoOnly && p === "github" && id.login && !profile.githubUrl ? `https://github.com/${id.login}` : undefined;
-  // Only while the member has never set, changed or removed a photo themselves: their choice always wins.
-  const avatarUrl = profile.avatarUrl || profile.avatarChosenAt ? undefined : (await importAvatar(userId, id.avatarUrl)) ?? undefined;
-  if (githubUrl) await db.profile.update({ where: { userId }, data: { githubUrl } });
-  // Conditional write: a photo the member picked while the download ran is never replaced.
-  if (avatarUrl) await db.profile.updateMany({ where: { userId, avatarUrl: null, avatarChosenAt: null }, data: { avatarUrl } });
+  const githubUrl = p === "github" && id.login && !profile.githubUrl ? `https://github.com/${id.login}` : undefined;
+  const avatarUrl = profile.avatarUrl ? undefined : (await importAvatar(userId, id.avatarUrl)) ?? undefined;
+  if (githubUrl || avatarUrl) await db.profile.update({ where: { userId }, data: { githubUrl, avatarUrl } });
 }
 
 /** Finds or creates the user this provider identity belongs to, or returns an error code. */
 async function resolveUser(p: Provider, id: Identity): Promise<{ userId: string } | { error: string }> {
   const linked = await db.oAuthAccount.findUnique({ where: { provider_providerAccountId: { provider: p, providerAccountId: id.id } } });
-  if (linked) {
-    // Accounts made before photos were imported, or whose first import failed, pick theirs up on a later sign-in.
-    // After the response, so a slow or failing photo download never delays signing in.
-    const task = () => fillFromProvider(linked.userId, p, id, true).catch(() => {});
-    try { after(task); } catch { void task(); }
-    return { userId: linked.userId };
-  }
+  if (linked) return { userId: linked.userId };
   // Only an address the provider has verified may claim or create an account.
   if (!id.email || !id.emailVerified) return { error: "unverified" };
 

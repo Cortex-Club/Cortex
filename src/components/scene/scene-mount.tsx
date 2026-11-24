@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { LOADER_DONE } from "../site/loader-event";
+import { LOADER_DONE } from "../site/loader";
 
 const Background = dynamic(() => import("./background"), { ssr: false });
 

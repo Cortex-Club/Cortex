@@ -17,8 +17,6 @@ import { z } from "zod";
 import { checkAnswer } from "@/server/profile-update";
 import { body, errorHandler, originGuard, type Env } from "@/server/core";
 import { hostMatches } from "@/server/routes/problems";
-import { AVATAR_PRESETS } from "@/lib/avatars";
-import { avatarSource, sniffImage } from "@/server/media";
 
 const viewer = (over: Omit<Partial<Viewer>, "perms"> & { perms?: string[] } = {}): Viewer => ({
   id: "u1", email: "v@example.com", name: "V", slug: "v", avatarUrl: null, emailVerified: true, suspended: false, membership: "approved",
@@ -400,35 +398,5 @@ describe("profile links", () => {
   it("refuses other sites and plain http", () => {
     expect(li("https://evil.example/linkedin.com").success).toBe(false);
     expect(li("http://linkedin.com/in/someone").success).toBe(false);
-  });
-});
-
-describe("profile photo values", () => {
-  const photo = (avatarUrl: unknown) => profileSchema.safeParse({ avatarUrl }).success;
-  it("accepts uploaded media, the exact preset avatars, and null", () => {
-    expect(photo("/media/abcDEF123_-x.webp")).toBe(true);
-    expect(AVATAR_PRESETS).toHaveLength(12);
-    for (const p of AVATAR_PRESETS) expect(photo(p.src)).toBe(true);
-    expect(photo(null)).toBe(true);
-  });
-  it("refuses any other path or URL, including look-alike SVGs", () => {
-    for (const v of ["/avatars/a13.svg", "/avatars/a01.svg?x=1", "/avatars/../media/x.png", "/avatars/evil.svg", "/media/x.svg", "/media/../x.png",
-      "https://lh3.googleusercontent.com/a/x", "//evil.example/a01.svg", "javascript:alert(1)", "", " /avatars/a01.svg"]) expect(photo(v), v).toBe(false);
-  });
-});
-
-describe("provider photo import", () => {
-  it("only fetches https from Google's and GitHub's avatar hosts", () => {
-    expect(avatarSource("https://avatars.githubusercontent.com/u/9919?v=4")?.toString()).toBe("https://avatars.githubusercontent.com/u/9919?v=4&s=256");
-    expect(avatarSource("https://lh3.googleusercontent.com/a/ACg8oc123=s96-c")?.toString()).toBe("https://lh3.googleusercontent.com/a/ACg8oc123=s256-c");
-    expect(avatarSource("https://lh5.googleusercontent.com/a-/x")).not.toBeNull();
-    for (const v of ["http://avatars.githubusercontent.com/u/1", "https://avatars.githubusercontent.com.evil.example/u/1", "https://evil.example/avatars.githubusercontent.com",
-      "https://googleusercontent.com/a", "https://x.y.googleusercontent.com/a", "https://avatars.githubusercontent.com:8443/u/1", "https://user@avatars.githubusercontent.com/u/1",
-      "https://127.0.0.1/a.png", "https://localhost/a.png", "file:///etc/passwd", "not a url"]) expect(avatarSource(v), v).toBeNull();
-  });
-  it("recognises images by their bytes, never SVG or HTML", () => {
-    expect(sniffImage(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))?.ext).toBe("png");
-    expect(sniffImage(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'))).toBeNull();
-    expect(sniffImage(Buffer.from("<!doctype html><title>x</title>"))).toBeNull();
   });
 });

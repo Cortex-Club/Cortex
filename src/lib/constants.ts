@@ -29,9 +29,6 @@ export const STAGE_LABEL: Record<string, string> = {
 export const DEFAULT_EMAIL_PREFS = { discussions: true, teams: true, announcements: true, moderation: true };
 export type EmailPrefs = typeof DEFAULT_EMAIL_PREFS;
 
-/** Copy that is still a stand-in ("Placeholder — …", "Name to be announced"): public pages leave it out rather than show it. */
-export const isPlaceholder = (s?: string | null) => !s?.trim() || /^placeholder\b|\bto be announced\.?$/i.test(s.trim());
-
 // Content shown until the society supplies official copy. All of it is editable from the admin dashboard.
 export const DEFAULT_ABOUT = {
   heading: "About CORTEX",
@@ -84,7 +81,7 @@ export const DEFAULT_JOIN = {
   process: [
     "Create an account and verify your email",
     "Complete your profile",
-    "Apply when a round opens: after each session, or whenever a seat falls vacant",
+    "Apply when the administrator opens a window after a session ends, when current third-year members move into fourth year, or when a Community position becomes vacant",
     "Take part in the audition round",
     "CORTEX will contact you with the selection outcome",
   ],

@@ -14,7 +14,7 @@ export default async function TeamsAdmin() {
   const rows = await db.team.findMany({ orderBy: { updatedAt: "desc" }, include: { creator: { select: { profile: { select: { displayName: true } } } }, _count: { select: { members: true } }, problem: { select: { title: true } } } });
   return (
     <div className="stack">
-      <h1 className="admin-title">Teams &amp; projects</h1>
+      <h1 style={{ fontSize: "1.6rem" }}>Teams &amp; projects</h1>
       <div className="table-wrap"><table className="table"><thead><tr><th>Team</th><th>Creator</th><th>Challenge</th><th>Status</th><th>Members</th><th>Updated</th><th /></tr></thead><tbody>
         {rows.map((t) => (
           <tr key={t.id}>

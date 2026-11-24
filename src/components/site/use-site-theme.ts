@@ -15,15 +15,3 @@ export function useSiteTheme(): "dark" | "light" {
   }, []);
   return theme;
 }
-
-// The brand red, from the shadow's edge to the hottest point of the glow.
-export const DARK = ["#3a0710", "#a50e26", "#ef2b47", "#ff8a98", "#ffe6ea"];
-export const LIGHT = ["#f6c9cf", "#ef2b47", "#c8102e", "#6e0a19"];
-
-/** Site theme plus the mono font's real family name for the canvas. */
-export function useCanvasTheme() {
-  const light = useSiteTheme() === "light";
-  const [font, setFont] = useState("ui-monospace, monospace");
-  useEffect(() => setFont(getComputedStyle(document.documentElement).getPropertyValue("--font-mono").trim() || "ui-monospace, monospace"), []);
-  return { light, font };
-}

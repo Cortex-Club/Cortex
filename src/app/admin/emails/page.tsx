@@ -24,7 +24,7 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
   ]);
   return (
     <div className="stack">
-      <h1 className="admin-title">Email outbox</h1>
+      <h1 style={{ fontSize: "1.6rem" }}>Email outbox</h1>
       <p className="muted small">Every email the platform sends, newest first. {failed > 0 ? `${failed} failed to send; check the SMTP settings.` : "Nothing has failed."} Message bodies are not shown because they contain sign-in links.</p>
       <FilterForm action="/admin/emails">
         <div className="field"><label htmlFor="status">Status</label>

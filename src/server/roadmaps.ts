@@ -5,8 +5,7 @@ import { canManageRoadmap, type Viewer } from "@/lib/auth";
 
 export async function listRoadmaps(viewer: Viewer | null, opts: { featured?: boolean; take?: number } = {}) {
   const rows = await db.roadmap.findMany({
-    // A roadmap with no stages yet is an empty shell: keep it off the public lists until it has content.
-    where: { status: "published", stages: { some: { archivedAt: null } }, ...(opts.featured ? { featured: true } : {}) },
+    where: { status: "published", ...(opts.featured ? { featured: true } : {}) },
     orderBy: [{ featured: "desc" }, { title: "asc" }],
     take: opts.take,
     include: {

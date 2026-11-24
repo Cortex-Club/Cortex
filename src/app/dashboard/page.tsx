@@ -11,7 +11,6 @@ import { hasAdminAccess } from "@/lib/access";
 import { adminTiles } from "@/server/admin-stats";
 import { Notice, Panel, Ring, StatTiles } from "@/components/dashboard/parts";
 import { EnvelopeSimple, Hourglass, Sparkle, UsersThree } from "@phosphor-icons/react/ssr";
-import { RoleBadge } from "@/components/ui/role-badge";
 
 export const metadata: Metadata = { title: "Dashboard", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -77,8 +76,8 @@ export default async function Dashboard() {
           <h1>Hello, {first}</h1>
           <div className="dash-meta">
             <span className="mono">@{profile.slug}</span>
-            {titles.map((t) => <RoleBadge key={t} tier="lead">{t}</RoleBadge>)}
-            <RoleBadge tier={member ? "member" : "learner"}>{member ? "Community member" : "Learner"}</RoleBadge>
+            {titles.map((t) => <span key={t} className="chip title-tag">{t}</span>)}
+            <span className="chip">{member ? "Community member" : "Learner"}</span>
             {divisionName && <span className="chip">{divisionName}</span>}
           </div>
         </div>

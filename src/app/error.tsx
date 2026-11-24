@@ -7,8 +7,7 @@ import Link from "next/link";
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   const digest = error instanceof Error && "digest" in error && typeof error.digest === "string" ? error.digest : null;
   return <section className="not-found container" aria-labelledby="error-title">
-    <span className="nf-code" aria-hidden="true">500</span>
-    <span className="eyebrow">Signal lost</span>
+    <span className="eyebrow">500 · Signal lost</span>
     <h1 id="error-title">Something went wrong.</h1>
     <p className="muted">This page hit an unexpected problem on our side. Try again, or head back to CORTEX.</p>
     {digest && <p className="small muted">Reference: <code>{digest}</code></p>}

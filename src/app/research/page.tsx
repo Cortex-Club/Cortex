@@ -18,7 +18,7 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
   const [res, topics] = await Promise.all([listResources({ q: sp.q, topic: sp.topic, difficulty: sp.difficulty, tag: sp.tag, page: Number(sp.page) || 1 }, viewer?.id), resourceTopics()]);
   return (
     <>
-      <PageHead kind="research" eyebrow="Research Radar" title="Research Radar">
+      <PageHead kind="research" eyebrow="Research Radar" title="Research Radar" stats={[{ value: res.total, label: "Hand-picked reads" }, { value: topics.length, label: "Topics" }]}>
         Hand-picked papers, lab write-ups and engineering posts. Each entry links to the original source with our own short summary — we never republish the articles themselves.
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>

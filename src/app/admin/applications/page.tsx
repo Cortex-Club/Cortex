@@ -24,7 +24,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
   const who = new Map(reviewers.map((r) => [r.userId, r.displayName]));
   return (
     <div className="stack">
-      <h1 className="admin-title">Membership applications</h1>
+      <h1 style={{ fontSize: "1.6rem" }}>Membership applications</h1>
       <p className="small muted">Confirm an applicant has completed an audition in the relevant selection round before recording a selection.</p>
       <div className="tabs">
         {["pending", "approved", "rejected"].map((s) => <Link key={s} href={`/admin/applications?status=${s}`} aria-current={status === s ? "page" : undefined}>{s[0].toUpperCase() + s.slice(1)}</Link>)}

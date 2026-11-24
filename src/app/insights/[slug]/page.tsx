@@ -63,7 +63,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 
         {post.references.length > 0 && (
           <section style={{ marginTop: 40 }} aria-labelledby="refs">
-            <h2 id="refs" className="label-head">References</h2>
+            <h2 id="refs" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>References</h2>
             <ol className="small list-decimal" style={{ paddingLeft: 20 }}>
               {post.references.map((r) => <li key={r.url}><a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="link">{r.title}</a></li>)}
             </ol>
@@ -102,8 +102,8 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 
       {related.length > 0 && (
         <section style={{ marginTop: 72 }} aria-labelledby="rel">
-          <h2 id="rel" className="label-mono related-h">Related articles</h2>
-          <div className="grid c3 related-grid">{related.map((p) => <PostCard key={p.id} post={p} />)}</div>
+          <h2 id="rel" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }} className="muted">Related articles</h2>
+          <div className="grid c3">{related.map((p) => <PostCard key={p.id} post={p} />)}</div>
         </section>
       )}
     </article>

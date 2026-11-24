@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
-import { confirmDialog } from "@/components/ui/confirm";
 
 type Registration = { id: string; code: string | null; name: string; email: string; status: string; answers: Record<string, string>; createdAt: string };
 
@@ -24,7 +23,7 @@ export function RegistrationRoster({ eventId, count, canManage }: { eventId: str
   }
 
   async function cancel(id: string) {
-    if (null === await confirmDialog({ message: "Cancel this registration? A waitlisted attendee may be promoted." })) return;
+    if (!window.confirm("Cancel this registration? A waitlisted attendee may be promoted.")) return;
     setBusyId(id);
     setError("");
     try {

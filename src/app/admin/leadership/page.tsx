@@ -46,10 +46,10 @@ export default async function Leadership() {
   ];
   return (
     <div className="stack">
-      <h1 className="admin-title">Team page</h1>
+      <h1 style={{ fontSize: "1.6rem" }}>Team page</h1>
       <p className="muted small">Manage each year's team. The current year's team is shown on the homepage; every year is on <a className="link" href="/team">/team</a>. Assign a person's active public account to a position to show their name, photo, GitHub, X and interests from their profile. Create a vacant position before recruitment, or vacate a filled position to keep the slot visible. Vacating revokes linked officer or division-lead access.</p>
-      <details className="panel create"><summary>Create a vacant position</summary><div className="inner"><AutoForm columns url="/api/admin/positions" submitLabel="Create position" reset initial={{ year: thisYear, group: "leadership", visible: true, sortOrder: rows.length }} fields={positionFields} successMessage="Vacant position created." /></div></details>
-      <details className="panel create"><summary>Add a person</summary><div className="inner"><AutoForm columns url="/api/admin/leadership" submitLabel="Add" reset initial={{ year: thisYear, group: "leadership", visible: true, sortOrder: 0 }} fields={fields} successMessage="Added." /></div></details>
+      <details className="panel"><summary>Create a vacant position</summary><div className="inner"><AutoForm columns url="/api/admin/positions" submitLabel="Create position" reset initial={{ year: thisYear, group: "leadership", visible: true, sortOrder: rows.length }} fields={positionFields} successMessage="Vacant position created." /></div></details>
+      <details className="panel"><summary>Add a person</summary><div className="inner"><AutoForm columns url="/api/admin/leadership" submitLabel="Add" reset initial={{ year: thisYear, group: "leadership", visible: true, sortOrder: 0 }} fields={fields} successMessage="Added." /></div></details>
       {rows.map((r) => (
         <details key={r.id} className="panel">
           <summary><span>{r.profileSlug && <Avatar name={r.name} src={bySlug.get(r.profileSlug)?.avatarUrl} />}<b>{r.name}</b> {r.profileSlug ? <span className="chip on">Linked @{r.profileSlug}</span> : r.name !== "Vacant" && <span className="chip">Not linked</span>} <span className="chip">{r.year}</span> <span className="muted small">{r.title} · {r.group.replace("_", " ")}</span> {!r.visible && <span className="chip">hidden</span>}</span></summary>

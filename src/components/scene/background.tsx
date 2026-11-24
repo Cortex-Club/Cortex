@@ -13,7 +13,7 @@ import { ScrollTrigger } from "../motion/gsap";
  */
 
 // [ink, warp, unused (was the grid floor), nodes]
-const SCENES = {
+export const SCENES = {
   hero: [1.0, 0.9, 0.0, 0.25],
   tagline: [0.35, 1.5, 0.0, 0.7],
   about: [0.45, 0.6, 0.0, 0.95],
@@ -98,8 +98,6 @@ void main() {
   col = mix(col, mix(bg, red, mix(.28, .62, uDark)), clamp(ink * uTone.x, 0., 1.) * mix(.6, .75, uDark));
   col = mix(col, mix(fg, red, .45), clamp(nodes * uTone.w, 0., 1.) * .5);
   col *= 1. - mix(.12, .45, uDark) * smoothstep(.35, 1.25, length(p));
-  // Dither: a dark gradient quantised to 8 bits shows as rings around the vignette; half a step of noise hides them.
-  col += (hash(gl_FragCoord.xy) - .5) / 255.;
   gl_FragColor = vec4(col, 1.);
 }`;
 

@@ -12,6 +12,7 @@ export default async function RegisterPage() {
   if (await getViewer()) redirect("/dashboard");
   return (
     <AuthScene>
+        <span className="eyebrow">Join the community</span>
         <h1>Create account</h1>
         <p className="muted auth-sub">Any email works, no college address needed. Verify it, then apply to become a CORTEX Community member whenever you&apos;re ready.</p>
         <OAuthButtons verb="Sign up" />

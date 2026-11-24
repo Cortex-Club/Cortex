@@ -18,7 +18,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
   const canCreate = !!viewer?.perms.has("team.create");
   return (
     <>
-      <PageHead kind="teams" eyebrow="Collaboration" title="Teams" actions={canCreate ? <Link href="/teams/new" className="btn primary">Create a team</Link> : undefined}>
+      <PageHead kind="teams" eyebrow="Collaboration" title="Teams" stats={[{ value: res.total, label: sp.q || sp.status || sp.skill ? "Matching teams" : "Teams" }]} actions={canCreate ? <Link href="/teams/new" className="btn primary">Create a team</Link> : undefined}>
         Project teams bring members together across divisions. Anyone can browse; approved members can create teams, request to join and collaborate.
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>

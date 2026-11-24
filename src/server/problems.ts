@@ -18,9 +18,7 @@ export async function listProblems(viewer: Viewer | null, f: ProblemFilters) {
   const [rows, total] = await Promise.all([
     db.problem.findMany({
       where,
-      // Active challenges first: stage desc runs submitted, open, interested, in_progress, completed (stage is free text).
-      // ponytail: alphabetical, not a true lifecycle order; switch to a raw ORDER BY CASE if that ever matters.
-      orderBy: [{ stage: "desc" }, { createdAt: "desc" }],
+      orderBy: { createdAt: "desc" },
       skip: (page - 1) * take,
       take,
       include: { _count: { select: { interests: true, teams: true } }, saves: viewer ? { where: { userId: viewer.id } } : false, interests: viewer ? { where: { userId: viewer.id } } : false },
