@@ -50,8 +50,11 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const opts = (xs: readonly string[]) => xs.map((x) => ({ value: x, label: x }));
   return (
     <div className="stack">
-      <h1 className="admin-title">Users &amp; roles</h1>
-      <p className="small muted">People create a Learner account at <Link href="/register" className="link">Sign up</Link> and apply during an open audition window. Select applicants only after their audition. Add an account directly as an Associate only when their selection has already been completed outside the application form. Officer roles require a verified, active account; Team Leads also need approved Community membership and a division.</p>
+      <header className="app-head">
+        <h1>Users &amp; roles</h1>
+        <p>Every account, its membership and what it can do.</p>
+      </header>
+      <details className="how"><summary>How accounts and roles work</summary><p>People create a Learner account at <Link href="/register" className="link">Sign up</Link> and apply during an open audition window. Select applicants only after their audition. Add an account directly as an Associate only when their selection has already been completed outside the application form. Officer roles require a verified, active account; Team Leads also need approved Community membership and a division.</p></details>
       <FilterForm action="/admin/users">
         <div className="field grow"><label htmlFor="q">Search</label><input id="q" name="q" className="input" defaultValue={sp.q} placeholder="Name, email or @username" /></div>
         <div className="field"><label htmlFor="membership">Membership</label><select id="membership" name="membership" className="input" defaultValue={sp.membership ?? ""}><option value="">Any</option><option value="none">Not applied</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>
@@ -65,9 +68,11 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             <span className="user-row">
               <Avatar name={u.profile?.displayName ?? "?"} src={u.profile?.avatarUrl} />
               <span className="user-row-main">
-                <span><b>{u.profile?.displayName}</b> <span className="mono small">@{u.profile?.slug}</span></span>
+                <span className="user-name"><b>{u.profile?.displayName}</b> <span className="muted small">@{u.profile?.slug}</span></span>
                 <span className="muted small user-email">{u.email}</span>
-                <span className="chips">
+                <span className="small user-member">{u.membershipStatus === "approved" ? "Member" : u.membershipStatus === "pending" ? "Applied" : u.membershipStatus === "rejected" ? "Not selected" : "Learner"}</span>
+                <span className="muted small user-seen">{u.lastLoginAt ? `Seen ${fmtDate(u.lastLoginAt)}` : "Never signed in"}</span>
+                <span className="chips user-flags">
                   {!u.emailVerifiedAt && <span className="chip">unverified</span>}{u.accountStatus === "suspended" && <span className="chip solid">suspended</span>}{u.accountStatus === "deleted" && <span className="chip">deleted</span>}{u.totpEnabledAt && <span className="chip">2FA</span>}
                   {u.roles.filter((r) => r.role.key !== "user").map((r) => <span key={r.id} className="chip on">{["division_lead", "cortex_team_lead"].includes(r.role.key) ? `lead · ${r.division?.name}` : r.role.name}</span>)}
                 </span>
@@ -121,13 +126,13 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 </div>
                 <div className="grid c2">
                   <div>
-                    <h4 style={{ fontSize: "0.7rem", letterSpacing: "0.18em" }} className="muted">Title</h4>
+                    <h4 className="muted">Title</h4>
                     <p className="small muted">What they are called. Shown on their profile; gives no access.</p>
                     <AutoForm url={`/api/admin/users/${u.id}/roles`} submitLabel="Give title" extra={{ action: "grant" }} successMessage="Title given."
                       fields={[{ name: "role", label: "Title", type: "select", options: titles.map((r) => ({ value: r.key, label: r.name })), required: true }]} />
                   </div>
                   <div>
-                    <h4 style={{ fontSize: "0.7rem", letterSpacing: "0.18em" }} className="muted">Access level</h4>
+                    <h4 className="muted">Access level</h4>
                     <p className="small muted">What they can do on the website. Not shown publicly.</p>
                     <AutoForm url={`/api/admin/users/${u.id}/roles`} submitLabel="Give access" extra={{ action: "grant" }} successMessage="Access given."
                       fields={[

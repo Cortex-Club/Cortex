@@ -24,7 +24,7 @@ const SCENES = {
   join: [1.15, 1.2, 0.6, 0.15],
   page: [0.42, 0.6, 0.35, 0.35],
   quiet: [0.16, 0.35, 0.12, 0.14],
-  app: [0.3, 0.5, 0.0, 0.6], // dashboard and admin: red only in the bottom-right corner (uCorner), particles
+  app: [0.95, 0.85, 0.0, 0.6], // dashboard and admin: red smoke rising from the bottom-right corner behind the glass (uCorner), particles
 } as const satisfies Record<string, readonly [number, number, number, number]>;
 export type SceneName = keyof typeof SCENES;
 
@@ -58,11 +58,11 @@ void main() {
   // Dashboard and admin (uCorner): the red only rises out of the bottom-right corner and fades well before the middle,
   // so the costly noise is skipped wherever that mask is zero.
   vec2 corner = vec2(.5 * uRes.x / uRes.y, -.5);
-  float cornerMask = mix(1., 1. - smoothstep(.1, .85, length(p - corner)), uCorner);
+  float cornerMask = mix(1., 1. - smoothstep(.15, 1.7, length(p - corner)), uCorner);
   if (uTone.x > .002 && cornerMask > .001) {
     vec2 q = p * 1.35 + vec2(0., s * .32) + uMouse * .12;
     vec2 w = vec2(fbm(q + t), fbm(q + vec2(5.2, 1.3) - t * .8));
-    ink = smoothstep(.42, .96, fbm(q + uTone.y * 2.4 * w + vec2(t * .5, 0.)));
+    ink = smoothstep(mix(.42, .28, uCorner), .96, fbm(q + uTone.y * 2.4 * w + vec2(t * .5, 0.)));
     ink *= cornerMask;
   }
 
@@ -95,8 +95,10 @@ void main() {
   vec3 red = mix(vec3(.82, .1, .2), vec3(.94, .17, .28), uDark);
 
   vec3 col = bg;
-  col = mix(col, mix(bg, red, mix(.28, .62, uDark)), clamp(ink * uTone.x, 0., 1.) * mix(.6, .75, uDark));
-  col = mix(col, mix(fg, red, .45), clamp(nodes * uTone.w, 0., 1.) * .5);
+  // Quiet: the red ink is a faint stain on near-black, not a glow.
+  // Dashboard and admin (uCorner): a brighter red, since the frosted glass over it takes most of it away.
+  col = mix(col, mix(bg, red, mix(mix(.2, .34, uDark), .72, uCorner)), clamp(ink * uTone.x, 0., 1.) * mix(mix(.45, .5, uDark), .85, uCorner));
+  col = mix(col, mix(fg, red, .2), clamp(nodes * uTone.w, 0., 1.) * .45);
   col *= 1. - mix(.12, .45, uDark) * smoothstep(.35, 1.25, length(p));
   // Dither: a dark gradient quantised to 8 bits shows as rings around the vignette; half a step of noise hides them.
   col += (hash(gl_FragCoord.xy) - .5) / 255.;

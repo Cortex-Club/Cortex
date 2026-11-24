@@ -31,7 +31,7 @@ export default async function Moderation({ searchParams }: { searchParams: Promi
       <h1 className="admin-title">Moderation</h1>
       {canComments && (
         <section className="stack" aria-labelledby="rep">
-          <h2 id="rep" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Open reports · {enriched.length}</h2>
+          <h2 id="rep">Open reports · {enriched.length}</h2>
           {enriched.length === 0 && <div className="empty">No open reports.</div>}
           {enriched.map((r) => (
             <article key={r.id} className="card stack">
@@ -49,7 +49,7 @@ export default async function Moderation({ searchParams }: { searchParams: Promi
       )}
       {canPosts && (
         <section className="stack" aria-labelledby="pst">
-          <h2 id="pst" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Articles</h2>
+          <h2 id="pst">Articles</h2>
           <div className="tabs">{[["", "All"], ["published", "Published"], ["draft", "Drafts"], ["removed", "Removed"]].map(([s, l]) => <Link key={s} href={`/admin/moderation${s ? `?status=${s}` : ""}`} aria-current={(status ?? "") === s ? "page" : undefined}>{l}</Link>)}</div>
           <div className="table-wrap"><table className="table"><thead><tr><th>Title</th><th>Author</th><th>Status</th><th>Q&amp;A</th><th>Actions</th></tr></thead><tbody>
             {posts.map((p) => (

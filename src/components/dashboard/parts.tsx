@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { StatTile } from "@/server/admin-stats";
+import { CountUp } from "./count-up";
 
 /** A status card: icon, title, one line of text and a single action. Replaces plain-text banners. */
 export function Notice({ tone = "default", icon, title, children, action, track }: {
@@ -23,6 +24,42 @@ export function Notice({ tone = "default", icon, title, children, action, track 
     </section>
   );
 }
+
+export type Need = { text: string; href: string };
+
+/** What is waiting on this person, as sentences with a link each. Renders nothing when nothing is waiting. */
+export function NeedsYou({ items }: { items: Need[] }) {
+  if (!items.length) return null;
+  return (
+    <section className="needs" aria-labelledby="needs-h">
+      <h2 id="needs-h" className="needs-h">Needs you</h2>
+      <ul>{items.map((n) => <li key={n.href + n.text}><Link href={n.href}><span>{n.text}</span><span className="needs-go" aria-hidden="true">→</span></Link></li>)}</ul>
+    </section>
+  );
+}
+
+/** Key figures as one ruled row; zeros are left out and each number counts up once. */
+export function KeyNumbers({ tiles }: { tiles: StatTile[] }) {
+  const shown = tiles.filter((t) => t.n > 0);
+  if (!shown.length) return null;
+  return (
+    <dl className="keynums">
+      {shown.map((t) => (
+        <Link key={t.label} href={t.href} className="keynum"><dd><CountUp n={t.n} /></dd><dt>{t.label}</dt></Link>
+      ))}
+    </dl>
+  );
+}
+
+/** The urgent admin counts as "Needs you" sentences. */
+export const needsFromTiles = (tiles: StatTile[]): Need[] => tiles.filter((t) => t.urgent && t.n > 0).map((t) => ({ href: t.href, text: URGENT_TEXT[t.label]?.(t.n) ?? `${t.n} ${t.label.toLowerCase()}` }));
+const s = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const URGENT_TEXT: Record<string, (n: number) => string> = {
+  "Pending applications": (n) => `${s(n, "membership application is", "membership applications are")} waiting for review`,
+  "Open reports": (n) => `${s(n, "report needs", "reports need")} moderation`,
+  "Challenges awaiting approval": (n) => `${s(n, "Problem Lab challenge is", "Problem Lab challenges are")} waiting for approval`,
+  "Failed emails": (n) => `${s(n, "email", "emails")} failed to send`,
+};
 
 /** Clickable count tiles; an urgent tile with work waiting is highlighted. */
 export function StatTiles({ tiles }: { tiles: StatTile[] }) {

@@ -47,7 +47,7 @@ export default async function Leadership() {
   return (
     <div className="stack">
       <h1 className="admin-title">Team page</h1>
-      <p className="muted small">Manage each year's team. The current year's team is shown on the homepage; every year is on <a className="link" href="/team">/team</a>. Assign a person's active public account to a position to show their name, photo, GitHub, X and interests from their profile. Create a vacant position before recruitment, or vacate a filled position to keep the slot visible. Vacating revokes linked officer or division-lead access.</p>
+      <details className="how"><summary>How this works</summary><p>Manage each year's team. The current year's team is shown on the homepage; every year is on <a className="link" href="/team">/team</a>. Assign a person's active public account to a position to show their name, photo, GitHub, X and interests from their profile. Create a vacant position before recruitment, or vacate a filled position to keep the slot visible. Vacating revokes linked officer or division-lead access.</p></details>
       <details className="panel create"><summary>Create a vacant position</summary><div className="inner"><AutoForm columns url="/api/admin/positions" submitLabel="Create position" reset initial={{ year: thisYear, group: "leadership", visible: true, sortOrder: rows.length }} fields={positionFields} successMessage="Vacant position created." /></div></details>
       <details className="panel create"><summary>Add a person</summary><div className="inner"><AutoForm columns url="/api/admin/leadership" submitLabel="Add" reset initial={{ year: thisYear, group: "leadership", visible: true, sortOrder: 0 }} fields={fields} successMessage="Added." /></div></details>
       {rows.map((r) => (

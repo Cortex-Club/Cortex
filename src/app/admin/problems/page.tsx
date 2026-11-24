@@ -21,7 +21,7 @@ export default async function ProblemsAdmin() {
     <div className="stack">
       <h1 className="admin-title">Problem Lab</h1>
       <section className="stack" aria-labelledby="pend">
-        <h2 id="pend" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Awaiting approval · {pending.length}</h2>
+        <h2 id="pend">Awaiting approval · {pending.length}</h2>
         {pending.length === 0 && <div className="empty">No suggestions waiting.</div>}
         {pending.map((p) => (
           <article key={p.id} className="card stack">
@@ -36,7 +36,7 @@ export default async function ProblemsAdmin() {
         ))}
       </section>
       <section className="stack" aria-labelledby="subm">
-        <h2 id="subm" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Submissions to review · {subs.length}</h2>
+        <h2 id="subm">Submissions to review · {subs.length}</h2>
         {subs.length === 0 && <div className="empty">No submissions waiting.</div>}
         {subs.map((s) => (
           <article key={s.id} className="card stack">
@@ -52,7 +52,7 @@ export default async function ProblemsAdmin() {
         ))}
       </section>
       <section aria-labelledby="all">
-        <h2 id="all" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>All challenges</h2>
+        <h2 id="all">All challenges</h2>
         <div className="table-wrap"><table className="table"><thead><tr><th>Title</th><th>Approval</th><th>Stage</th><th>Interested</th></tr></thead><tbody>
           {rows.map((p) => <tr key={p.id}><td><Link href={`/problems/${p.slug}`} className="link">{p.title}</Link></td><td><span className={`chip ${p.approval === "approved" ? "on" : ""}`}>{p.approval}</span></td><td>{STAGE_LABEL[p.stage]}</td><td>{p._count.interests}</td></tr>)}
         </tbody></table></div>
