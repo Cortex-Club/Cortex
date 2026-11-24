@@ -18,6 +18,7 @@ const EXPLORE = [
   { href: "/problems", label: "Problem Lab", note: "Challenges worth solving" },
   { href: "/teams", label: "Teams", note: "Find people to build with" },
   { href: "/members", label: "Members", note: "The member directory" },
+  { href: "/memories", label: "Memories", note: "Photos from our events" },
 ];
 const EASE = [0.16, 1, 0.3, 1] as const;
 

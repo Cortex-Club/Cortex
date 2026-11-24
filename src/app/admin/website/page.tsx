@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Homepage & divisions" };
 export default async function Website() {
   const v = await getViewer();
   if (!v?.perms.has("site.manage")) notFound();
-  const [divisions, hero, about, join, contact, divisionSection, approved] = await Promise.all([getDivisions(), getSetting("hero"), getSetting("about"), getSetting("join"), getSetting("contact"), getSetting("divisionSection"), db.user.count({ where: { membershipStatus: "approved" } })]);
+  const [divisions, hero, about, join, contact, divisionSection, memories, approved] = await Promise.all([getDivisions(), getSetting("hero"), getSetting("about"), getSetting("join"), getSetting("contact"), getSetting("divisionSection"), getSetting("memories"), db.user.count({ where: { membershipStatus: "approved" } })]);
   return (
     <div className="stack">
       <h1 className="admin-title">Homepage &amp; divisions</h1>
@@ -28,6 +28,9 @@ export default async function Website() {
         <details className="panel"><summary>Homepage division section</summary><div className="inner"><AutoForm url="/api/admin/site/divisionSection" method="PUT" submitLabel="Save section" initial={divisionSection} fields={[
           { name: "title", label: "Section heading", required: true },
           { name: "blurb", label: "Section description", type: "textarea", rows: 3 },
+        ]} /></div></details>
+        <details className="panel"><summary>Homepage &ldquo;Moments we kept&rdquo; section</summary><div className="inner"><AutoForm url="/api/admin/site/memories" method="PUT" submitLabel="Save section" initial={memories} fields={[
+          { name: "show", label: "Show “Moments we kept” on the homepage", type: "checkbox", help: "Photos from past events (add them under Admin → Events → Memories). The section stays hidden while no past event has photos. The /memories page is always available." },
         ]} /></div></details>
         {divisions.map((d, i) => (
           <details key={d.id} className="panel" open={i === 0}>

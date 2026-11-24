@@ -8,7 +8,7 @@ import { FilePicker } from "@/components/ui/file-picker";
 export type FieldDef = {
   name: string; // dotted names build nested objects: "answers.heard_about"
   label: string;
-  type?: "text" | "email" | "password" | "textarea" | "select" | "radio" | "checkboxes" | "number" | "tel" | "checkbox" | "list" | "date" | "datetime-local" | "url" | "image";
+  type?: "text" | "email" | "password" | "textarea" | "select" | "radio" | "checkboxes" | "number" | "tel" | "checkbox" | "list" | "date" | "datetime-local" | "url" | "image" | "images";
   options?: { value: string; label: string }[];
   help?: string;
   placeholder?: string;
@@ -70,6 +70,7 @@ function toPayload(fields: FieldDef[], values: Values, extra?: Values): Values {
       case "select": case "radio": v = raw === "" || raw === undefined ? null : raw; break;
       case "checkboxes": v = Array.isArray(raw) ? raw : []; break;
       case "image": v = raw ? raw : null; break;
+      case "images": v = Array.isArray(raw) ? raw : []; break;
       default: v = raw ?? "";
     }
     setDeep(out, f.name, v);
@@ -83,7 +84,7 @@ export function initialValues(fields: FieldDef[], data: Values = {}): Values {
     const raw = getDeep(data, f.name);
     if (f.type === "list") setDeep(v, f.name, Array.isArray(raw) ? raw.join(", ") : "");
     else if (f.type === "checkbox") setDeep(v, f.name, !!raw);
-    else if (f.type === "checkboxes") setDeep(v, f.name, Array.isArray(raw) ? raw : []);
+    else if (f.type === "checkboxes" || f.type === "images") setDeep(v, f.name, Array.isArray(raw) ? raw : []);
     else if (f.type === "date") setDeep(v, f.name, raw ? new Date(raw as string).toISOString().slice(0, 10) : "");
     else if (f.type === "datetime-local") setDeep(v, f.name, datetimeInputValue(raw, f.timezoneField ? String(getDeep(data, f.timezoneField) ?? "") : undefined));
     else setDeep(v, f.name, raw ?? "");
@@ -160,7 +161,11 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
       const form = new FormData();
       form.append("file", file);
       const r = await api<{ url: string }>("/api/me/upload", { form });
-      set(name, r.url);
+      if (fields.find((f) => f.name === name)?.type === "images") {
+        // a gallery: add to the list (functional, so several uploads in a row all land)
+        setDone(false);
+        setValues((cur) => { const n = structuredClone(cur); const list = getDeep(n, name); setDeep(n, name, [...(Array.isArray(list) ? list : []), r.url]); return n; });
+      } else set(name, r.url);
     } catch (e) {
       setErrors((x) => ({ ...x, [name]: e instanceof ApiError ? e.message : "Upload failed." }));
     } finally {
@@ -236,7 +241,7 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
                 </label>
               ) : (
                 <>
-                  {f.type === "image" || f.type === "radio" || f.type === "checkboxes" ? <span className="label" id={`${id}-label`}>{f.label}{f.required && <span aria-hidden="true" style={{ color: "var(--accent)" }}> *</span>}</span> : (
+                  {f.type === "image" || f.type === "images" || f.type === "radio" || f.type === "checkboxes" ? <span className="label" id={`${id}-label`}>{f.label}{f.required && <span aria-hidden="true" style={{ color: "var(--accent)" }}> *</span>}</span> : (
                     <label htmlFor={id}>
                       {f.label}
                       {f.required && <span aria-hidden="true" style={{ color: "var(--accent)" }}> *</span>}
@@ -274,6 +279,21 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
                       <option value="">{f.placeholder ?? "Select…"}</option>
                       {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
+                  ) : f.type === "images" ? (
+                    <div className="stack" style={{ gap: 10 }}>
+                      {Array.isArray(val) && val.length > 0 && (
+                        <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+                          {(val as string[]).map((src, k) => (
+                            <span key={src + k} style={{ position: "relative" }}>
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={src} alt="" width={72} height={72} style={{ objectFit: "cover", border: "1px solid var(--line)", borderRadius: 4 }} />
+                              <button type="button" className="btn sm" style={{ position: "absolute", top: 2, right: 2, height: 22, padding: "0 6px" }} aria-label={`Remove photo ${k + 1}`} onClick={() => set(f.name, (val as string[]).filter((_, j) => j !== k))}>×</button>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      <FilePicker id={id} label="Add photos" multiple onFile={(file) => upload(f.name, file)} />
+                    </div>
                   ) : f.type === "image" ? (
                     <div className="row">
                       {typeof val === "string" && val && (

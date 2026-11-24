@@ -17,6 +17,7 @@ const fields: FieldDef[] = [
   { name: "summary", label: "Card summary", type: "textarea", rows: 2, required: true, full: true },
   { name: "description", label: "Full description", type: "textarea", rows: 5, required: true, full: true },
   { name: "coverImage", label: "Event poster / cover", type: "image", help: "Upload a CORTEX event graphic (PNG, JPEG, WebP or GIF; 3 MB max)." },
+  { name: "photos", label: "Memories: photos from the event", type: "images", full: true, help: "Add photos after the event. They appear as its folder on the homepage and on /memories. Up to 60." },
   { name: "startsAt", label: "Start date and time", type: "datetime-local", timezoneField: "timezone", required: true },
   { name: "endsAt", label: "End date and time", type: "datetime-local", timezoneField: "timezone" },
   { name: "timezone", label: "Event timezone", required: true, placeholder: "Asia/Kolkata", help: "Choose the event timezone before entering its date and time." },
@@ -37,9 +38,9 @@ const fields: FieldDef[] = [
 ];
 
 function toInitial(e: {
-  title: string; slug: string; category: string; summary: string; description: string; coverImage: string | null; startsAt: Date; endsAt: Date | null; timezone: string; venue: string | null; meetingUrl: string | null; agenda: string; registrationFields: string; capacity: number | null; registrationOpensAt: Date | null; registrationClosesAt: Date | null; registrationOpen: boolean; allowWaitlist: boolean; published: boolean; featured: boolean; showAttendeeCount: boolean; buttonLabel: string; accentColor: string;
+  title: string; slug: string; category: string; summary: string; description: string; coverImage: string | null; photos: string; startsAt: Date; endsAt: Date | null; timezone: string; venue: string | null; meetingUrl: string | null; agenda: string; registrationFields: string; capacity: number | null; registrationOpensAt: Date | null; registrationClosesAt: Date | null; registrationOpen: boolean; allowWaitlist: boolean; published: boolean; featured: boolean; showAttendeeCount: boolean; buttonLabel: string; accentColor: string;
 }) {
-  return { ...e, agenda: parseJson<string[]>(e.agenda, []), registrationQuestions: parseJson<{ label: string }[]>(e.registrationFields, []).map((q) => `${q.label}${(q as { required?: boolean }).required ? " *" : ""}`).join("\n") };
+  return { ...e, photos: parseJson<string[]>(e.photos, []), agenda: parseJson<string[]>(e.agenda, []), registrationQuestions: parseJson<{ label: string }[]>(e.registrationFields, []).map((q) => `${q.label}${(q as { required?: boolean }).required ? " *" : ""}`).join("\n") };
 }
 
 export default async function AdminEventsPage() {

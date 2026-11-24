@@ -8,6 +8,7 @@ export const SETTING_DEFAULTS = {
   contact: DEFAULT_CONTACT,
   divisionSection: DEFAULT_DIVISION_SECTION,
   join: DEFAULT_JOIN,
+  memories: { show: true },
 } as const;
 export type SettingKey = keyof typeof SETTING_DEFAULTS;
 
