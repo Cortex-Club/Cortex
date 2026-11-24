@@ -4,6 +4,7 @@ import { authUrl, enabledProviders, pkceChallenge } from "@/lib/oauth";
 import { decryptField, encryptField, safeEqual } from "@/lib/crypto";
 import { canManageRoadmap, type Viewer } from "@/lib/auth";
 import { serializeProfile } from "@/server/profiles";
+import { profileSchema } from "@/server/profile-update";
 import { clearLimit, rateLimit, refundLimit, rejectDuplicate } from "@/lib/rate-limit";
 import { templates, esc } from "@/lib/email/templates";
 import { DEFAULT_ROLES, PERMISSIONS } from "@/lib/permissions";
@@ -24,7 +25,7 @@ const viewer = (over: Omit<Partial<Viewer>, "perms"> & { perms?: string[] } = {}
 
 const profileRow = (over: Record<string, unknown> = {}) =>
   ({
-    id: "p1", userId: "owner", slug: "owner", displayName: "Owner", avatarUrl: null, branch: "CSE", academicYear: "2nd year", bio: null, skills: '["python"]', interests: "[]", githubUrl: null, xUrl: null,
+    id: "p1", userId: "owner", slug: "owner", displayName: "Owner", avatarUrl: null, branch: "CSE", academicYear: "2nd year", bio: null, skills: '["python"]', interests: "[]", githubUrl: null, xUrl: null, linkedinUrl: null,
     contactEmail: "private@example.com", contactPhone: "123456", showEmail: true, showPhone: false, isPublic: true, divisionId: null, division: null,
     user: { id: "owner", membershipStatus: "approved", roles: [{ role: { key: "member" } }] }, ...over,
   }) as unknown as Parameters<typeof serializeProfile>[0];
@@ -385,5 +386,17 @@ describe("checkAnswer (admin-managed questions)", () => {
     expect(checkAnswer(q("phone"), "12ab")).toHaveProperty("error");
     expect(checkAnswer(q("date"), "2026-11-20")).toEqual({ value: "2026-11-20" });
     expect(checkAnswer(q("date"), "20/11/2026")).toHaveProperty("error");
+  });
+});
+
+describe("profile links", () => {
+  const li = (linkedinUrl: string) => profileSchema.safeParse({ linkedinUrl });
+  it("accepts a LinkedIn profile URL and clears an empty one", () => {
+    expect(li("https://www.linkedin.com/in/someone").success).toBe(true);
+    expect(li("").data?.linkedinUrl).toBeNull();
+  });
+  it("refuses other sites and plain http", () => {
+    expect(li("https://evil.example/linkedin.com").success).toBe(false);
+    expect(li("http://linkedin.com/in/someone").success).toBe(false);
   });
 });

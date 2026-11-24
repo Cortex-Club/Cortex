@@ -24,6 +24,7 @@ export type PublicProfile = {
   interests: string[];
   githubUrl: string | null;
   xUrl: string | null;
+  linkedinUrl: string | null;
   isMember: boolean;
   isLead: boolean;
   titles: string[]; // public tags: officer roles plus homepage team positions linked to this profile
@@ -56,6 +57,7 @@ export function serializeProfile(p: ProfileRow, viewer: Viewer | null, positions
     interests: parseList(p.interests),
     githubUrl: p.githubUrl,
     xUrl: p.xUrl,
+    linkedinUrl: p.linkedinUrl,
     isMember,
     isLead: p.user.roles.some((r) => r.role.key === "division_lead"),
     titles,
@@ -146,7 +148,7 @@ export async function getTeam(year: number): Promise<TeamShowcaseMember[]> {
       const pr = p.profileSlug ? profiles.get(p.profileSlug) : undefined;
       return {
         id: p.id, name: pr?.name ?? p.name, title: p.title, sortOrder: p.sortOrder, bio: pr?.bio ?? p.bio,
-        photoUrl: p.photoUrl ?? pr?.avatarUrl ?? null, githubUrl: pr?.githubUrl ?? p.githubUrl, xUrl: pr?.xUrl ?? p.xUrl, linkedinUrl: p.linkedinUrl,
+        photoUrl: p.photoUrl ?? pr?.avatarUrl ?? null, githubUrl: pr?.githubUrl ?? p.githubUrl, xUrl: pr?.xUrl ?? p.xUrl, linkedinUrl: pr?.linkedinUrl ?? p.linkedinUrl,
         profileSlug: pr ? p.profileSlug : null, interests: pr?.interests ?? [], division: pr?.division?.name ?? p.division?.name ?? null,
         branch: pr?.branch ?? null, academicYear: pr?.academicYear ?? null,
       };
