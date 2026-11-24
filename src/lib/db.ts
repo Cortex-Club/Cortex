@@ -75,8 +75,28 @@ function withFieldEncryption(client: PrismaClient) {
 type Db = ReturnType<typeof withFieldEncryption>;
 const g = globalThis as unknown as { prisma?: Db };
 
+/**
+ * TLS for the database connection. node-pg sends everything in plain text unless told otherwise, so a remote
+ * database is always encrypted here. With Supabase's CA certificate in DATABASE_CA_CERT (PEM; "\n" escapes are
+ * fine) the server's certificate is verified too, which also stops an impostor server; without it the link is
+ * encrypted but unverified. A local database (dev, CI) stays plain. DATABASE_SSL=off is the escape hatch.
+ */
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+export function databaseSsl(hostname: string, env: Record<string, string | undefined> = process.env): false | { rejectUnauthorized: boolean; ca?: string } {
+  if (LOCAL_HOSTS.has(hostname) || env.DATABASE_SSL === "off") return false;
+  const ca = env.DATABASE_CA_CERT?.replace(/\\n/g, "\n").trim();
+  return ca ? { rejectUnauthorized: true, ca } : { rejectUnauthorized: false };
+}
+
 function createClient() {
   const url = new URL(process.env.DATABASE_URL ?? "postgresql://localhost/cortex");
+  // TLS is set from databaseSsl() alone: an sslmode in the URL would override it inside node-pg (and its
+  // sslmode=require now means full verification, which fails without the CA).
+  for (const p of ["sslmode", "ssl", "sslrootcert", "sslcert", "sslkey", "uselibpqcompat"]) url.searchParams.delete(p);
+  const ssl = databaseSsl(url.hostname);
+  if (ssl && !ssl.rejectUnauthorized && process.env.NODE_ENV === "production") {
+    console.warn("[db] connection is encrypted but the server certificate is not verified: set DATABASE_CA_CERT");
+  }
   let max: number | undefined;
   // Vercel runs short-lived serverless functions. Supabase's session pooler (5432) has a small per-role
   // connection cap, so use transaction pooling (6543) and a small pool for runtime traffic. node-pg uses
@@ -88,7 +108,7 @@ function createClient() {
     max = 3;
   }
   return withFieldEncryption(new PrismaClient({
-    adapter: new PrismaPg({ connectionString: url.toString(), ...(max ? { max } : {}) }),
+    adapter: new PrismaPg({ connectionString: url.toString(), ssl, ...(max ? { max } : {}) }),
     log: process.env.PRISMA_LOG ? ["query", "warn", "error"] : ["warn", "error"],
   }));
 }

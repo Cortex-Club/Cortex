@@ -16,6 +16,7 @@ import { z } from "zod";
 import { checkAnswer } from "@/server/profile-update";
 import { body, errorHandler, originGuard, type Env } from "@/server/core";
 import { hostMatches } from "@/server/routes/problems";
+import { databaseSsl } from "@/lib/db";
 
 const viewer = (over: Omit<Partial<Viewer>, "perms"> & { perms?: string[] } = {}): Viewer => ({
   id: "u1", email: "v@example.com", name: "V", slug: "v", avatarUrl: null, emailVerified: true, suspended: false, membership: "approved",
@@ -385,5 +386,19 @@ describe("checkAnswer (admin-managed questions)", () => {
     expect(checkAnswer(q("phone"), "12ab")).toHaveProperty("error");
     expect(checkAnswer(q("date"), "2026-11-20")).toEqual({ value: "2026-11-20" });
     expect(checkAnswer(q("date"), "20/11/2026")).toHaveProperty("error");
+  });
+});
+
+describe("database TLS", () => {
+  it("never connects to a remote database in plain text, and verifies the certificate when a CA is set", () => {
+    const host = "aws-0-ap-south-1.pooler.supabase.com";
+    expect(databaseSsl(host, {})).toEqual({ rejectUnauthorized: false });
+    const pem = "-----BEGIN CERTIFICATE-----\\nMIIB\\n-----END CERTIFICATE-----";
+    expect(databaseSsl(host, { DATABASE_CA_CERT: pem })).toEqual({ rejectUnauthorized: true, ca: "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----" });
+    expect(databaseSsl(host, { DATABASE_CA_CERT: "  " })).toEqual({ rejectUnauthorized: false });
+  });
+  it("keeps a local database plain and honours the explicit escape hatch", () => {
+    for (const h of ["localhost", "127.0.0.1", "::1", "[::1]"]) expect(databaseSsl(h, { DATABASE_CA_CERT: "x" })).toBe(false);
+    expect(databaseSsl("db.example.com", { DATABASE_SSL: "off" })).toBe(false);
   });
 });

@@ -228,6 +228,9 @@ Set these in Vercel → Project → Settings → Environment Variables, then red
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | Supabase **transaction pooler** URL (port 6543) for the running app |
 | `DATA_ENCRYPTION_KEY` | Yes | 32 random bytes (base64) that encrypt private fields. Back it up; losing it loses that data. |
+| `DATABASE_CA_CERT` | Production | Supabase's CA certificate (PEM, from Database settings → SSL configuration). The database connection always uses TLS for a remote host; with this set the server's certificate is verified as well. `
+` escapes are accepted. |
+| `DATABASE_SSL` | No | Set to `off` only to connect to a remote database without TLS (emergency use). |
 | `APP_URL` | Yes | `https://www.thecortex.site`: used in emails, metadata and sign-in callbacks |
 | `CRON_SECRET` | Yes | Protects the daily cron endpoint |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | For email | Verification, password reset and notifications |
