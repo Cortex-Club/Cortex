@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import { hasAdminAccess } from "@/lib/access";
@@ -14,11 +13,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const v = await getViewer();
   if (!v) redirect("/login?next=/admin");
   if (!hasAdminAccess(v)) notFound();
-  const [apps, reports, problems, me] = await Promise.all([
+  const [apps, reports, problems] = await Promise.all([
     v.perms.has("membership.review") ? db.membershipApplication.count({ where: { status: "pending" } }) : 0,
     v.perms.has("discussion.moderate") ? db.report.count({ where: { status: "open" } }) : 0,
     v.perms.has("problem.approve") ? db.problem.count({ where: { approval: "pending" } }) : 0,
-    db.user.findUnique({ where: { id: v.id }, select: { totpEnabledAt: true } }),
   ]);
   const p = (k: string) => v.perms.has(k);
   const items: (NavItem | null)[] = [
@@ -32,7 +30,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     p("blog.moderate") || p("discussion.moderate") ? { href: "/admin/moderation", label: "Moderation", count: reports } : null,
     p("taxonomy.manage") ? { href: "/admin/taxonomy", label: "Categories & tags" } : null,
     p("resource.curate") ? { href: "/admin/research", label: "Research Radar" } : null,
-    p("roadmap.manage") ? { href: "/learn/manage", label: "Roadmaps ↗" } : null,
+    p("roadmap.manage") ? { href: "/learn/manage", label: "Roadmaps" } : null,
     p("problem.approve") ? { href: "/admin/problems", label: "Problem Lab", count: problems } : null,
     p("team.moderate") ? { href: "/admin/teams", label: "Teams & projects" } : null,
     { group: "Website" },
@@ -51,11 +49,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <AppShell items={items} label="Administration" className="admin-shell">
       <div data-scene="quiet">
-        {!me?.totpEnabledAt && (
-          <p className="alert" role="status">
-            <span>This account can change the whole site. Protect it with two-factor login: <Link href="/dashboard/settings/account" className="link">turn it on in Settings →</Link></span>
-          </p>
-        )}
         {children}
       </div>
     </AppShell>

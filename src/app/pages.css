@@ -753,3 +753,135 @@ section.not-found > .row { justify-content: center; margin-top: 30px; }
   .nf-places a:nth-child(2n) { border-right: 0; }
   .nf-places a:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
 }
+
+/* ── App premium pass (dashboard, settings, admin) ─────────────────────────────────────────────────────────── */
+/* No sideways jump of the header when a page gains or loses its scrollbar. */
+html { scrollbar-gutter: stable; }
+/* The content column starts at the sidebar with a fixed gutter, instead of floating centred in the leftover space. */
+.app-main { padding: var(--s-6) clamp(24px, 3.4vw, 56px) var(--s-8); }
+.app-main > *, .app-motion > * { max-width: 1100px; margin-inline: 0; }
+.app-main .container { margin-inline: 0; }
+/* One header style on every app page: title, one quiet line. No eyebrows. */
+.app-main .eyebrow, .app-main .page-head .label-head { display: none; }
+.app-head h1, .admin-title { margin: 0; font: 700 clamp(1.7rem, 2.6vw, 2.15rem)/1.08 var(--font-display); letter-spacing: -0.03em; }
+.app-head p, .admin-title + p { margin: 8px 0 0 !important; max-width: 68ch; color: var(--muted); font-size: 0.92rem; line-height: 1.55; }
+
+/* Sidebar: the current page is marked by a thin accent bar, not a filled block; counts are plain numerals. */
+.app-nav a { position: relative; border-radius: var(--r-1); }
+.app-nav a[aria-current="page"] { background: color-mix(in srgb, var(--fg) 4%, transparent); }
+.app-nav a[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: var(--accent); }
+.app-nav .count { min-width: 0; padding: 0; background: none; color: var(--accent); font: 600 0.74rem/1 var(--font-mono); }
+
+/* Status inside the app: a small dot and a plain word instead of a bordered pill. */
+.app-main span.chip { height: auto; padding: 0; border: 0; background: none; font: 500 0.8rem/1.2 var(--font-sans, inherit); letter-spacing: 0; color: var(--muted); }
+.app-main span.chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .55; }
+.app-main span.chip.on, .app-main span.chip.solid { color: var(--fg); }
+.app-main span.chip.on::before, .app-main span.chip.solid::before { background: var(--accent); opacity: 1; }
+.app-main .chips span.chip::before { display: none; } /* tags (interests, skills) read as words */
+.app-main .chips span.chip:not(:last-child)::after { content: ","; }
+
+/* Role titles: a dot and small caps. The struck insignia, foil sheen and red fill are gone. */
+.role-badge, .rb-lead, .rb-member, .rb-learner { height: auto; padding: 0; gap: 7px; border: 0; background: none; box-shadow: none; color: var(--fg);
+  font: 600 0.66rem/1 var(--font-mono); letter-spacing: 0.14em; }
+.role-badge::after { display: none; }
+.role-badge .rb-mark { display: none; }
+.role-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); }
+.rb-lead::before { background: var(--accent); }
+.rb-member::before { background: var(--fg); }
+.rb-learner { color: var(--muted); }
+.role-badge.rb-sm { height: auto; padding: 0; font-size: 0.6rem; }
+
+/* "Needs you": the work waiting on this person, as sentences. */
+.needs { border-top: 1px solid var(--line); }
+.needs-h { margin: 0; padding: 14px 0 6px; font: 600 0.82rem/1 var(--font-sans, inherit); color: var(--muted); }
+.needs ul { list-style: none; margin: 0; padding: 0; }
+.needs li a { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 0.95rem; color: var(--fg); }
+.needs li a > span:first-child { flex: 1; }
+.needs-go { color: var(--muted); transition: transform .4s var(--ease-out-expo), color .2s; }
+.needs li a:hover .needs-go { transform: translateX(4px); color: var(--fg); }
+.dash-figures { margin: 0; color: var(--muted); font-size: 0.9rem; }
+
+/* Key numbers: one ruled row, no tiles. */
+.keynums { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 0; border-top: 1px solid var(--line); }
+.keynum { display: flex; flex-direction: column; gap: 6px; padding: 18px 18px 18px 0; color: var(--fg); }
+.keynum + .keynum { padding-left: 18px; border-left: 1px solid var(--line); }
+.keynum dd { margin: 0; }
+.keynum b { font: 700 1.9rem/1 var(--font-display); letter-spacing: -0.04em; transition: color .2s; }
+.keynum dt { font-size: 0.82rem; color: var(--muted); }
+.keynum:hover b { color: var(--accent); }
+
+/* Recent activity: quiet rows, a name and a verb. */
+.activity-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 14px 0 6px; border-top: 1px solid var(--line); }
+.activity-head h2 { margin: 0; font: 600 0.82rem/1 var(--font-sans, inherit); color: var(--muted); }
+.activity ol { list-style: none; margin: 0; padding: 0; }
+.activity li { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 0.92rem; }
+.activity time { flex: none; font: 400 0.76rem/1.5 var(--font-mono); color: var(--muted); }
+.admin-home { gap: var(--s-6); }
+/* Page enter: each block of a newly shown page rises 8px and fades in, quickly and once (new elements only, so client
+   navigation replays it and the persistent layout does not). */
+@keyframes app-in { from { opacity: 0; transform: translateY(8px); } }
+.app-motion > :not([data-scene]) > *, .app-motion > [data-scene] > * > * { animation: app-in .45s cubic-bezier(.2, .7, .2, 1) both; }
+.app-motion > * > :nth-child(2), .app-motion > [data-scene] > * > :nth-child(2) { animation-delay: .04s; }
+.app-motion > * > :nth-child(3), .app-motion > [data-scene] > * > :nth-child(3) { animation-delay: .08s; }
+.app-motion > * > :nth-child(4), .app-motion > [data-scene] > * > :nth-child(4) { animation-delay: .12s; }
+.app-motion > * > :nth-child(n+5), .app-motion > [data-scene] > * > :nth-child(n+5) { animation-delay: .16s; }
+@media (prefers-reduced-motion: reduce) { .app-motion * { animation: none !important; } }
+.dash-hero + .needs { border-top: 0; margin-top: calc(-1 * var(--s-4)); }
+
+/* Long admin forms: titled sections and a Save bar that stays in view. */
+.form-grid > .form-section, .form-stack > .form-section { grid-column: 1 / -1; }
+.form-section { margin: 26px 0 2px; padding-top: 18px; border-top: 1px solid var(--line); font: 600 0.95rem/1.2 var(--font-sans); letter-spacing: -0.01em; }
+.form-grid > .form-section:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.form-actions.sticky { position: sticky; bottom: 0; z-index: 5; margin-inline: -16px; padding: 14px 16px; border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 96%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.app-main .field textarea { min-height: 96px; }
+.back-link { display: inline-block; margin-bottom: 10px; font-size: 0.84rem; color: var(--muted); }
+.back-link:hover { color: var(--fg); }
+.app-head.row { align-items: flex-end; gap: 24px; }
+.app-head .row.between h1 { margin-right: auto; }
+/* The photo remove button: always visible, on any photo. */
+.thumb-x { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%;
+  background: rgb(0 0 0 / .72); color: #fff; font-size: 13px; line-height: 1; cursor: pointer; transition: background .2s; }
+.thumb-x:hover { background: var(--accent); }
+
+/* Lists as tables: one line per record, the title links to its page. */
+table.rows { width: 100%; border-collapse: collapse; }
+table.rows th { padding: 10px 12px; text-align: left; font: 500 0.76rem/1 var(--font-sans); color: var(--muted); border-bottom: 1px solid var(--line); }
+table.rows td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+table.rows .num { text-align: right; font-variant-numeric: tabular-nums; }
+table.rows .nowrap { white-space: nowrap; }
+table.rows tbody tr:hover { background: color-mix(in srgb, var(--fg) 3%, transparent); }
+.row-link { display: flex; flex-direction: column; gap: 2px; color: var(--fg); }
+.row-link:hover b { color: var(--accent); }
+
+/* Application review: who, then their answers as label | answer, then a decision bar that stays in view. */
+.review { border-top: 1px solid var(--line); padding-top: 22px; }
+.review-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+.review-head h2 { margin: 0 0 4px; font: 700 1.35rem/1.15 var(--font-display); letter-spacing: -0.02em; }
+.review-head p { margin: 0; }
+.review-links { display: flex; gap: 14px; flex: none; }
+.answers-grid { display: grid; grid-template-columns: minmax(160px, 240px) minmax(0, 1fr); gap: 0; margin: 18px 0 0; }
+.answers-grid dt, .answers-grid dd { margin: 0; padding: 11px 0; border-top: 1px solid var(--line); font-size: 0.9rem; line-height: 1.55; }
+.answers-grid dt { padding-right: 20px; color: var(--muted); }
+.answers-grid .pre { white-space: pre-wrap; }
+@media (max-width: 700px) { .answers-grid { grid-template-columns: 1fr; } .answers-grid dd { border-top: 0; padding-top: 0; } }
+.review-actions { position: sticky; bottom: 0; z-index: 4; display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 0; padding: 14px 0;
+  border-top: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 96%, transparent); }
+
+/* Users: one dense line per account (name, email, membership, last seen, flags); details open below. */
+@media (min-width: 1000px) {
+  .admin-shell .user-row-main { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.4fr) 110px 140px minmax(0, 1.2fr); align-items: center; gap: 16px; }
+  .admin-shell .user-row-main .chips:empty { display: block; }
+}
+.user-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-flags { gap: 4px 12px; }
+.app-main .user-flags span.chip:not(:last-child)::after { content: none; }
+.app-main .user-flags span.chip::before { display: inline-block; }
+/* "How this works": rules tucked away under a quiet toggle. */
+details.how { margin-top: -10px; }
+details.how > summary { cursor: pointer; width: fit-content; font-size: 0.84rem; color: var(--muted); list-style: none; }
+details.how > summary::-webkit-details-marker { display: none; }
+details.how > summary::after { content: " +"; }
+details.how[open] > summary::after { content: " −"; }
+details.how > p { max-width: 72ch; margin: 10px 0 0; font-size: 0.88rem; line-height: 1.6; color: var(--muted); }

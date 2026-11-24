@@ -5,7 +5,7 @@ export function AppShell({ items, label, className = "", children }: { items: (N
   return (
     <div className={`app-shell ${className}`}>
       <aside className="app-side" data-lenis-prevent><Sidebar items={compactNav(items)} label={label} /></aside>
-      <div className="app-main">{children}</div>
+      <div className="app-main"><div className="app-motion">{children}</div></div>
     </div>
   );
 }

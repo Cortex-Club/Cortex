@@ -26,7 +26,7 @@ export async function adminTiles(v: Viewer): Promise<StatTile[]> {
     ["Pending applications", pending, "/admin/applications", true],
     ["Open reports", reports, "/admin/moderation", true],
     ["Challenges awaiting approval", problems, "/admin/problems", true],
-    ["Failed emails", failed, "/admin/settings", true],
+    ["Failed emails", failed, "/admin/emails", true],
     ["Accounts", users, "/admin/users", false],
     ["Community members", members, "/admin/users?membership=approved", false],
     ["Published articles", posts, "/admin/moderation", false],

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useSyncExternalStore, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api-client";
 import { FilePicker } from "@/components/ui/file-picker";
@@ -20,6 +20,7 @@ export type FieldDef = {
   suggestions?: { value: string; label: string }[]; // text inputs: a native search-as-you-type list (<datalist>)
   min?: number | null; // characters for text, the value for numbers, ticked boxes for checkboxes
   max?: number | null;
+  section?: string; // starts a titled group of fields (long admin forms)
 };
 
 type Values = Record<string, unknown>;
@@ -105,6 +106,7 @@ type Props = {
   reset?: boolean; // clear the form after success
   hard?: boolean; // full page load on redirect (use after sign-in so the header re-renders)
   columns?: boolean;
+  sticky?: boolean; // keep the Save button in view at the bottom of long forms
   footer?: ReactNode;
   secondary?: ReactNode;
   // A multi-step form: a numbered timeline on top, one step's fields at a time, Submit only on the last step.
@@ -121,7 +123,7 @@ export const useHydrated = () => useSyncExternalStore(noop, () => true, () => fa
 const doneLabel = (label: string) =>
   /^submit|apply|register|request/i.test(label) ? "Submitted" : /^(email|send)/i.test(label) ? "Sent" : /^(save|update)/i.test(label) ? "Saved" : "Done";
 
-export function AutoForm({ fields, url, method = "POST", initial, extra, submitLabel = "Save", successMessage = "Saved.", redirect, refresh, reset, hard, columns, footer, secondary, steps }: Props) {
+export function AutoForm({ fields, url, method = "POST", initial, extra, submitLabel = "Save", successMessage = "Saved.", redirect, refresh, reset, hard, columns, sticky, footer, secondary, steps }: Props) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [step, setStep] = useState(0);
@@ -224,13 +226,15 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
       )}
       {message?.kind === "err" && <div className="alert error" role="alert">{message.text}</div>}
       <div className={columns ? "form-grid" : "form-stack"}>
-        {fields.map((f) => {
+        {fields.map((f, fi) => {
           const id = `f-${f.name.replace(/\./g, "-")}`;
           const err = errors[f.name];
           const val = getDeep(values, f.name);
           const common = { id, name: f.name, required: !!f.required && f.type !== "image", "aria-invalid": err ? true : undefined, "aria-describedby": err ? `${id}-err` : undefined } as const;
           return (
-            <div key={f.name} className={`field ${f.full || f.type === "textarea" || f.type === "checkbox" ? "full" : ""}`} data-step={steps ? stepOf(f.name) : undefined} hidden={!!steps && stepOf(f.name) !== step}>
+            <Fragment key={f.name}>
+            {f.section && fields.findIndex((x) => x.section === f.section) === fi && <h3 className="form-section">{f.section}</h3>}
+            <div className={`field ${f.full || f.type === "textarea" || f.type === "checkbox" ? "full" : ""}`} data-step={steps ? stepOf(f.name) : undefined} hidden={!!steps && stepOf(f.name) !== step}>
               {f.type === "checkbox" ? (
                 <label className="check">
                   <input type="checkbox" {...common} checked={!!val} onChange={(e) => set(f.name, e.target.checked)} />
@@ -287,7 +291,7 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
                             <span key={src + k} style={{ position: "relative" }}>
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img src={src} alt="" width={72} height={72} style={{ objectFit: "cover", border: "1px solid var(--line)", borderRadius: 4 }} />
-                              <button type="button" className="btn sm" style={{ position: "absolute", top: 2, right: 2, height: 22, padding: "0 6px" }} aria-label={`Remove photo ${k + 1}`} onClick={() => set(f.name, (val as string[]).filter((_, j) => j !== k))}>×</button>
+                              <button type="button" className="thumb-x" aria-label={`Remove photo ${k + 1}`} onClick={() => set(f.name, (val as string[]).filter((_, j) => j !== k))}>×</button>
                             </span>
                           ))}
                         </div>
@@ -322,10 +326,11 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
               )}
               {err && <span className="err" id={`${id}-err`}>{err}</span>}
             </div>
+            </Fragment>
           );
         })}
       </div>
-      <div className="row form-actions" style={{ marginTop: 22 }}>
+      <div className={`row form-actions${sticky ? " sticky" : ""}`} style={{ marginTop: 22 }}>
         {steps && step > 0 && <button type="button" className="btn" onClick={() => goTo(step - 1)}>← Back</button>}
         {steps && step < last ? (
           <button key="next" type="button" className="btn primary" disabled={!hydrated} onClick={(e) => { e.preventDefault(); next(); }}>Next: {steps[step + 1].title} →</button>

@@ -9,8 +9,8 @@ import { getSetting } from "@/server/site";
 import { fmtDate, Avatar } from "@/components/ui/misc";
 import { hasAdminAccess } from "@/lib/access";
 import { adminTiles } from "@/server/admin-stats";
-import { Notice, Panel, Ring, StatTiles } from "@/components/dashboard/parts";
-import { EnvelopeSimple, Hourglass, Sparkle, UsersThree } from "@phosphor-icons/react/ssr";
+import { Notice, Panel, NeedsYou, needsFromTiles, type Need } from "@/components/dashboard/parts";
+import { Hourglass, Sparkle, UsersThree } from "@phosphor-icons/react/ssr";
 import { RoleBadge } from "@/components/ui/role-badge";
 
 export const metadata: Metadata = { title: "Dashboard", robots: { index: false, follow: false } };
@@ -54,6 +54,17 @@ export default async function Dashboard() {
   const first = v.name.split(" ")[0];
   const steps = ["Learner", "Applied", "Audition", "Member"];
 
+  // Everything waiting on this person, as sentences: their own to-dos first, then the work their office holds.
+  const needs: Need[] = [
+    ...(!v.emailVerified ? [{ text: "Verify your email to post, save and apply for membership", href: "/verify-email" }] : []),
+    ...(!profile.onboardedAt || comp.percent < 70 ? [{ text: `Finish your profile (${comp.percent}%)${comp.missing.length ? `: ${comp.missing.slice(0, 2).join(" and ").toLowerCase()}` : ""}`, href: profile.onboardedAt ? "/dashboard/settings/profile" : "/welcome" }] : []),
+    ...(invitations > 0 ? [{ text: `${invitations} team ${invitations === 1 ? "request is" : "requests are"} waiting for your answer`, href: "/dashboard/teams" }] : []),
+    ...needsFromTiles(tiles),
+  ];
+  // Personal figures, only the ones above zero.
+  const figures = ([[saves.length, "roadmap saved", "roadmaps saved"], [progressCount.length, "topic done", "topics done"], [eventRegistrations.length, "event ahead", "events ahead"], [bookmarks.length + savedProblems.length, "saved item", "saved items"]] as const)
+    .filter(([n]) => n > 0).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`);
+
   // Where this person stands with Community membership (nothing once they are a member).
   const membershipNotice = !v.emailVerified || member ? null : v.membership === "pending" ? (
     <Notice icon={<Hourglass size={20} />} title="Your application is in review" track={{ steps, at: 1 }} action={{ href: "/join", label: "What happens next" }}>
@@ -87,39 +98,10 @@ export default async function Dashboard() {
         </div>
       </header>
 
-      <div className="dash-notices">
-        {!v.emailVerified && (
-          <Notice tone="warn" icon={<EnvelopeSimple size={20} />} title="Verify your email" action={{ href: "/verify-email", label: "Resend the link", primary: true }}>
-            Verification unlocks posting, saving and applying for membership.
-          </Notice>
-        )}
-        {(!profile.onboardedAt || comp.percent < 70) && (
-          <Notice icon={<Ring percent={comp.percent} />} title="Finish your profile" action={{ href: profile.onboardedAt ? "/dashboard/settings/profile" : "/welcome", label: "Complete profile" }}>
-            {comp.missing.length ? `Still missing: ${comp.missing.slice(0, 3).join(", ").toLowerCase()}.` : "Add a few details so people can find you."}
-          </Notice>
-        )}
-        {invitations > 0 && (
-          <Notice icon={<UsersThree size={20} />} title={`${invitations} team ${invitations === 1 ? "request" : "requests"} waiting`} action={{ href: "/dashboard/teams", label: "Review", primary: true }}>
-            Invitations and join requests need your answer.
-          </Notice>
-        )}
-        {membershipNotice}
-      </div>
-
-      <StatTiles tiles={[
-        { label: "Roadmaps saved", n: saves.length, href: "/learn", urgent: false },
-        { label: "Topics completed", n: progressCount.length, href: "/learn", urgent: false },
-        { label: "Upcoming events", n: eventRegistrations.length, href: "/events", urgent: false },
-        { label: "Saved items", n: bookmarks.length + savedProblems.length, href: "#saved", urgent: false },
-      ]} />
-
-      {(tiles.length > 0 || v.isLead) && (
-        <Panel id="resp" title="Your responsibilities" action={tiles.length > 0 ? <Link href="/admin" className="link small">Administration →</Link> : <Link href="/lead" className="link small">Your division →</Link>}>
-          <StatTiles tiles={tiles} />
-          {v.isLead && tiles.length > 0 && <p className="small muted">You also lead a division. <Link href="/lead" className="link">Manage it →</Link></p>}
-          {v.isLead && tiles.length === 0 && <p className="small muted">You lead a division: members, applications and its page.</p>}
-        </Panel>
-      )}
+      <NeedsYou items={needs} />
+      {figures.length > 0 && <p className="dash-figures">{figures.join(" · ")}</p>}
+      {membershipNotice && <div className="dash-notices">{membershipNotice}</div>}
+      {v.isLead && <p className="small muted">You lead a division. <Link href="/lead" className="link">Manage it →</Link></p>}
 
       <div className="dash-grid">
         <Panel id="la" title="Continue learning" action={<Link href="/learn" className="link small">Learning Hub →</Link>}>
