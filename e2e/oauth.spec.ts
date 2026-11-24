@@ -17,7 +17,7 @@ test("Continue with Google creates a verified, password-less account", async ({ 
   await expect(page).toHaveURL(/\/welcome/);
   await formReady(page);
   expect((await userByEmail(email)).avatarUrl ?? "").toMatch(/^\/media\//);
-  await expect(page.getByText("Imported from your Google/GitHub account.")).toBeVisible();
+  await expect(page.getByText("Your photo from Google/GitHub", { exact: false })).toBeVisible();
   const username = `gnew-${uniq()}`.slice(0, 30);
   await page.getByLabel("Username").fill(username);
   await expect(page.getByText(/Available/)).toBeVisible();
