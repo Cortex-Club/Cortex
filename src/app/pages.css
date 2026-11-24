@@ -957,3 +957,15 @@ details[open]::details-content { block-size: auto; }
 .app-motion > * { margin-inline: auto; }
 .app-main .container { margin-inline: auto; }
 .app-main > .app-motion { max-width: none; margin-inline: 0; }
+
+/* Sheet v2: pure black with a soft light falloff (no blue cast), the exact same fill, border and radius as the sidebar,
+   and fixed in place like the sidebar: the page never scrolls, the content scrolls inside the sheet. */
+:root { --sheet: #fbfaf8; --sheet-fill: linear-gradient(180deg, #ffffff 0%, #f6f5f2 100%); --field: #ffffff; }
+:root[data-theme="dark"] { --sheet: #0b0b0b; --sheet-fill: linear-gradient(180deg, #161616 0%, #0d0d0d 38%, #0a0a0a 100%); --field: #161616; --field-line: rgb(255 255 255 / 0.11); }
+.app-side { background: var(--sheet-fill); border: 1px solid var(--line); border-radius: var(--shell-r); }
+@media (min-width: 901px) {
+  .app-shell { min-height: 0; }
+  .app-main { position: fixed; z-index: 10; top: calc(var(--side-top) + 12px); bottom: 12px; left: var(--side-w); right: 12px; min-height: 0; margin: 0;
+    overflow-y: auto; overscroll-behavior: contain; background: var(--sheet-fill); border: 1px solid var(--line); border-radius: var(--shell-r); box-shadow: none;
+    scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--fg) 18%, transparent) transparent; }
+}
