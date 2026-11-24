@@ -2,8 +2,9 @@
    0 backdrop · 1 content · 40 header · 45 mobile menu · 60 dialogs/cookie · 70 grain · 90 loader. */
 
 /* The footer always starts below the fold, so content streaming in after the loading skeleton pushes it down
-   off-screen instead of visibly (that jump scored 0.39 layout shift, "poor"). */
-#main { min-height: 100svh; }
+   off-screen instead of visibly (that jump scored 0.39 layout shift, "poor"). Less the header above it, or every short
+   page (dashboard, admin, sign-in) scrolled by a pointless 65px. */
+#main { min-height: calc(100svh - var(--header-h)); }
 
 .scene-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 .scene-bg canvas { display: block; }
@@ -58,6 +59,8 @@ html[data-loader="1"] .loader { position: fixed; inset: 0; z-index: 90; display:
    Height = --header-h (64px bar + 1px line). */
 .site-header { position: sticky; top: 0; z-index: 40; border-bottom: 1px solid transparent; transition: background .3s, border-color .3s, backdrop-filter .3s; }
 .site-header[data-scrolled] { background: var(--glass); border-bottom-color: var(--line); backdrop-filter: blur(18px) saturate(140%); }
+/* Light theme: the red ink behind a see-through bar blurred into a pink smudge under the nav. A near-solid bone bar instead. */
+:root[data-theme="light"] .site-header[data-scrolled] { background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: none; }
 .site-header[data-fixed] { background: var(--bg); }
 .site-header[data-fixed]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: linear-gradient(90deg, transparent, var(--line) 18%, var(--line) 82%, transparent); }
 .nav-bar { height: 64px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 0 clamp(16px, 2vw, 28px); }

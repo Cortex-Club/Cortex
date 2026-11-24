@@ -11,7 +11,7 @@ const PRIMARY = [
   { href: "/events", label: "Events" },
   { href: "/team", label: "Team" },
 ];
-export const EXPLORE = [
+const EXPLORE = [
   { href: "/insights", label: "Insights", note: "Writing from members" },
   { href: "/research", label: "Research Radar", note: "Curated papers and write-ups" },
   { href: "/learn", label: "Learning Hub", note: "Structured roadmaps" },

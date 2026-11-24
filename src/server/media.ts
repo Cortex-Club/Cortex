@@ -48,7 +48,38 @@ export async function storeImage(buf: Buffer, kind: { ext: string; mime: string 
 }
 
 // Only the providers' own avatar hosts: the URL comes from their API, but never fetch an arbitrary address.
-const AVATAR_HOSTS = [/^avatars\.githubusercontent\.com$/, /^lh\d\.googleusercontent\.com$/];
+const AVATAR_HOSTS = [/^avatars\.githubusercontent\.com$/, /^[a-z0-9-]+\.googleusercontent\.com$/];
+const AVATAR_MAX = 2 * 1024 * 1024;
+
+/**
+ * The URL to download a provider photo from, or null when it is not on an allow-listed https host. Asks for a
+ * 256px copy: Google's default is 96px, GitHub's can be the full original.
+ */
+export function avatarSource(url: string): URL | null {
+  let u: URL;
+  try { u = new URL(url); } catch { return null; }
+  if (u.protocol !== "https:" || u.username || u.password || u.port || !AVATAR_HOSTS.some((h) => h.test(u.hostname))) return null;
+  if (u.hostname === "avatars.githubusercontent.com") u.searchParams.set("s", "256");
+  else u.pathname = u.pathname.replace(/=s\d+(-c)?$/, "=s256-c");
+  return u;
+}
+
+/** Read at most `max` bytes of a response body; null if it is longer. */
+async function readCapped(res: Response, max: number): Promise<Buffer | null> {
+  if (Number(res.headers.get("content-length") ?? 0) > max) return null;
+  const reader = res.body?.getReader();
+  if (!reader) return null;
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > max) { await reader.cancel(); return null; }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks);
+}
 
 /**
  * Copy a Google/GitHub profile photo into our own media store, so pages never hot-link a third party.
@@ -57,15 +88,17 @@ const AVATAR_HOSTS = [/^avatars\.githubusercontent\.com$/, /^lh\d\.googleusercon
 export async function importAvatar(userId: string, url: string | null | undefined): Promise<string | null> {
   if (!url) return null;
   try {
-    const u = new URL(url);
+    const parsed = new URL(url);
     // The e2e stub serves its fake photo from this same local app.
-    const testStub = oauthStubEnabled() && u.origin === new URL(appUrl()).origin && u.pathname === "/api/test/oauth/avatar.png";
-    if (!testStub && (u.protocol !== "https:" || !AVATAR_HOSTS.some((h) => h.test(u.hostname)))) return null;
-    const res = await fetch(u, { redirect: "error", signal: AbortSignal.timeout(5_000) });
-    if (!res.ok) return null;
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length === 0 || buf.length > 3 * 1024 * 1024) return null;
-    const kind = sniffImage(buf);
+    const testStub = oauthStubEnabled() && parsed.origin === new URL(appUrl()).origin && parsed.pathname === "/api/test/oauth/avatar.png";
+    const u = testStub ? parsed : avatarSource(url);
+    if (!u) return null;
+    // No redirects: a hop could lead anywhere, including our own network.
+    const res = await fetch(u, { redirect: "error", signal: AbortSignal.timeout(5_000), headers: { accept: "image/*" } });
+    if (!res.ok || !res.headers.get("content-type")?.startsWith("image/")) return null;
+    const buf = await readCapped(res, AVATAR_MAX);
+    if (!buf?.length) return null;
+    const kind = sniffImage(buf); // PNG/JPEG/WebP/GIF by signature only: never SVG or anything scriptable
     if (!kind) return null;
     return `/media/${await storeImage(buf, kind, { originalName: "profile-photo", uploaderId: userId, alt: "Profile photo" })}`;
   } catch {

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import GradientASCII from "../ui/gradient-ascii";
-import { DARK, LIGHT, useCanvasTheme } from "../home/hero";
+import { DARK, LIGHT, useCanvasTheme } from "../site/use-site-theme";
 
 /** Sign-in, sign-up and recovery pages: the hero's red ASCII light rising behind a glass card. */
 export function AuthScene({ children }: { children: ReactNode }) {

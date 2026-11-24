@@ -1,57 +1,34 @@
-"use client";
-
 import Link from "next/link";
-import { useRef } from "react";
-import { ArrowUpRight, Cpu, Cube, Code } from "@phosphor-icons/react";
-import { gsap, useGSAP, reducedMotion } from "../motion/gsap";
+import { ArrowUpRight, Cpu, Cube, Code } from "@phosphor-icons/react/dist/ssr";
+import { isPlaceholder } from "@/lib/constants";
+import { Reveal, SplitTitle } from "../motion/reveal";
 
 type Division = { id: string; slug: string; name: string; tagline: string | null; description: string | null };
 const ICONS = [Cpu, Cube, Code];
 
-/**
- * Divisions as a horizontal reel: the section pins and vertical scrolling pans the panels sideways.
- * Below 768px (or with reduced motion) the panels simply stack.
- */
+/** Divisions as a grid of panels. Stand-in copy (taglines and descriptions not supplied yet) is left out. */
 export function Divisions({ title, blurb, divisions }: { title: string; blurb: string; divisions: Division[] }) {
-  const outer = useRef<HTMLElement>(null);
-  const pin = useRef<HTMLDivElement>(null);
-  const track = useRef<HTMLDivElement>(null);
-
-  useGSAP(() => {
-    if (reducedMotion()) return;
-    const mm = gsap.matchMedia();
-    mm.add("(min-width: 768px)", () => {
-      const distance = () => track.current!.scrollWidth - window.innerWidth;
-      gsap.to(track.current, {
-        x: () => -distance(),
-        ease: "none",
-        scrollTrigger: { trigger: pin.current, start: "top top", end: () => `+=${distance()}`, pin: true, scrub: 1, invalidateOnRefresh: true },
-      });
-    });
-    return () => mm.revert();
-  }, { scope: outer });
-
   return (
-    <section ref={outer} className="divisions" id="divisions" data-scene="divisions" aria-labelledby="div-h">
-      <div ref={pin} className="div-pin">
-        <div ref={track} className="div-track">
-          <div className="div-intro">
-            <h2 id="div-h">{title}</h2>
-            <p className="muted">{blurb}</p>
-          </div>
+    <section className="section divisions" id="divisions" data-scene="divisions" aria-labelledby="div-h">
+      <div className="container">
+        <div className="div-intro">
+          <SplitTitle id="div-h" text={title} />
+          {!isPlaceholder(blurb) && <Reveal><p className="muted">{blurb}</p></Reveal>}
+        </div>
+        <div className="div-grid">
           {divisions.map((d, i) => {
             const Icon = ICONS[i % ICONS.length];
             return (
-              <article key={d.id} className="div-panel">
+              <Reveal as="article" key={d.id} delay={i * 0.06} className="div-panel">
                 <Icon size={40} weight="thin" className="div-icon" aria-hidden="true" />
                 <div>
                   <h3>{d.name}</h3>
-                  {d.tagline && <p className="div-tagline">{d.tagline}</p>}
-                  <p className="muted">{d.description}</p>
+                  {!isPlaceholder(d.tagline) && <p className="div-tagline">{d.tagline}</p>}
+                  {!isPlaceholder(d.description) && <p className="muted">{d.description}</p>}
                 </div>
                 <Link className="link" href={`/members?division=${d.slug}`}>View members <ArrowUpRight size={14} /></Link>
                 <span className="div-ghost" aria-hidden="true">{d.name.split(" ").pop()}</span>
-              </article>
+              </Reveal>
             );
           })}
         </div>

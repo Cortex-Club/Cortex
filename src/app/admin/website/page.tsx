@@ -14,11 +14,11 @@ export default async function Website() {
   const [divisions, hero, about, join, contact, divisionSection, approved] = await Promise.all([getDivisions(), getSetting("hero"), getSetting("about"), getSetting("join"), getSetting("contact"), getSetting("divisionSection"), db.user.count({ where: { membershipStatus: "approved" } })]);
   return (
     <div className="stack">
-      <h1 style={{ fontSize: "1.6rem" }}>Homepage &amp; divisions</h1>
+      <h1 className="admin-title">Homepage &amp; divisions</h1>
       <section className="card stack" aria-labelledby="dv">
         <h2 id="dv" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Divisions</h2>
         <p className="small muted">Add, rename, reorder and describe divisions here. A division can be removed only after its profiles, roles, roadmaps, positions and applications have been reassigned.</p>
-        <details className="panel"><summary>Create a division</summary><div className="inner"><AutoForm columns url="/api/admin/divisions" submitLabel="Create division" reset initial={{ sortOrder: divisions.length }} fields={[
+        <details className="panel create"><summary>Create a division</summary><div className="inner"><AutoForm columns url="/api/admin/divisions" submitLabel="Create division" reset initial={{ sortOrder: divisions.length }} fields={[
           { name: "name", label: "Name", required: true },
           { name: "slug", label: "URL slug", help: "Optional. Leave blank to generate it from the name." },
           { name: "tagline", label: "Tagline" },

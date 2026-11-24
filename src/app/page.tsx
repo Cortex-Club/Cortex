@@ -8,6 +8,7 @@ import { listResources } from "@/server/resources";
 import { listRoadmaps } from "@/server/roadmaps";
 import { listProblems } from "@/server/problems";
 import { getDivisions, getSetting } from "@/server/site";
+import { isPlaceholder } from "@/lib/constants";
 import { getCurrentTeam } from "@/server/profiles";
 import { Hero } from "@/components/home/hero";
 import { Tagline } from "@/components/home/tagline";
@@ -34,7 +35,7 @@ export default async function Home() {
     listRoadmaps(viewer, { take: 3 }),
     listProblems(viewer, { take: 3 }),
     db.user.count({ where: { membershipStatus: "approved" } }),
-    db.event.findMany({ where: { published: true, archived: false, startsAt: { gte: new Date() } }, orderBy: [{ featured: "desc" }, { startsAt: "asc" }], take: 4 }),
+    db.event.findMany({ where: { published: true, archived: false, startsAt: { gte: new Date() } }, orderBy: { startsAt: "asc" }, take: 4 }), // a calendar: strictly by date
   ]);
 
   // Approved accounts, updating by itself, plus the number an admin adds by hand in Admin → Website → Hero.
@@ -68,7 +69,7 @@ export default async function Home() {
             </Reveal>
           </div>
           <div className="about-principles">
-            {([["Mission", about.mission], ["Vision", about.vision], ["Philosophy", about.philosophy]] as const).map(([k, v], i) => (
+            {([["Mission", about.mission], ["Vision", about.vision], ["Philosophy", about.philosophy]] as const).filter(([, v]) => !isPlaceholder(v)).map(([k, v], i) => (
               <Reveal key={k} delay={i * 0.05} className="principle">
                 <h3>{k}</h3>
                 <p>{v}</p>
@@ -133,7 +134,8 @@ export default async function Home() {
               <Link href="/research" className="bento-link">
                 <span className="label-mono">Research Radar</span>
                 <h3>{resource?.title ?? "Curated papers and engineering write-ups"}</h3>
-                {resource && <p className="muted small">{resource.publisher}</p>}
+                {resource && <p className="bento-byline">{[resource.publisher, resource.readMinutes ? `${resource.readMinutes} min read` : null].filter(Boolean).join(" · ")}</p>}
+                {resource?.summary && <p className="bento-summary">{resource.summary}</p>}
                 <span className="bento-go">Browse the radar <ArrowUpRight size={14} /></span>
               </Link>
             </Reveal>
@@ -149,7 +151,7 @@ export default async function Home() {
               <Link href={problem ? `/problems/${problem.slug}` : "/problems"} className="bento-link">
                 <span className="label-mono">Problem Lab</span>
                 <h3>{problem?.title ?? "Challenges worth solving"}</h3>
-                {problem && <p className="muted small">{problem.interested} interested, {problem.teams} {problem.teams === 1 ? "team" : "teams"}</p>}
+                {problem && (problem.interested || problem.teams) ? <p className="muted small">{[problem.interested ? `${problem.interested} interested` : "", problem.teams ? `${problem.teams} ${problem.teams === 1 ? "team" : "teams"}` : ""].filter(Boolean).join(", ")}</p> : null}
                 <span className="bento-go">Pick a challenge <ArrowUpRight size={14} /></span>
               </Link>
             </Reveal>

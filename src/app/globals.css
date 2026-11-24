@@ -92,10 +92,11 @@
   td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 }
 
-/* Grain: fixed, non-interactive, on its own layer so it never repaints with scrolling content. */
-.grain { position: fixed; inset: 0; z-index: 70; pointer-events: none; opacity: 0.05; mix-blend-mode: overlay;
+/* Grain: fixed, non-interactive, on its own layer. No mix-blend-mode: blending a full-screen layer over the live
+   WebGL backdrop re-composites the whole screen every frame (p95 frame 24ms -> 18ms while scrolling without it). */
+.grain { position: fixed; inset: 0; z-index: 70; pointer-events: none; opacity: 0.035;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-:root[data-theme="light"] .grain { opacity: 0.07; mix-blend-mode: multiply; }
+:root[data-theme="light"] .grain { opacity: 0.05; }
 
 /* ─────────────── Shared component vocabulary ───────────────
    These class names are also used by the shared client components (forms, editors,
@@ -108,6 +109,8 @@
   .muted { color: var(--muted); }
   .small { font-size: 0.875rem; }
   .mono { font-family: var(--font-mono); }
+  /* Section labels inside a page (Featured, Latest, The problem…): the same mono caps as every other label. */
+  .label-head { margin: 0 0 14px; font: 500 0.74rem/1.3 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
   .label-mono { font: 500 0.72rem/1.3 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
   .eyebrow { display: inline-flex; align-items: center; gap: 10px; font: 500 0.75rem/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 18px; }
   .eyebrow::before { content: ""; width: 22px; height: 1px; background: var(--accent); }
@@ -130,14 +133,27 @@
   .btn::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--fg); transform: translateY(101%); border-radius: inherit; transition: transform .5s var(--ease-out-expo); }
   .btn:hover { color: var(--bg); border-color: var(--fg); }
   .btn:hover::before { transform: none; }
-  .btn:active { transform: scale(0.98); }
-  .btn:disabled, .btn[aria-disabled="true"] { opacity: .5; pointer-events: none; }
+  /* Press feedback lands on pointer-down, not after the 200ms ease: a quick, small squeeze. */
+  .btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .btn:active { transform: scale(0.97); transition-duration: .35s, .35s, .06s; }
+  /* Disabled reads as unavailable (neutral), not as a washed-out version of its colour. */
+  :is(.btn, .btn.primary, .btn.danger):disabled, :is(.btn, .btn.primary, .btn.danger)[aria-disabled="true"] { pointer-events: none; background: color-mix(in srgb, var(--fg) 5%, transparent); border-color: var(--line); color: color-mix(in srgb, var(--fg) 42%, transparent); }
+  .btn:disabled::before, .btn[aria-disabled="true"]::before { display: none; }
+  /* Busy: keeps its colours and gets a small spinner, so a click visibly "took". */
+  .btn[aria-busy="true"] { pointer-events: none; cursor: progress; }
+  .btn.primary[aria-busy="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); }
+  .btn:not(.primary)[aria-busy="true"] { background: transparent; border-color: var(--line-strong); color: var(--fg); }
+  .btn[aria-busy="true"]::after { content: ""; width: 13px; height: 13px; flex: none; border-radius: 999px; border: 1.6px solid currentColor; border-right-color: transparent; animation: btn-spin .7s linear infinite; }
+  @keyframes btn-spin { to { transform: rotate(360deg); } }
   .btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); }
   .btn.primary::before { background: var(--fg); }
   .btn.primary:hover { color: var(--bg); border-color: var(--fg); }
   .btn.danger { border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent); }
   .btn.danger::before { background: var(--accent-fill); }
   .btn.danger:hover { color: var(--accent-fg); border-color: var(--accent-fill); }
+  .btn.danger.solid { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); }
+  .btn.danger.solid::before { background: var(--fg); }
+  .btn.danger.solid:hover { color: var(--bg); border-color: var(--fg); }
   .btn.sm { height: 36px; padding: 0 15px; font-size: 0.84rem; }
   .btn.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
   .btn .btn-arrow { transition: transform .45s var(--ease-out-expo); }
@@ -169,8 +185,8 @@
   .meta a:hover { color: var(--accent); }
   .empty { border: 1px dashed var(--line-strong); border-radius: var(--r-2); padding: 40px 24px; text-align: center; color: var(--muted); }
   .alert { border: 1px solid var(--line-strong); border-left: 3px solid var(--accent); border-radius: var(--r-2); padding: 14px 16px; background: var(--surface); }
-  .alert.ok { border-left-color: #2f9e6a; }
-  .ok { color: #2f9e6a; }
+  .alert.ok { border-left-color: var(--fg); }
+  .ok { color: var(--fg); font-weight: 700; }
   .err { color: var(--accent); }
   .cover { position: relative; aspect-ratio: 16 / 9; border-radius: var(--r-2); overflow: hidden; background: var(--bg-2); margin-bottom: 16px; display: grid; place-items: center; }
   .cover img { width: 100%; height: 100%; object-fit: cover; transition: transform 1s var(--ease-out-expo); }
@@ -320,6 +336,17 @@
   .skeleton-card-title { height: 18px; width: 70%; }
   .skeleton-card-label { height: 10px; width: 30%; }
   @keyframes shimmer { to { background-position: -200% 0; } }
+  /* Confirm / reason dialog (src/components/ui/confirm.tsx): replaces the browser's confirm() and prompt(). */
+  .confirm-dialog { width: min(440px, calc(100vw - 32px)); padding: 0; margin: auto; border: 1px solid var(--line-strong); border-radius: 12px;
+    background: var(--surface); color: var(--fg); box-shadow: 0 24px 64px rgb(0 0 0 / 0.28); }
+  .confirm-dialog[open] { animation: dialog-in .18s var(--ease-out-expo); }
+  .confirm-dialog::backdrop { background: rgb(9 9 10 / 0.5); backdrop-filter: blur(2px); animation: dialog-fade .18s ease-out; }
+  .confirm-dialog form { display: grid; gap: var(--s-4); padding: 22px 22px 18px; }
+  .confirm-dialog-msg { margin: 0; font-size: 0.95rem; line-height: 1.5; text-wrap: pretty; }
+  .confirm-dialog textarea.input { min-height: 88px; }
+  .confirm-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+  @keyframes dialog-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
+  @keyframes dialog-fade { from { opacity: 0; } }
   .not-found { min-height: 60dvh; display: grid; place-content: center; text-align: center; gap: 12px; }
 }
 

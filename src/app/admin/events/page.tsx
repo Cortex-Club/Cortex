@@ -51,9 +51,9 @@ export default async function AdminEventsPage() {
 
   return (
     <div className="stack">
-      <h1 style={{ fontSize: "1.6rem" }}>Events</h1>
+      <h1 className="admin-title">Events</h1>
       <p className="muted small">Publish events, add artwork, control registration windows and capacity, and collect attendee details here. Registration and waitlisting happen on the CORTEX website; no external form is used.</p>
-      {canManage && <details className="panel" open={rows.length === 0}><summary>Create an event</summary><div className="inner"><AutoForm columns url="/api/admin/events" reset submitLabel="Create event" successMessage="Event created." fields={fields} initial={{ category: "Event", timezone: "Asia/Kolkata", registrationOpen: true, allowWaitlist: true, published: false, featured: false, showAttendeeCount: false, buttonLabel: "Register for event", accentColor: "#D6002F" }} /></div></details>}
+      {canManage && <details className="panel create" open={rows.length === 0}><summary>Create an event</summary><div className="inner"><AutoForm columns url="/api/admin/events" reset submitLabel="Create event" successMessage="Event created." fields={fields} initial={{ category: "Event", timezone: "Asia/Kolkata", registrationOpen: true, allowWaitlist: true, published: false, featured: false, showAttendeeCount: false, buttonLabel: "Register for event", accentColor: "#D6002F" }} /></div></details>}
       {!rows.length && <div className="empty">No events yet.</div>}
       {rows.map((e) => (
         <details className="panel" key={e.id}>

@@ -116,6 +116,10 @@ const noop = () => () => {};
  * would put every field (passwords included) in the URL, history and server logs. */
 export const useHydrated = () => useSyncExternalStore(noop, () => true, () => false);
 
+/** What the submit button says after success: "Submit application" → "Submitted", "Save profile" → "Saved". */
+const doneLabel = (label: string) =>
+  /^submit|apply|register|request/i.test(label) ? "Submitted" : /^(email|send)/i.test(label) ? "Sent" : /^(save|update)/i.test(label) ? "Saved" : "Done";
+
 export function AutoForm({ fields, url, method = "POST", initial, extra, submitLabel = "Save", successMessage = "Saved.", redirect, refresh, reset, hard, columns, footer, secondary, steps }: Props) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -306,8 +310,8 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
         {steps && step < last ? (
           <button key="next" type="button" className="btn primary" disabled={!hydrated} onClick={(e) => { e.preventDefault(); next(); }}>Next: {steps[step + 1].title} →</button>
         ) : (
-        <button key="submit" className={`btn primary ${done ? "is-done" : ""}`} type="submit" disabled={busy || !hydrated}>
-          {busy ? "Saving…" : done ? <><span aria-hidden="true">✓</span> {successMessage === "Saved." ? "Saved" : "Done"}</> : submitLabel}
+        <button key="submit" className={`btn primary ${done ? "is-done" : ""}`} type="submit" disabled={busy || !hydrated} aria-busy={busy || undefined}>
+          {busy ? "Saving…" : done ? <><span aria-hidden="true">✓</span> {doneLabel(submitLabel)}</> : submitLabel}
         </button>
         )}
         {secondary}

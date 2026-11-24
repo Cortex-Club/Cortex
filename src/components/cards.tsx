@@ -62,9 +62,12 @@ export function ProblemCard({ p }: { p: ProblemCardData }) {
       <p className="small muted" style={{ margin: 0 }}>{p.summary}</p>
       <div className="chips">{p.concepts.slice(0, 3).map((c) => <span key={c} className="chip">{c}</span>)}</div>
       <div className="meta" style={{ marginTop: "auto" }}>
-        <span>{p.interested} interested</span>
-        <span>· {p.teams} {p.teams === 1 ? "team" : "teams"}</span>
-        {p.deadline && <span>· due {fmtDate(p.deadline)}</span>}
+        {/* Zero counts read as "nobody wants this": say what is true and inviting instead. */}
+        {[
+          p.interested ? `${p.interested} interested` : null,
+          p.teams ? `${p.teams} ${p.teams === 1 ? "team" : "teams"}` : null,
+          p.deadline ? `due ${fmtDate(p.deadline)}` : null,
+        ].filter(Boolean).join(" · ") || (p.stage === "open" ? "No team yet, be the first" : null)}
       </div>
     </article>
   );
