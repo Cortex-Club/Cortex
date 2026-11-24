@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
+import { LOADER_DONE } from "../site/loader-event";
 
 const Background = dynamic(() => import("./background"), { ssr: false });
 
@@ -15,8 +16,12 @@ export function SceneMount() {
     if (nav.connection?.saveData || (nav.hardwareConcurrency ?? 8) <= 2 || (nav.deviceMemory ?? 8) <= 2) return;
     const ok = !!document.createElement("canvas").getContext("webgl2");
     if (!ok) return;
-    const id = (window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 200)))(() => setOn(true));
-    return () => (window.cancelIdleCallback ?? window.clearTimeout)(id as number);
+    // Compiling the shader stalls the main thread for a moment: never start it while the opening animation plays.
+    let id = 0;
+    const start = () => { id = (window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 200)))(() => setOn(true)) as number; };
+    if (document.documentElement.dataset.loader === "1") window.addEventListener(LOADER_DONE, start, { once: true });
+    else start();
+    return () => { window.removeEventListener(LOADER_DONE, start); (window.cancelIdleCallback ?? window.clearTimeout)(id); };
   }, []);
   return on ? <Background /> : null;
 }

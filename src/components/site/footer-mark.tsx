@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { Orbitron } from "next/font/google";
+
+// The sign-off keeps its original Orbitron lettering; the font loads for the footer only.
+const orbitron = Orbitron({ subsets: ["latin"], weight: "800", display: "swap", variable: "--font-footer-mark" });
 
 /** The oversized CORTEX sign-off: letters rise from below the footer edge as it scrolls into view. */
 export function FooterMark() {
@@ -25,7 +29,7 @@ export function FooterMark() {
     return () => { cancelled = true; revert(); };
   }, []);
   return (
-    <p ref={ref} className="footer-mark" aria-hidden="true">
+    <p ref={ref} className={`footer-mark ${orbitron.variable}`} aria-hidden="true">
       {"CORTEX".split("").map((ch, i) => <span key={i} className={ch === "X" ? "accent" : undefined}>{ch}</span>)}
     </p>
   );

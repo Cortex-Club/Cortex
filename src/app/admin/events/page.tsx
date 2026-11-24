@@ -17,6 +17,7 @@ const fields: FieldDef[] = [
   { name: "summary", label: "Card summary", type: "textarea", rows: 2, required: true, full: true },
   { name: "description", label: "Full description", type: "textarea", rows: 5, required: true, full: true },
   { name: "coverImage", label: "Event poster / cover", type: "image", help: "Upload a CORTEX event graphic (PNG, JPEG, WebP or GIF; 3 MB max)." },
+  { name: "photos", label: "Memories: photos from the event", type: "images", full: true, help: "Add photos after the event. They appear as its folder on the homepage and on /memories. Up to 60." },
   { name: "startsAt", label: "Start date and time", type: "datetime-local", timezoneField: "timezone", required: true },
   { name: "endsAt", label: "End date and time", type: "datetime-local", timezoneField: "timezone" },
   { name: "timezone", label: "Event timezone", required: true, placeholder: "Asia/Kolkata", help: "Choose the event timezone before entering its date and time." },
@@ -37,9 +38,9 @@ const fields: FieldDef[] = [
 ];
 
 function toInitial(e: {
-  title: string; slug: string; category: string; summary: string; description: string; coverImage: string | null; startsAt: Date; endsAt: Date | null; timezone: string; venue: string | null; meetingUrl: string | null; agenda: string; registrationFields: string; capacity: number | null; registrationOpensAt: Date | null; registrationClosesAt: Date | null; registrationOpen: boolean; allowWaitlist: boolean; published: boolean; featured: boolean; showAttendeeCount: boolean; buttonLabel: string; accentColor: string;
+  title: string; slug: string; category: string; summary: string; description: string; coverImage: string | null; photos: string; startsAt: Date; endsAt: Date | null; timezone: string; venue: string | null; meetingUrl: string | null; agenda: string; registrationFields: string; capacity: number | null; registrationOpensAt: Date | null; registrationClosesAt: Date | null; registrationOpen: boolean; allowWaitlist: boolean; published: boolean; featured: boolean; showAttendeeCount: boolean; buttonLabel: string; accentColor: string;
 }) {
-  return { ...e, agenda: parseJson<string[]>(e.agenda, []), registrationQuestions: parseJson<{ label: string }[]>(e.registrationFields, []).map((q) => `${q.label}${(q as { required?: boolean }).required ? " *" : ""}`).join("\n") };
+  return { ...e, photos: parseJson<string[]>(e.photos, []), agenda: parseJson<string[]>(e.agenda, []), registrationQuestions: parseJson<{ label: string }[]>(e.registrationFields, []).map((q) => `${q.label}${(q as { required?: boolean }).required ? " *" : ""}`).join("\n") };
 }
 
 export default async function AdminEventsPage() {
@@ -51,9 +52,9 @@ export default async function AdminEventsPage() {
 
   return (
     <div className="stack">
-      <h1 style={{ fontSize: "1.6rem" }}>Events</h1>
+      <h1 className="admin-title">Events</h1>
       <p className="muted small">Publish events, add artwork, control registration windows and capacity, and collect attendee details here. Registration and waitlisting happen on the CORTEX website; no external form is used.</p>
-      {canManage && <details className="panel" open={rows.length === 0}><summary>Create an event</summary><div className="inner"><AutoForm columns url="/api/admin/events" reset submitLabel="Create event" successMessage="Event created." fields={fields} initial={{ category: "Event", timezone: "Asia/Kolkata", registrationOpen: true, allowWaitlist: true, published: false, featured: false, showAttendeeCount: false, buttonLabel: "Register for event", accentColor: "#D6002F" }} /></div></details>}
+      {canManage && <details className="panel create" open={rows.length === 0}><summary>Create an event</summary><div className="inner"><AutoForm columns url="/api/admin/events" reset submitLabel="Create event" successMessage="Event created." fields={fields} initial={{ category: "Event", timezone: "Asia/Kolkata", registrationOpen: true, allowWaitlist: true, published: false, featured: false, showAttendeeCount: false, buttonLabel: "Register for event", accentColor: "#D6002F" }} /></div></details>}
       {!rows.length && <div className="empty">No events yet.</div>}
       {rows.map((e) => (
         <details className="panel" key={e.id}>

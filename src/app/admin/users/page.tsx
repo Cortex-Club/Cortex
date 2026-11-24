@@ -50,7 +50,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const opts = (xs: readonly string[]) => xs.map((x) => ({ value: x, label: x }));
   return (
     <div className="stack">
-      <h1 style={{ fontSize: "1.6rem" }}>Users &amp; roles</h1>
+      <h1 className="admin-title">Users &amp; roles</h1>
       <p className="small muted">People create a Learner account at <Link href="/register" className="link">Sign up</Link> and apply during an open audition window. Select applicants only after their audition. Add an account directly as an Associate only when their selection has already been completed outside the application form. Officer roles require a verified, active account; Team Leads also need approved Community membership and a division.</p>
       <FilterForm action="/admin/users">
         <div className="field grow"><label htmlFor="q">Search</label><input id="q" name="q" className="input" defaultValue={sp.q} placeholder="Name, email or @username" /></div>
@@ -94,7 +94,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 <summary>Edit profile</summary>
                 <div className="inner">
                   <AutoForm columns url={`/api/admin/users/${u.id}/profile`} method="PATCH" submitLabel="Save profile"
-                    initial={{ username: u.profile.slug, displayName: u.profile.displayName, avatarUrl: u.profile.avatarUrl ?? "", branch: u.profile.branch ?? "", academicYear: u.profile.academicYear ?? "", githubUrl: u.profile.githubUrl ?? "", xUrl: u.profile.xUrl ?? "", bio: u.profile.bio ?? "" }}
+                    initial={{ username: u.profile.slug, displayName: u.profile.displayName, avatarUrl: u.profile.avatarUrl ?? "", branch: u.profile.branch ?? "", academicYear: u.profile.academicYear ?? "", githubUrl: u.profile.githubUrl ?? "", xUrl: u.profile.xUrl ?? "", linkedinUrl: u.profile.linkedinUrl ?? "", bio: u.profile.bio ?? "" }}
                     fields={[
                       { name: "username", label: "Username", required: true, help: "Unique. Changing it changes their profile link; homepage positions follow." },
                       { name: "displayName", label: "Display name", required: true },
@@ -103,6 +103,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                       { name: "academicYear", label: "Year", type: "select", options: opts(ACADEMIC_YEARS) },
                       { name: "githubUrl", label: "GitHub URL", type: "url" },
                       { name: "xUrl", label: "X URL", type: "url" },
+                      { name: "linkedinUrl", label: "LinkedIn URL", type: "url" },
                       { name: "bio", label: "Bio", type: "textarea", rows: 3, full: true },
                     ]} />
                 </div>

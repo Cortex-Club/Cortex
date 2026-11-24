@@ -19,7 +19,7 @@ export default async function ProblemsAdmin() {
   const pending = rows.filter((r) => r.approval === "pending");
   return (
     <div className="stack">
-      <h1 style={{ fontSize: "1.6rem" }}>Problem Lab</h1>
+      <h1 className="admin-title">Problem Lab</h1>
       <section className="stack" aria-labelledby="pend">
         <h2 id="pend" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Awaiting approval · {pending.length}</h2>
         {pending.length === 0 && <div className="empty">No suggestions waiting.</div>}

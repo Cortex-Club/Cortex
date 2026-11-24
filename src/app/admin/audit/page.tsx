@@ -17,7 +17,7 @@ export default async function Audit({ searchParams }: { searchParams: Promise<{ 
   const actors = new Map((await db.profile.findMany({ where: { userId: { in: rows.map((r) => r.actorId).filter(Boolean) as string[] } }, select: { userId: true, displayName: true } })).map((p) => [p.userId, p.displayName]));
   return (
     <div className="stack">
-      <h1 style={{ fontSize: "1.6rem" }}>Audit log</h1>
+      <h1 className="admin-title">Audit log</h1>
       <p className="muted small">Every role change, membership decision, moderation action and content-management change is recorded here. Entries cannot be edited.</p>
       <FilterForm action="/admin/audit">
         <div className="field grow"><label htmlFor="action">Action starts with</label>

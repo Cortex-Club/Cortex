@@ -52,15 +52,15 @@ export default async function ProblemPage({ params }: { params: Promise<{ slug: 
 
         <div className="grid" style={{ gridTemplateColumns: "minmax(0,1fr) 320px", gap: 40, alignItems: "start" }}>
           <div className="stack">
-            <section><h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em", marginBottom: 14 }}>The problem</h2><p style={{ whiteSpace: "pre-wrap" }}>{p.description}</p></section>
-            {p.whyMatters && <section><h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em", marginBottom: 14 }}>Why it matters</h2><p style={{ whiteSpace: "pre-wrap" }}>{p.whyMatters}</p></section>}
-            {p.expectedOutcome && <section><h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em", marginBottom: 14 }}>Expected outcome</h2><p style={{ whiteSpace: "pre-wrap" }}>{p.expectedOutcome}</p></section>}
-            {p.direction && <section><h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em", marginBottom: 14 }}>Suggested direction</h2><p style={{ whiteSpace: "pre-wrap" }}>{p.direction}</p></section>}
-            {p.resources && <section><h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em", marginBottom: 14 }}>Suggested resources</h2><p style={{ whiteSpace: "pre-wrap" }}>{p.resources}</p></section>}
+            <section><h2 className="label-head">The problem</h2><p style={{ whiteSpace: "pre-wrap" }}>{p.description}</p></section>
+            {p.whyMatters && <section><h2 className="label-head">Why it matters</h2><p style={{ whiteSpace: "pre-wrap" }}>{p.whyMatters}</p></section>}
+            {p.expectedOutcome && <section><h2 className="label-head">Expected outcome</h2><p style={{ whiteSpace: "pre-wrap" }}>{p.expectedOutcome}</p></section>}
+            {p.direction && <section><h2 className="label-head">Suggested direction</h2><p style={{ whiteSpace: "pre-wrap" }}>{p.direction}</p></section>}
+            {p.resources && <section><h2 className="label-head">Suggested resources</h2><p style={{ whiteSpace: "pre-wrap" }}>{p.resources}</p></section>}
 
             {p.approval === "approved" && (
               <section aria-labelledby="subs">
-                <h2 id="subs" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Submissions</h2>
+                <h2 id="subs" className="label-head">Submissions</h2>
                 {p.submissions.length === 0 && <p className="muted">No submissions yet.</p>}
                 {p.submissions.map((s) => (
                   <div key={s.id} className="card" style={{ marginBottom: 12 }}>

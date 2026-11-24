@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { initials } from "@/lib/utils";
-import { MazeC } from "../brand/logo";
+export { FilterForm } from "./filter-form";
 
 export function Avatar({ name, src, size }: { name: string; src?: string | null; size?: "md" | "lg" | "xl" }) {
   const localMedia = !!src && src.startsWith("/media/");
@@ -13,31 +13,26 @@ export function Avatar({ name, src, size }: { name: string; src?: string | null;
   );
 }
 
-export function PageHead({ eyebrow, title, children, actions, kind = "default" }: { eyebrow?: string; title: string; children?: ReactNode; actions?: ReactNode; kind?: "default" | "events" | "teams" | "problems" | "learning" | "research" | "insights" }) {
+/**
+ * A post's cover image. Without one, a generated cover: one of four quiet tones picked from `seed`, with the
+ * category set once in mono, so a page of posts never turns into a wall of identical grey boxes.
+ */
+export function Cover({ src, alt = "", label, seed = "" }: { src?: string | null; alt?: string; label?: string | null; seed?: string }) {
+  const localMedia = !!src && src.startsWith("/media/");
+  if (src) return <div className="cover">{localMedia ? <Image src={src} alt={alt} fill sizes="(max-width: 700px) 100vw, 33vw" /> : <img src={src} alt={alt} loading="lazy" />}</div>;
+  let h = 0;
+  for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return (
-    <div className={`page-head page-head-${kind}`}>
-      <div className="container row between" style={{ alignItems: "end" }}>
-        <div className="page-head-copy">
-          {eyebrow && <span className="eyebrow">{eyebrow}</span>}
-          <h1 style={{ marginBottom: children ? 14 : 0 }}>{title}</h1>
-          {children && <p>{children}</p>}
-        </div>
-        <div className="page-head-aside">
-          {actions}
-          <div className="page-head-mark" aria-hidden="true"><MazeC /><span>FIELD NOTES<br />CORTEX / {kind.toUpperCase()}</span></div>
-        </div>
-      </div>
+    <div className="cover cover-gen" data-p={h % 4} aria-hidden="true">
+      {label && <span className="cover-label">{label}</span>}
     </div>
   );
 }
 
-export function Cover({ src, alt = "" }: { src?: string | null; alt?: string }) {
-  const localMedia = !!src && src.startsWith("/media/");
-  return <div className="cover">{src ? localMedia ? <Image src={src} alt={alt} fill sizes="(max-width: 700px) 100vw, 33vw" /> : <img src={src} alt={alt} loading="lazy" /> : <MazeC className="mono-c" />}</div>;
-}
-
+/** Difficulty as a plain mono word: a bar meter beside it was decoration, not information. */
 export function DifficultyChip({ level }: { level: string }) {
-  return <span className="chip">{level.charAt(0).toUpperCase() + level.slice(1)}</span>;
+  const l = level.toLowerCase();
+  return <span className="level">{l.charAt(0).toUpperCase() + l.slice(1)}</span>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {
@@ -65,15 +60,6 @@ export function Pagination({ page, pages, base, params }: { page: number; pages:
       ))}
       {page < pages && <Link href={href(page + 1)} aria-label="Next page">→</Link>}
     </nav>
-  );
-}
-
-export function FilterForm({ children, action }: { children: ReactNode; action: string }) {
-  return (
-    <form method="get" action={action} className="filters">
-      {children}
-      <button className="btn" type="submit">Apply</button>
-    </form>
   );
 }
 

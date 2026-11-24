@@ -1,28 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { ArrowDownRight, ArrowUpRight, CalendarBlank } from "@phosphor-icons/react";
 import { gsap, useGSAP, reducedMotion } from "../motion/gsap";
-import { LOADER_DONE } from "../site/loader";
+import { LOADER_DONE } from "../site/loader-event";
 import GradientASCII from "../ui/gradient-ascii";
-import { useSiteTheme } from "../site/use-site-theme";
+import { DARK, LIGHT, useCanvasTheme } from "../site/use-site-theme";
 
 type NextEvent = { title: string; slug: string; startsAt: string } | null;
 
 const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" });
-
-// The brand red, from the shadow's edge to the hottest point of the glow.
-export const DARK = ["#3a0710", "#a50e26", "#ef2b47", "#ff8a98", "#ffe6ea"];
-export const LIGHT = ["#f6c9cf", "#ef2b47", "#c8102e", "#6e0a19"];
-
-/** Site theme plus the mono font's real family name for the canvas. */
-export function useCanvasTheme() {
-  const light = useSiteTheme() === "light";
-  const [font, setFont] = useState("ui-monospace, monospace");
-  useEffect(() => setFont(getComputedStyle(document.documentElement).getPropertyValue("--font-mono").trim() || "ui-monospace, monospace"), []);
-  return { light, font };
-}
 
 /**
  * Home hero: ASCII light rising from the bottom (React Bits GradientASCII), the headline centred in the dark
@@ -75,7 +63,7 @@ export function Hero({ kicker, title, highlight, intro, cta, members, divisions,
 
       <div className="container hero-inner">
         <div className="hero-copy">
-          <p className="hero-kicker"><span className="hero-dot" aria-hidden="true" />{kicker}</p>
+          <p className="hero-kicker">{kicker}</p>
           <h1 id="hero-title" className="hero-title" aria-label={`${title} ${highlight}`}>
             <span className="hero-line" aria-hidden="true"><span>{title}</span></span>
             <span className="hero-line" aria-hidden="true"><span className="accent">{highlight}</span></span>

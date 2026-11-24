@@ -11,14 +11,14 @@ export const metadata: Metadata = { title: "Homepage & divisions" };
 export default async function Website() {
   const v = await getViewer();
   if (!v?.perms.has("site.manage")) notFound();
-  const [divisions, hero, about, join, contact, divisionSection, approved] = await Promise.all([getDivisions(), getSetting("hero"), getSetting("about"), getSetting("join"), getSetting("contact"), getSetting("divisionSection"), db.user.count({ where: { membershipStatus: "approved" } })]);
+  const [divisions, hero, about, join, contact, divisionSection, memories, approved] = await Promise.all([getDivisions(), getSetting("hero"), getSetting("about"), getSetting("join"), getSetting("contact"), getSetting("divisionSection"), getSetting("memories"), db.user.count({ where: { membershipStatus: "approved" } })]);
   return (
     <div className="stack">
-      <h1 style={{ fontSize: "1.6rem" }}>Homepage &amp; divisions</h1>
+      <h1 className="admin-title">Homepage &amp; divisions</h1>
       <section className="card stack" aria-labelledby="dv">
         <h2 id="dv" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Divisions</h2>
         <p className="small muted">Add, rename, reorder and describe divisions here. A division can be removed only after its profiles, roles, roadmaps, positions and applications have been reassigned.</p>
-        <details className="panel"><summary>Create a division</summary><div className="inner"><AutoForm columns url="/api/admin/divisions" submitLabel="Create division" reset initial={{ sortOrder: divisions.length }} fields={[
+        <details className="panel create"><summary>Create a division</summary><div className="inner"><AutoForm columns url="/api/admin/divisions" submitLabel="Create division" reset initial={{ sortOrder: divisions.length }} fields={[
           { name: "name", label: "Name", required: true },
           { name: "slug", label: "URL slug", help: "Optional. Leave blank to generate it from the name." },
           { name: "tagline", label: "Tagline" },
@@ -28,6 +28,9 @@ export default async function Website() {
         <details className="panel"><summary>Homepage division section</summary><div className="inner"><AutoForm url="/api/admin/site/divisionSection" method="PUT" submitLabel="Save section" initial={divisionSection} fields={[
           { name: "title", label: "Section heading", required: true },
           { name: "blurb", label: "Section description", type: "textarea", rows: 3 },
+        ]} /></div></details>
+        <details className="panel"><summary>Homepage &ldquo;Moments we kept&rdquo; section</summary><div className="inner"><AutoForm url="/api/admin/site/memories" method="PUT" submitLabel="Save section" initial={memories} fields={[
+          { name: "show", label: "Show “Moments we kept” on the homepage", type: "checkbox", help: "Photos from past events (add them under Admin → Events → Memories). The section stays hidden while no past event has photos. The /memories page is always available." },
         ]} /></div></details>
         {divisions.map((d, i) => (
           <details key={d.id} className="panel" open={i === 0}>
