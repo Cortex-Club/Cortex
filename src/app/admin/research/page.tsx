@@ -31,9 +31,9 @@ export default async function ResearchAdmin() {
   const rows = await db.resource.findMany({ orderBy: { createdAt: "desc" } });
   return (
     <div className="stack">
-      <h1 style={{ fontSize: "1.6rem" }}>Research Radar</h1>
+      <h1 className="admin-title">Research Radar</h1>
       <p className="muted small">Link to originals with a short summary of your own. Do not paste copyrighted article text.</p>
-      <details className="panel" open={rows.length === 0}>
+      <details className="panel create" open={rows.length === 0}>
         <summary>Add a resource</summary>
         <div className="inner"><AutoForm columns url="/api/admin/resources" submitLabel="Add resource" reset initial={{ status: "published", difficulty: "intermediate" }} fields={FIELDS} successMessage="Resource added." /></div>
       </details>

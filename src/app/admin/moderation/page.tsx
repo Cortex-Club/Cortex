@@ -28,7 +28,7 @@ export default async function Moderation({ searchParams }: { searchParams: Promi
 
   return (
     <div className="stack">
-      <h1 style={{ fontSize: "1.6rem" }}>Moderation</h1>
+      <h1 className="admin-title">Moderation</h1>
       {canComments && (
         <section className="stack" aria-labelledby="rep">
           <h2 id="rep" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Open reports · {enriched.length}</h2>

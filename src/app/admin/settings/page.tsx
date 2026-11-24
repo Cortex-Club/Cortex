@@ -52,7 +52,7 @@ export default async function PlatformSettings() {
   const smtp = !!process.env.SMTP_HOST;
   return (
     <div className="stack">
-      <h1 style={{ fontSize: "1.6rem" }}>Platform settings</h1>
+      <h1 className="admin-title">Platform settings</h1>
 
       {([
         { form: "join", title: "Membership application questions", text: "The core fields (name, branch, year, interests, skills, division, GitHub, X, projects, motivation) are fixed. Add, edit, reorder or deactivate the extra questions here; answers are stored with each application. To stop or start hiring, use \"Open membership applications now\" under Website → Join." },
@@ -73,7 +73,7 @@ export default async function PlatformSettings() {
                 </div>
               </details>
             ))}
-            <details className="panel"><summary>Add a question</summary><div className="inner">
+            <details className="panel create"><summary>Add a question</summary><div className="inner">
               <AutoForm columns url="/api/admin/application-fields" submitLabel="Add question" reset extra={{ form: g.form }} initial={{ type: g.form === "welcome" ? "select" : "text", active: true, sortOrder: list.length }} successMessage="Question added."
                 fields={[{ name: "key", label: "Key (a-z, 0-9, _)", required: true, help: "Used internally; cannot be changed later." }, ...FIELD_DEF]} />
             </div></details>
@@ -102,7 +102,7 @@ export default async function PlatformSettings() {
             </div>
           </details>
         ))}
-        <details className="panel"><summary>Create a title</summary><div className="inner">
+        <details className="panel create"><summary>Create a title</summary><div className="inner">
           <AutoForm columns url="/api/admin/roles" submitLabel="Create title" reset extra={{ kind: "title" }} successMessage="Title created. Give it in Users & roles." fields={TITLE_FIELDS} />
         </div></details>
       </section>
@@ -120,7 +120,7 @@ export default async function PlatformSettings() {
             </div>
           </details>
         ))}
-        <details className="panel"><summary>Create an access level</summary><div className="inner">
+        <details className="panel create"><summary>Create an access level</summary><div className="inner">
           <AutoForm columns url="/api/admin/roles" submitLabel="Create access level" reset extra={{ kind: "access" }} successMessage="Access level created. Give it in Users & roles." fields={ROLE_FIELDS} initial={{ permissions: ["profile.edit_own", "discussion.participate", "report.create", "library.save"] }} />
         </div></details>
       </section>

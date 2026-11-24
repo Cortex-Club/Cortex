@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { initials } from "@/lib/utils";
-import { MazeC } from "../brand/logo";
+export { FilterForm } from "./filter-form";
 
 export function Avatar({ name, src, size }: { name: string; src?: string | null; size?: "md" | "lg" | "xl" }) {
   const localMedia = !!src && src.startsWith("/media/");
@@ -14,8 +14,8 @@ export function Avatar({ name, src, size }: { name: string; src?: string | null;
 }
 
 /**
- * A post's cover image. Without one, a generated cover: one of four brand patterns picked from `seed`, with the
- * category set large, so a page of posts never turns into a wall of identical grey boxes.
+ * A post's cover image. Without one, a generated cover: one of four quiet tones picked from `seed`, with the
+ * category set once in mono, so a page of posts never turns into a wall of identical grey boxes.
  */
 export function Cover({ src, alt = "", label, seed = "" }: { src?: string | null; alt?: string; label?: string | null; seed?: string }) {
   const localMedia = !!src && src.startsWith("/media/");
@@ -23,23 +23,16 @@ export function Cover({ src, alt = "", label, seed = "" }: { src?: string | null
   let h = 0;
   for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return (
-    <div className="cover cover-gen" data-p={h % 4} style={{ ["--tilt" as string]: `${(h % 50) - 25}deg` }} aria-hidden="true">
-      {label && <span className="cover-word">{label}</span>}
-      <MazeC className="mono-c" />
+    <div className="cover cover-gen" data-p={h % 4} aria-hidden="true">
+      {label && <span className="cover-label">{label}</span>}
     </div>
   );
 }
 
-/** Difficulty as a three-bar meter (one, two or three bars lit) with the word beside it. */
+/** Difficulty as a plain mono word: a bar meter beside it was decoration, not information. */
 export function DifficultyChip({ level }: { level: string }) {
   const l = level.toLowerCase();
-  const n = l.startsWith("adv") ? 3 : l.startsWith("int") ? 2 : 1;
-  return (
-    <span className="level" data-n={n}>
-      <span className="level-bars" aria-hidden="true"><i /><i /><i /></span>
-      {l.charAt(0).toUpperCase() + l.slice(1)}
-    </span>
-  );
+  return <span className="level">{l.charAt(0).toUpperCase() + l.slice(1)}</span>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {
@@ -67,15 +60,6 @@ export function Pagination({ page, pages, base, params }: { page: number; pages:
       ))}
       {page < pages && <Link href={href(page + 1)} aria-label="Next page">→</Link>}
     </nav>
-  );
-}
-
-export function FilterForm({ children, action }: { children: ReactNode; action: string }) {
-  return (
-    <form method="get" action={action} className="filters">
-      {children}
-      <button className="btn" type="submit">Apply</button>
-    </form>
   );
 }
 

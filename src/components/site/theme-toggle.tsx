@@ -15,7 +15,7 @@ export function ThemeToggle() {
     setTheme(next);
   };
   return (
-    <button type="button" className="icon-btn" onClick={toggle} aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}>
+    <button type="button" className="icon-btn theme-toggle" onClick={toggle} aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}>
       {theme === "light" ? <Moon size={17} /> : <Sun size={17} />}
     </button>
   );

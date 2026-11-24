@@ -2,6 +2,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { HttpError } from "@/lib/auth";
 import { PROFILE_INTERESTS } from "@/lib/constants";
+import { isAvatarPath } from "@/lib/avatars";
 import { parseList, slugify, toList, uniqueSlug } from "@/lib/utils";
 
 // Profile edits shared by the owner (PATCH /api/me/profile, POST /api/me/welcome) and admins
@@ -48,7 +49,7 @@ export const profileSchema = z.object({
   showPhone: z.boolean().optional(),
   isPublic: z.boolean().optional(),
   divisionId: z.string().nullable().optional(),
-  avatarUrl: z.string().max(200).regex(/^\/media\/[a-zA-Z0-9_-]+\.(png|jpg|webp|gif)$/, "Invalid image.").nullable().optional(),
+  avatarUrl: z.string().max(200).refine(isAvatarPath, "Invalid image.").nullable().optional(),
 });
 export type ProfileInput = z.infer<typeof profileSchema>;
 
@@ -75,7 +76,7 @@ export async function usernameAvailable(username: string, userId?: string) {
  */
 export async function updateProfile(userId: string, d: ProfileInput, opts: { canPickDivision: boolean; extra?: { onboardingAnswers?: string; onboardedAt?: Date } }) {
   const { skills, interests, divisionId, username, ...rest } = d;
-  const current = await db.profile.findUniqueOrThrow({ where: { userId }, select: { slug: true, interests: true } });
+  const current = await db.profile.findUniqueOrThrow({ where: { userId }, select: { slug: true, interests: true, avatarUrl: true } });
   let savedInterests: string[] | undefined;
   if (interests !== undefined) {
     const previouslySaved = new Set(parseList(current.interests));
@@ -97,6 +98,8 @@ export async function updateProfile(userId: string, d: ProfileInput, opts: { can
     ...(skills ? { skills: toList(skills) } : {}),
     ...(savedInterests !== undefined ? { interests: toList(savedInterests) } : {}),
     ...(divisionId !== undefined ? { divisionId } : {}),
+    // Any explicit photo change (even removing it) is the member's choice: stop importing Google/GitHub photos.
+    ...(rest.avatarUrl !== undefined && rest.avatarUrl !== current.avatarUrl ? { avatarChosenAt: new Date() } : {}),
   };
   try {
     await db.$transaction([

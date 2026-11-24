@@ -16,7 +16,7 @@ export default async function Taxonomy() {
   ]);
   return (
     <div className="stack">
-      <h1 style={{ fontSize: "1.6rem" }}>Categories &amp; tags</h1>
+      <h1 className="admin-title">Categories &amp; tags</h1>
       <p className="muted small">Categories describe what an article is about (for example LLMs). They are separate from the three CORTEX divisions.</p>
       <section className="card stack" aria-labelledby="cats">
         <h2 id="cats" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Categories</h2>

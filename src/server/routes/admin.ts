@@ -600,6 +600,7 @@ const settingSchemas = {
   hero: z.object({ kicker: z.string().trim().min(2).max(80), title: z.string().trim().min(2).max(80), highlight: z.string().trim().min(2).max(80), intro: z.string().max(400), ctaLabel: z.string().trim().min(2).max(60), tags: z.array(z.string().max(24)).max(8), membersExtra: z.number().int().min(-10000).max(100000).default(0) }),
   contact: z.object({ email: z.string().max(200), location: z.string().max(200), github: linkOrEmpty(200), x: linkOrEmpty(200) }),
   divisionSection: z.object({ title: z.string().trim().min(2).max(100), blurb: z.string().trim().max(400) }),
+  memories: z.object({ show: z.boolean().default(true) }),
   join: z.object({ heading: z.string().trim().min(2).max(100), intro: z.string().trim().max(1000), applicationsOpen: z.boolean().default(false), benefits: z.array(z.string().max(200)).max(10), requirements: z.array(z.string().max(300)).max(12), process: z.array(z.string().max(200)).max(10) }),
 } as const;
 

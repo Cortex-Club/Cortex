@@ -23,6 +23,7 @@ const eventSchema = z.object({
   summary: z.string().trim().min(10).max(300),
   description: z.string().trim().min(10).max(10000),
   coverImage: mediaUrl,
+  photos: z.array(z.string().trim().regex(/^\/media\/[a-zA-Z0-9_-]+\.(png|jpg|webp|gif)$/, "Choose uploaded CORTEX images.")).max(60).default([]),
   startsAt: z.string().datetime({ offset: true }).transform((value) => new Date(value)),
   endsAt: dateTime,
   timezone: z.string().trim().min(3).max(80).default("Asia/Kolkata").refine((zone) => { try { new Intl.DateTimeFormat("en", { timeZone: zone }); return true; } catch { return false; } }, "Enter a valid timezone, such as Asia/Kolkata."),
@@ -54,7 +55,7 @@ function fieldsFromLines(raw: string): RegistrationField[] {
 type EventRow = Awaited<ReturnType<typeof db.event.findFirstOrThrow>>;
 /** Public shape: no creator id, and the meeting link only for people allowed to join (see canSeeMeeting). */
 function serializeEvent({ createdById: _creator, meetingUrl, ...event }: EventRow, showMeeting = false) {
-  return { ...event, meetingUrl: showMeeting ? meetingUrl : null, online: !!meetingUrl, agenda: parseJson<string[]>(event.agenda, []), registrationFields: parseJson<RegistrationField[]>(event.registrationFields, []) };
+  return { ...event, meetingUrl: showMeeting ? meetingUrl : null, online: !!meetingUrl, agenda: parseJson<string[]>(event.agenda, []), photos: parseJson<string[]>(event.photos, []), registrationFields: parseJson<RegistrationField[]>(event.registrationFields, []) };
 }
 
 /** The meeting link is for confirmed attendees and event managers; everyone else gets it by email on registering. */
@@ -209,7 +210,7 @@ adminEvents.post("/", async (c) => {
   if (!slugBase) throw new HttpError(422, "Add a URL-friendly event title or slug.");
   const slug = await uniqueSlug(slugBase, async (s) => s === "confirm" || !!(await db.event.findUnique({ where: { slug: s } }))); // /events/confirm is a page
   const { registrationQuestions, ...eventData } = d;
-  const event = await db.event.create({ data: { ...eventData, slug, agenda: toList(d.agenda), registrationFields: JSON.stringify(fieldsFromLines(registrationQuestions)), capacity: d.capacity ?? null, createdById: v.id } });
+  const event = await db.event.create({ data: { ...eventData, slug, agenda: toList(d.agenda), photos: JSON.stringify(d.photos), registrationFields: JSON.stringify(fieldsFromLines(registrationQuestions)), capacity: d.capacity ?? null, createdById: v.id } });
   await audit(v.id, "event.create", { type: "event", id: event.id }, { title: event.title, published: event.published });
   return c.json({ ok: true, id: event.id, slug: event.slug }, 201);
 });
@@ -227,7 +228,7 @@ adminEvents.put("/:id", async (c) => {
   if (!slugBase) throw new HttpError(422, "Add a URL-friendly event title or slug.");
   const slug = await uniqueSlug(slugBase, async (s) => s === "confirm" || (s !== current.slug && !!(await db.event.findUnique({ where: { slug: s } }))));
   const { registrationQuestions, ...eventData } = d;
-  const event = await db.event.update({ where: { id: current.id }, data: { ...eventData, slug, agenda: toList(d.agenda), registrationFields: JSON.stringify(fieldsFromLines(registrationQuestions)), capacity: d.capacity ?? null } });
+  const event = await db.event.update({ where: { id: current.id }, data: { ...eventData, slug, agenda: toList(d.agenda), photos: JSON.stringify(d.photos), registrationFields: JSON.stringify(fieldsFromLines(registrationQuestions)), capacity: d.capacity ?? null } });
   await audit(v.id, "event.update", { type: "event", id: event.id }, { title: event.title, published: event.published });
   return c.json({ ok: true, id: event.id, slug: event.slug });
 });

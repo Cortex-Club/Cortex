@@ -65,8 +65,7 @@ export default async function JoinPage() {
 
   return (
     <>
-      <PageHead eyebrow="A college-wide community" title="Join CORTEX"
-        stats={[{ value: join.applicationsOpen ? "Open" : "Closed", label: "Applications" }, { value: join.process.length, label: "Steps to join" }, { value: "Any", label: "Branch or year" }]}>
+      <PageHead eyebrow="A college-wide community" title="Join CORTEX">
         Students from every branch can learn with CORTEX. Community membership is a separate, selective pathway with auditions.
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
