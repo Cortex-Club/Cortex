@@ -126,13 +126,13 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 </div>
                 <div className="grid c2">
                   <div>
-                    <h4 style={{ fontSize: "0.7rem", letterSpacing: "0.18em" }} className="muted">Title</h4>
+                    <h4 className="muted">Title</h4>
                     <p className="small muted">What they are called. Shown on their profile; gives no access.</p>
                     <AutoForm url={`/api/admin/users/${u.id}/roles`} submitLabel="Give title" extra={{ action: "grant" }} successMessage="Title given."
                       fields={[{ name: "role", label: "Title", type: "select", options: titles.map((r) => ({ value: r.key, label: r.name })), required: true }]} />
                   </div>
                   <div>
-                    <h4 style={{ fontSize: "0.7rem", letterSpacing: "0.18em" }} className="muted">Access level</h4>
+                    <h4 className="muted">Access level</h4>
                     <p className="small muted">What they can do on the website. Not shown publicly.</p>
                     <AutoForm url={`/api/admin/users/${u.id}/roles`} submitLabel="Give access" extra={{ action: "grant" }} successMessage="Access given."
                       fields={[

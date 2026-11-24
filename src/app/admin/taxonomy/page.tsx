@@ -19,7 +19,7 @@ export default async function Taxonomy() {
       <h1 className="admin-title">Categories &amp; tags</h1>
       <p className="muted small">Categories describe what an article is about (for example LLMs). They are separate from the three CORTEX divisions.</p>
       <section className="card stack" aria-labelledby="cats">
-        <h2 id="cats" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Categories</h2>
+        <h2 id="cats">Categories</h2>
         {cats.map((c) => (
           <div key={c.id} className="row between" style={{ borderBottom: "1px solid var(--line)", paddingBottom: 10, alignItems: "flex-end" }}>
             <div style={{ flex: 1, minWidth: 220 }}>
@@ -31,7 +31,7 @@ export default async function Taxonomy() {
         <AutoForm url="/api/admin/categories" submitLabel="Add category" reset successMessage="Category added." fields={[{ name: "name", label: "New category" }]} />
       </section>
       <section className="card" aria-labelledby="tg">
-        <h2 id="tg" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Tags</h2>
+        <h2 id="tg">Tags</h2>
         <p className="small muted">Tags are created by authors. Remove unwanted or duplicate tags here.</p>
         <div className="chips">
           {tags.map((t) => (

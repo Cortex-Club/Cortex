@@ -61,7 +61,7 @@ export default async function PlatformSettings() {
         const list = fields.filter((f) => f.form === g.form);
         return (
           <section key={g.form} className="card stack" aria-labelledby={`app-f-${g.form}`}>
-            <h2 id={`app-f-${g.form}`} style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>{g.title}</h2>
+            <h2 id={`app-f-${g.form}`}>{g.title}</h2>
             <p className="small muted">{g.text}</p>
             {list.length === 0 && <p className="small muted">No questions yet.</p>}
             {list.map((f) => (
@@ -82,7 +82,7 @@ export default async function PlatformSettings() {
       })}
 
       <section className="card stack" aria-labelledby="mail">
-        <h2 id="mail" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Email delivery</h2>
+        <h2 id="mail">Email delivery</h2>
         <p className="small">Transport: <b>{smtp ? "SMTP configured" : "Not configured — emails are only logged to the server console"}</b> · {sentCount} sent · {queued} queued for retry · {failed.length} failed</p>
         {failed.length > 0 && <div className="table-wrap"><table className="table"><thead><tr><th>To</th><th>Template</th><th>Attempts</th><th>Last error</th><th>When</th></tr></thead><tbody>
           {failed.map((e) => <tr key={e.id}><td>{e.toEmail}</td><td>{e.template}</td><td>{e.attempts}</td><td className="small">{e.lastError}</td><td>{fmtDate(e.createdAt)}</td></tr>)}
@@ -90,7 +90,7 @@ export default async function PlatformSettings() {
       </section>
 
       <section className="card stack" aria-labelledby="titles">
-        <h2 id="titles" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Titles</h2>
+        <h2 id="titles">Titles</h2>
         <p className="small muted">What someone is called, shown as a tag on their profile. A title gives no access: what they can do is their access level, below. Give both in <a className="link" href="/admin/users">Users &amp; roles</a>.</p>
         <div className="row">{titles.filter((r) => r.isSystem).map((r) => <span key={r.id} className="chip">{r.name} · {r._count.users}</span>)}</div>
         {titles.filter((r) => !r.isSystem).map((r) => (
@@ -108,7 +108,7 @@ export default async function PlatformSettings() {
       </section>
 
       <section className="card stack" aria-labelledby="roles">
-        <h2 id="roles" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Access levels you can edit</h2>
+        <h2 id="roles">Access levels you can edit</h2>
         <p className="small muted">What someone can do on the website. Give them in <a className="link" href="/admin/users">Users &amp; roles</a>; holders get the permissions on their next page load. You can only give an access level permissions you hold yourself.</p>
         {editable.length === 0 && <p className="small muted">No custom access levels yet. Built-in ones: Administrator (everything), Event registrations, Team Lead.</p>}
         {editable.map((r) => (
@@ -126,7 +126,7 @@ export default async function PlatformSettings() {
       </section>
 
       <section className="card stack" aria-labelledby="rbac">
-        <h2 id="rbac" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Access levels &amp; permissions</h2>
+        <h2 id="rbac">Access levels &amp; permissions</h2>
         <p className="small muted">Enforced on the server for every request. Defined in <span className="mono">src/lib/permissions.ts</span> and stored in the database, so new roles or permissions can be added without changing the enforcement code.</p>
         <div className="table-wrap"><table className="table"><thead><tr><th>Permission</th>{accessLevels.map((r) => <th key={r.id}>{r.name}</th>)}</tr></thead><tbody>
           {Object.entries(PERMISSIONS).map(([k, d]) => (

@@ -16,7 +16,7 @@ export default async function Website() {
     <div className="stack">
       <h1 className="admin-title">Homepage &amp; divisions</h1>
       <section className="card stack" aria-labelledby="dv">
-        <h2 id="dv" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Divisions</h2>
+        <h2 id="dv">Divisions</h2>
         <p className="small muted">Add, rename, reorder and describe divisions here. A division can be removed only after its profiles, roles, roadmaps, positions and applications have been reassigned.</p>
         <details className="panel create"><summary>Create a division</summary><div className="inner"><AutoForm columns url="/api/admin/divisions" submitLabel="Create division" reset initial={{ sortOrder: divisions.length }} fields={[
           { name: "name", label: "Name", required: true },
@@ -50,12 +50,12 @@ export default async function Website() {
         ))}
       </section>
       <section className="card" aria-labelledby="hr">
-        <h2 id="hr" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Hero</h2>
+        <h2 id="hr">Hero</h2>
         <AutoForm url="/api/admin/site/hero" method="PUT" submitLabel="Save hero" initial={hero}
           fields={[{ name: "kicker", label: "Eyebrow label", required: true }, { name: "title", label: "Main heading", required: true }, { name: "highlight", label: "Accent heading", required: true }, { name: "intro", label: "Introduction", type: "textarea", rows: 3 }, { name: "ctaLabel", label: "Main button label", required: true }, { name: "tags", label: "HUD tags (shown beside the visual)", type: "list" }, { name: "membersExtra", label: "Members: add to the automatic count", type: "number", help: `Automatic count right now: ${approved} approved members (goes up by itself with each approval). The site shows ${Math.max(0, approved + hero.membersExtra)} = automatic + this number. Use it for team members without an account, or a negative number to leave some out.` }]} />
       </section>
       <section className="card" aria-labelledby="ab">
-        <h2 id="ab" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>About CORTEX</h2>
+        <h2 id="ab">About CORTEX</h2>
         <p className="small muted">Keep placeholder text until the society approves official wording.</p>
         <AutoForm url="/api/admin/site/about" method="PUT" submitLabel="Save about" initial={about}
           fields={[
@@ -68,7 +68,7 @@ export default async function Website() {
           ]} />
       </section>
       <section className="card" aria-labelledby="jn">
-        <h2 id="jn" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Join CORTEX content</h2>
+        <h2 id="jn">Join CORTEX content</h2>
         <AutoForm url="/api/admin/site/join" method="PUT" submitLabel="Save" initial={join}
           fields={[
             { name: "heading", label: "Section heading", required: true },
@@ -80,7 +80,7 @@ export default async function Website() {
           ]} />
       </section>
       <section className="card" aria-labelledby="ct">
-        <h2 id="ct" style={{ fontSize: "0.85rem", letterSpacing: "0.2em" }}>Contact &amp; social links (footer)</h2>
+        <h2 id="ct">Contact &amp; social links (footer)</h2>
         <AutoForm columns url="/api/admin/site/contact" method="PUT" submitLabel="Save contact" initial={contact}
           fields={[{ name: "email", label: "Contact email", type: "email" }, { name: "location", label: "Location" }, { name: "github", label: "GitHub URL", type: "url" }, { name: "x", label: "X URL", type: "url" }]} />
       </section>

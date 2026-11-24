@@ -986,3 +986,65 @@ details[open]::details-content { block-size: auto; }
   .app-main .form-actions.sticky, .app-main .review-actions { background: color-mix(in srgb, var(--sheet) 72%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 }
 
+
+/* ── Spacing pass: space separates sections, lines only separate rows ─────────────────────────────────────────────
+   Rules: no line directly above a heading; never two lines within a few pixels; sections 40px apart; row dividers
+   are a fainter hairline than panel edges; opened rows are inset as a quiet card. */
+:root { --hair: rgb(17 17 19 / 0.07); }
+:root[data-theme="dark"] { --hair: rgb(255 255 255 / 0.06); }
+.app-main > *, .app-motion > *, .app-main .container { max-width: 1240px; }
+
+/* Section headings in admin cards: plain weight, normal tracking (they were 0.85rem with 0.2em letter spacing). */
+.app-main .card > h2, .app-main section > h2:first-child { font-size: 1.05rem; letter-spacing: -0.01em; margin: 0 0 6px; }
+.app-main h4.muted { font-size: 0.8rem; letter-spacing: 0; text-transform: none; margin: 0 0 4px; }
+
+/* Sections: no rule above them, space instead. */
+.admin-shell .card { border-top: 0; padding: 0; }
+.admin-shell .card .card { padding: 0; }
+.app-main .stack > section.card + section.card, .app-main .stack > * + section.card { margin-top: 40px; }
+.app-main .dash-panel { border-top: 0; padding-top: 0; }
+.app-main .set-head { border-bottom: 0; padding-bottom: 0; margin-bottom: 28px; }
+.app-main .keynums { border-top: 0; margin-top: 36px; }
+.app-main .keynums + *, .app-main .activity { margin-top: 36px; }
+.app-main .activity-head { border-top: 0; padding-top: 0; padding-bottom: 8px; }
+.app-main .needs { border-top: 0; }
+.app-main .needs-h { margin-bottom: 6px; }
+.app-main .table-wrap { border-top: 0; }
+.app-main .filters { border-bottom: 0; padding-bottom: 0; margin-bottom: 28px; }
+.app-main .tabs + * { margin-top: 28px; }
+.app-head + details.how, .app-head + .stack > details.how:first-child { margin-top: 10px; }
+.app-main details.how + * { margin-top: 24px; }
+
+/* Row dividers: one faint hairline. */
+.app-main .needs li a, .app-main .activity li, .app-main td, .app-main th,
+.admin-shell .panel, .app-main details.panel { border-color: var(--hair); }
+.app-main th { border-bottom-color: var(--line); }
+
+/* Applications: each application is one card; answers are spaced, not ruled. */
+.app-main article.review { padding: 24px 26px 0; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--fg) 1.5%, transparent); }
+.app-main article.review + article.review { margin-top: 20px; }
+.app-main .answers-grid dt, .app-main .answers-grid dd { border-top: 0; padding: 7px 0; }
+.app-main .answers-grid { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hair); }
+.app-main .review .review-actions { margin: 16px -26px 0; padding: 14px 26px; border-radius: 0 0 10px 10px; }
+
+/* An opened list row (users, divisions, team page, research): its content is inset as a quiet card, and the
+   nested "Edit profile" style panels lose their own box so lines never double up. */
+.admin-shell details.panel:not(.create):not(.how)[open] > .inner { margin: 4px 0 18px; padding: 20px 22px 22px; border-radius: 10px;
+  background: color-mix(in srgb, var(--fg) 2.5%, transparent); border: 1px solid var(--hair); }
+.admin-shell details.panel.sub { border: 0 !important; margin-top: 14px; }
+.admin-shell details.panel.sub > summary { padding: 8px 0 !important; font-weight: 600; }
+.admin-shell details.panel.sub[open] > .inner { padding: 8px 0 0 !important; margin: 0; background: none; border: 0; }
+
+/* "Add …" buttons sit side by side, with room before the list. */
+.app-main details.panel.create:not([open]) { display: inline-block; vertical-align: bottom; margin-right: 10px; }
+.app-main details.panel.create:not([open]) + details.panel.create:not([open]) { margin-top: 0; }
+.app-main details.panel.create + details.panel:not(.create), .app-main details.panel.create + .stack, .app-main details.panel.create + section { margin-top: 28px; }
+
+/* Sticky bars are solid: nothing shows through behind the buttons. */
+.app-main .form-actions.sticky, .app-main .review-actions { background: var(--sheet) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.app-main section > h2.needs-h { font-size: 0.82rem; letter-spacing: 0; margin: 0 0 6px; }
+@media (max-width: 700px) {
+  .app-main article.review { padding: 18px 16px 0; }
+  .app-main .review .review-actions { margin: 14px -16px 0; padding: 12px 16px; }
+  .admin-shell details.panel:not(.create):not(.how)[open] > .inner { padding: 16px 14px 18px; }
+}

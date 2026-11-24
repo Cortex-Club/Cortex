@@ -35,13 +35,13 @@ export default async function ResearchAdmin() {
       <p className="muted small">Link to originals with a short summary of your own. Do not paste copyrighted article text.</p>
       <details className="panel create" open={rows.length === 0}>
         <summary>Add a resource</summary>
-        <div className="inner"><AutoForm columns sticky url="/api/admin/resources" submitLabel="Add resource" reset initial={{ status: "published", difficulty: "intermediate" }} fields={FIELDS} successMessage="Resource added." /></div>
+        <div className="inner"><AutoForm columns url="/api/admin/resources" submitLabel="Add resource" reset initial={{ status: "published", difficulty: "intermediate" }} fields={FIELDS} successMessage="Resource added." /></div>
       </details>
       {rows.map((r) => (
         <details key={r.id} className="panel">
           <summary><span><b>{r.title}</b> <span className="muted small">{r.publisher}</span> <span className={`chip ${r.status === "published" ? "on" : ""}`}>{r.status}</span>{r.featured && <span className="chip solid" style={{ marginLeft: 6 }}>featured</span>}</span></summary>
           <div className="inner stack">
-            <AutoForm columns sticky url={`/api/admin/resources/${r.id}`} method="PUT" submitLabel="Save changes" fields={FIELDS}
+            <AutoForm columns url={`/api/admin/resources/${r.id}`} method="PUT" submitLabel="Save changes" fields={FIELDS}
               initial={{ title: r.title, publisher: r.publisher, url: r.url, summary: r.summary, whyRead: r.whyRead ?? "", prerequisites: r.prerequisites ?? "", topic: r.topic, tags: parseList(r.tags), difficulty: r.difficulty, readMinutes: r.readMinutes ?? "", publishedOn: r.publishedOn, status: r.status, featured: r.featured }} />
             <Act url={`/api/admin/resources/${r.id}`} method="DELETE" confirm="Delete this resource?" className="btn sm danger">Delete</Act>
           </div>
