@@ -920,3 +920,40 @@ details[open]::details-content { block-size: auto; }
   .answers-grid dt { padding-bottom: 2px; }
   .answers-grid dd { padding-top: 0; }
 }
+
+/* ── Working surface: the app's content sits on a solid sheet, never on the live background ─────────────────────
+   Sidebar and sheet are two matching panels (same radius, border and fill) separated by a 12px gutter; the starfield
+   only shows in the gutters. Inputs are filled wells one step lighter than the sheet, so what you can type into is
+   obvious at a glance. */
+:root { --sheet: #fbfaf8; --field: #ffffff; --field-line: rgb(17 17 19 / 0.16); --shell-r: 12px; }
+:root[data-theme="dark"] { --sheet: #0e0e10; --field: #17171a; --field-line: rgb(236 235 231 / 0.12); }
+.app-side { border-radius: var(--shell-r); background: var(--sheet); border-color: var(--line); }
+@media (min-width: 901px) {
+  .app-main { min-height: calc(100dvh - var(--side-top) - 24px); margin: 12px 12px 12px 0; border: 1px solid var(--line); border-radius: var(--shell-r);
+    background: var(--sheet); box-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset; }
+}
+@media (max-width: 900px) { .app-main { background: var(--sheet); min-height: 100dvh; } }
+
+/* Fields: a filled well with a clear edge, a calm hover and a soft focus ring. */
+.app-main .input, .app-main .field input:where(:not([type="checkbox"]):not([type="radio"]):not([type="file"])), .app-main .field select, .app-main .field textarea {
+  background-color: var(--field); border: 1px solid var(--field-line); border-radius: 8px; color: var(--fg); }
+.app-main .input::placeholder, .app-main .field input::placeholder, .app-main .field textarea::placeholder { color: color-mix(in srgb, var(--muted) 75%, transparent); }
+.app-main .field input:where(:not([type="checkbox"]):not([type="radio"]):not([type="file"])):hover, .app-main .field textarea:hover, .app-main .field select:hover, .app-main .input:hover { border-color: color-mix(in srgb, var(--fg) 28%, transparent); }
+.app-main .field input:focus, .app-main .field textarea:focus, .app-main .field select:focus, .app-main .input:focus {
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--field-line)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); outline: none; }
+.app-main .label, .app-main .field > label { color: color-mix(in srgb, var(--fg) 88%, transparent); font-weight: 500; }
+.app-main .check input[type="checkbox"] { accent-color: var(--accent); }
+
+/* Settings sections: each one a quiet card on the sheet (label column left, fields right). */
+.app-main .set-row { padding: 22px 24px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--fg) 1.5%, transparent); }
+.app-main .set-row + .set-row { margin-top: 14px; }
+.app-main .set-row:last-child { border-bottom: 1px solid var(--line); }
+@media (max-width: 760px) { .app-main .set-row { padding: 18px 16px; } }
+/* Sticky bars share the sheet's colour so they never show the background through. */
+.app-main .form-actions.sticky, .app-main .review-actions { background: var(--sheet); }
+/* Inside a settings card the photo editor needs no second box; the content column is centred on the sheet. */
+.app-main .set-row .photo-editor { padding: 0; border: 0; background: none; }
+.app-main .set-row .photo-editor.is-drag { outline: 2px dashed color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 8px; border-radius: 10px; }
+.app-motion > * { margin-inline: auto; }
+.app-main .container { margin-inline: auto; }
+.app-main > .app-motion { max-width: none; margin-inline: 0; }
