@@ -969,3 +969,19 @@ details[open]::details-content { block-size: auto; }
     overflow-y: auto; overscroll-behavior: contain; background: var(--sheet-fill); border: 1px solid var(--line); border-radius: var(--shell-r); box-shadow: none;
     scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--fg) 18%, transparent) transparent; }
 }
+
+/* Liquid glass: the sidebar and the sheet are frosted glass over the live background. Heavy blur and a dark tint keep
+   text readable; a light catch on the top edge, a soft inner rim and a diagonal sheen give the glass its depth.
+   Fields and cards inside stay solid. Browsers without backdrop-filter get the solid sheet. */
+:root { --glass-tint: rgb(255 255 255 / 0.62); --glass-edge: rgb(255 255 255 / 0.9); --glass-rim: rgb(17 17 19 / 0.08); --glass-sheen: rgb(255 255 255 / 0.5); }
+:root[data-theme="dark"] { --glass-tint: rgb(12 12 12 / 0.58); --glass-edge: rgb(255 255 255 / 0.14); --glass-rim: rgb(255 255 255 / 0.05); --glass-sheen: rgb(255 255 255 / 0.045); }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app-side, .app-main {
+    background: linear-gradient(135deg, var(--glass-sheen) 0%, transparent 32%, transparent 70%, color-mix(in srgb, var(--glass-sheen) 60%, transparent) 100%), var(--glass-tint);
+    -webkit-backdrop-filter: blur(28px) saturate(150%); backdrop-filter: blur(28px) saturate(150%);
+    border-color: var(--glass-rim);
+    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-rim), inset 0 -1px 0 rgb(0 0 0 / 0.25), 0 24px 60px -30px rgb(0 0 0 / 0.6);
+  }
+  /* Sticky bars inside the glass: a denser frost so the content passing under them blurs away. */
+  .app-main .form-actions.sticky, .app-main .review-actions { background: color-mix(in srgb, var(--sheet) 72%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+}
