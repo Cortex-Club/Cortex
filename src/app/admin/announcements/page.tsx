@@ -15,7 +15,7 @@ export default async function Announcements() {
   return (
     <div className="stack">
       <h1 className="admin-title">Announcements</h1>
-      <p className="muted small">A pinned, published announcement appears as a notice bar across the site. Tick “email” to also send it to every verified user who has not opted out of announcements.</p>
+      <details className="how"><summary>How this works</summary><p>A pinned, published announcement appears as a notice bar across the site. Tick “email” to also send it to every verified user who has not opted out of announcements.</p></details>
       <section className="card">
         <AutoForm url="/api/admin/announcements" submitLabel="Publish announcement" reset initial={{ published: true }} successMessage="Announcement created."
           fields={[

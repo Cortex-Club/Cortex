@@ -25,7 +25,7 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
   return (
     <div className="stack">
       <h1 className="admin-title">Email outbox</h1>
-      <p className="muted small">Every email the platform sends, newest first. {failed > 0 ? `${failed} failed to send; check the SMTP settings.` : "Nothing has failed."} Message bodies are not shown because they contain sign-in links.</p>
+      <details className="how"><summary>How this works</summary><p>Every email the platform sends, newest first. {failed > 0 ? `${failed} failed to send; check the SMTP settings.` : "Nothing has failed."} Message bodies are not shown because they contain sign-in links.</p></details>
       <FilterForm action="/admin/emails">
         <div className="field"><label htmlFor="status">Status</label>
           <select id="status" name="status" className="input" defaultValue={status ?? ""}><option value="">All</option>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select></div>

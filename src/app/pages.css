@@ -879,7 +879,8 @@ table.rows tbody tr:hover { background: color-mix(in srgb, var(--fg) 3%, transpa
 .app-main .user-flags span.chip:not(:last-child)::after { content: none; }
 .app-main .user-flags span.chip::before { display: inline-block; }
 /* "How this works": rules tucked away under a quiet toggle. */
-details.how { margin-top: -10px; }
+details.how { margin-top: 0; }
+.admin-title + details.how { margin-top: 10px; }
 details.how > summary { cursor: pointer; width: fit-content; font-size: 0.84rem; color: var(--muted); list-style: none; }
 details.how > summary::-webkit-details-marker { display: none; }
 details.how > summary::after { content: " +"; }
@@ -891,3 +892,31 @@ details.how > p { max-width: 72ch; margin: 10px 0 0; font-size: 0.88rem; line-he
 details::details-content { block-size: 0; overflow: clip; transition: block-size .35s cubic-bezier(.2, .7, .2, 1), content-visibility .35s allow-discrete; }
 details[open]::details-content { block-size: auto; }
 @media (prefers-reduced-motion: reduce) { details::details-content { transition: none; } }
+
+/* "Add …" panels: a real button while closed, a titled form once open. */
+.app-main details.panel.create { border: 0 !important; }
+.app-main details.panel.create > summary { display: inline-flex; width: fit-content; height: 36px; padding: 0 14px; gap: 8px; border: 1px solid var(--line-strong); border-radius: var(--r-1);
+  color: var(--fg); font-weight: 600; font-size: 0.88rem; transition: border-color .2s, background .2s; }
+.app-main details.panel.create > summary:hover { border-color: var(--fg); background: color-mix(in srgb, var(--fg) 4%, transparent); }
+.app-main details.panel.create > summary::before { content: "+"; width: auto; height: auto; border: 0; background: none; color: var(--accent); font-weight: 700; }
+.app-main details.panel.create > summary::after { display: none; }
+.app-main details.panel.create[open] > summary { border-color: transparent; padding-left: 0; background: none; font-size: 1rem; }
+.app-main details.panel.create[open] > summary::before { content: none; }
+.app-main details.panel.create > .inner { padding-top: 8px; }
+@media (max-width: 900px) { .app-nav a[aria-current="page"]::before { display: none; } }
+/* Tables on phones: each row becomes a small stack (title, then date and status). */
+@media (max-width: 700px) {
+  table.rows thead { display: none; }
+  table.rows tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  table.rows td { padding: 0; border: 0; }
+  table.rows td:first-child { grid-column: 1 / -1; }
+  table.rows td.num { display: none; }
+  table.rows tbody tr:hover { background: none; }
+}
+@media (max-width: 700px) {
+  .review-actions > span { display: none; }
+  .review-actions > .row { flex: 1; flex-wrap: nowrap; }
+  .review-actions > .row > * { flex: 1; justify-content: center; }
+  .answers-grid dt { padding-bottom: 2px; }
+  .answers-grid dd { padding-top: 0; }
+}
