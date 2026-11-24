@@ -43,7 +43,12 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageHead kind="learning" eyebrow="Learning Hub" title="Learning roadmaps"
-        actions={canManage ? <Link href="/learn/manage" className="btn">Manage roadmaps</Link> : undefined}>
+        actions={canManage ? <Link href="/learn/manage" className="btn">Manage roadmaps</Link> : undefined}
+        stats={[
+          { value: roadmaps.length, label: "Roadmaps" },
+          { value: roadmaps.reduce((n, r) => n + r.topics, 0), label: "Topics" },
+          { value: `~${roadmaps.reduce((n, r) => n + (r.estimatedHours ?? 0), 0)} h`, label: "Of guided study" },
+        ]}>
         Ordered stages with the best reading, video, documentation and practice for each topic. Anyone can follow along; sign in to save roadmaps and track your progress.
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
@@ -67,7 +72,7 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
         )}
         <h2 className="rm-heading">{filtered ? `${shown.length} ${shown.length === 1 ? "match" : "matches"}` : "All roadmaps"}</h2>
         {slice.length
-          ? <div className="grid c3">{slice.map((r) => <RoadmapCard key={r.id} r={r} />)}</div>
+          ? <div className="grid c3">{slice.map((r, i) => <RoadmapCard key={r.id} r={r} index={(page - 1) * PER_PAGE + i} />)}</div>
           : <Empty>{roadmaps.length ? <>No roadmaps match. <Link href="/learn" className="link">Clear filters</Link></> : "No roadmaps have been published yet."}</Empty>}
         <Pagination page={page} pages={pages} base="/learn" params={{ q: sp.q, topic: sp.topic, level: sp.level }} />
       </div>

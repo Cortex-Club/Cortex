@@ -208,7 +208,7 @@ const ProfileCard = ({
   title = "Software Engineer",
   handle = "javicodes",
   status = "Online",
-  statusColor = "var(--accent)",
+  statusColor = "#22c55e",
   contactText = "Contact",
   showUserInfo = true,
   onContactClick,

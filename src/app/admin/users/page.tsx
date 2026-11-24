@@ -50,7 +50,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const opts = (xs: readonly string[]) => xs.map((x) => ({ value: x, label: x }));
   return (
     <div className="stack">
-      <h1 className="admin-title">Users &amp; roles</h1>
+      <h1 style={{ fontSize: "1.6rem" }}>Users &amp; roles</h1>
       <p className="small muted">People create a Learner account at <Link href="/register" className="link">Sign up</Link> and apply during an open audition window. Select applicants only after their audition. Add an account directly as an Associate only when their selection has already been completed outside the application form. Officer roles require a verified, active account; Team Leads also need approved Community membership and a division.</p>
       <FilterForm action="/admin/users">
         <div className="field grow"><label htmlFor="q">Search</label><input id="q" name="q" className="input" defaultValue={sp.q} placeholder="Name, email or @username" /></div>

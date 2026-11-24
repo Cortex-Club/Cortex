@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api-client";
-import { confirmDialog } from "@/components/ui/confirm";
 import { DIFFICULTY, RESOURCE_KINDS } from "@/lib/constants";
 
 type Res = { kind: string; title: string; url: string; note: string };
@@ -98,7 +97,7 @@ export function RoadmapEditor({ initial, divisions, canSetDivision, canFeature }
             <span className="row">
               <button type="button" className="btn sm" onClick={() => setD({ ...d, stages: move(d.stages, si, -1) })} aria-label="Move stage up">↑</button>
               <button type="button" className="btn sm" onClick={() => setD({ ...d, stages: move(d.stages, si, 1) })} aria-label="Move stage down">↓</button>
-              <button type="button" className="btn sm danger" onClick={async () => { if ((await confirmDialog({ message: "Remove this stage? Its topics are archived; learner progress is kept." })) !== null) setD({ ...d, stages: d.stages.filter((_, j) => j !== si) }); }}>Remove</button>
+              <button type="button" className="btn sm danger" onClick={() => confirm("Remove this stage? Its topics are archived; learner progress is kept.") && setD({ ...d, stages: d.stages.filter((_, j) => j !== si) })}>Remove</button>
             </span>
           </div>
           <div className="form-grid" style={{ marginTop: 12 }}>
@@ -127,7 +126,7 @@ export function RoadmapEditor({ initial, divisions, canSetDivision, canFeature }
                   <button type="button" className="btn sm" onClick={() => upTopic(si, ti, { resources: [...t.resources, { kind: "reading", title: "", url: "", note: "" }] })}>+ Material</button>
                   <button type="button" className="btn sm" onClick={() => upStage(si, { topics: move(s.topics, ti, -1) })} aria-label="Move topic up">↑</button>
                   <button type="button" className="btn sm" onClick={() => upStage(si, { topics: move(s.topics, ti, 1) })} aria-label="Move topic down">↓</button>
-                  <button type="button" className="btn sm danger" onClick={async () => { if ((await confirmDialog({ message: "Remove this topic? It is archived and learners' completion records are kept." })) !== null) upStage(si, { topics: s.topics.filter((_, j) => j !== ti) }); }}>Remove topic</button>
+                  <button type="button" className="btn sm danger" onClick={() => confirm("Remove this topic? It is archived and learners' completion records are kept.") && upStage(si, { topics: s.topics.filter((_, j) => j !== ti) })}>Remove topic</button>
                 </div>
               </div>
             </details>

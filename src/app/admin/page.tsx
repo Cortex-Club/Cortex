@@ -28,7 +28,7 @@ export default async function AdminHome() {
       <StatTiles tiles={tiles} />
       {recent.length > 0 && (
         <section className="card">
-          <div className="row between"><h2 className="label-mono" style={{ margin: 0 }}>Recent administrative actions</h2><Link href="/admin/audit" className="link small">Full audit log →</Link></div>
+          <div className="row between"><h2 style={{ fontSize: "0.85rem", letterSpacing: "0.2em", margin: 0 }} className="muted">Recent administrative actions</h2><Link href="/admin/audit" className="link small">Full audit log →</Link></div>
           <ol className="timeline">
             {recent.map((r) => <li key={r.id}><span className="mono">{r.action}</span> <span className="muted small">{r.targetType ?? ""} {r.targetId?.slice(0, 8) ?? ""} · {fmtDate(r.createdAt)}</span></li>)}
           </ol>

@@ -30,7 +30,7 @@ export function Sidebar({ items, label }: { items: NavItem[]; label: string }) {
   const nav = useRef<HTMLElement>(null);
   const inAdmin = path.startsWith("/admin");
   // On phones the sidebar is a sideways strip: keep the current page's link in view.
-  useEffect(() => { nav.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" }); }, [path]);
+  useEffect(() => { nav.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [path]);
   return (
     <nav ref={nav} className="app-nav" aria-label={label}>
       {items.map((it) =>

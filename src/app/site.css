@@ -2,9 +2,8 @@
    0 backdrop · 1 content · 40 header · 45 mobile menu · 60 dialogs/cookie · 70 grain · 90 loader. */
 
 /* The footer always starts below the fold, so content streaming in after the loading skeleton pushes it down
-   off-screen instead of visibly (that jump scored 0.39 layout shift, "poor"). Less the header above it, or every short
-   page (dashboard, admin, sign-in) scrolled by a pointless 65px. */
-#main { min-height: calc(100svh - var(--header-h)); }
+   off-screen instead of visibly (that jump scored 0.39 layout shift, "poor"). */
+#main { min-height: 100svh; }
 
 .scene-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 .scene-bg canvas { display: block; }
@@ -59,22 +58,20 @@ html[data-loader="1"] .loader { position: fixed; inset: 0; z-index: 90; display:
    Height = --header-h (64px bar + 1px line). */
 .site-header { position: sticky; top: 0; z-index: 40; border-bottom: 1px solid transparent; transition: background .3s, border-color .3s, backdrop-filter .3s; }
 .site-header[data-scrolled] { background: var(--glass); border-bottom-color: var(--line); backdrop-filter: blur(18px) saturate(140%); }
-/* Light theme: the red ink behind a see-through bar blurred into a pink smudge under the nav. A near-solid bone bar instead. */
-:root[data-theme="light"] .site-header[data-scrolled] { background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: none; }
 .site-header[data-fixed] { background: var(--bg); }
 .site-header[data-fixed]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: linear-gradient(90deg, transparent, var(--line) 18%, var(--line) 82%, transparent); }
 .nav-bar { height: 64px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 0 clamp(16px, 2vw, 28px); }
 .nav-brand { display: flex; align-items: center; } /* a block wrapper adds a text line box and lifts the logo above centre */
 .nav-brand .brand { display: inline-flex; }
 .nav-links { display: flex; align-items: center; gap: 2px; }
-.nav-links > a, .nav-explore > button { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: var(--r-2); border: 0; background: none; font-size: 0.9rem; color: var(--muted); transition: color .2s, background .2s; }
+.nav-links > a, .nav-explore > button { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: 999px; border: 0; background: none; font-size: 0.9rem; color: var(--muted); transition: color .2s, background .2s; }
 .nav-links > a:hover, .nav-explore > button:hover, .nav-links > a[aria-current], .nav-explore > button[data-current] { color: var(--fg); }
 .nav-links > a[aria-current], .nav-explore > button[data-current] { background: color-mix(in srgb, var(--fg) 7%, transparent); }
 .nav-explore { position: relative; }
 /* Menus open 8px below the bar's bottom edge (button bottom + 13px gap to the 64px bar edge + 8px), on a solid
    surface so the page behind never shows through. */
 .nav-explore-panel { position: absolute; top: calc(100% + 21px); left: 50%; translate: -50% 0; width: 520px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 10px;
-  border: 1px solid var(--line); border-radius: var(--r-2); background: var(--surface); box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.5); transform-origin: top center; }
+  border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.5); transform-origin: top center; }
 .nav-explore-panel::before { content: ""; position: absolute; inset: -22px 0 auto; height: 22px; } /* keeps hover alive across the gap */
 .nav-explore-panel a { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px; transition: background .2s; }
 .nav-explore-panel a:hover, .nav-explore-panel a[aria-current] { background: color-mix(in srgb, var(--fg) 6%, transparent); }
@@ -82,11 +79,8 @@ html[data-loader="1"] .loader { position: fixed; inset: 0; z-index: 90; display:
 .nav-explore-panel a:hover b { color: var(--accent); }
 .nav-explore-panel span { font-size: 0.78rem; color: var(--muted); }
 .nav-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
-.theme-toggle { border-color: transparent; }
 .nav-signin { font-size: 0.9rem; color: var(--muted); padding: 0 8px; }
 .nav-signin:hover { color: var(--fg); }
-/* On sign-in and sign-up the form is the page: the header does not repeat it. */
-body:has(.auth-scene) :is(.nav-signin, .nav-cta a[href="/register"]) { display: none; }
 .nav-burger { display: none; }
 @media (max-width: 1023px) {
   .nav-bar { grid-template-columns: 1fr auto; }
@@ -98,7 +92,7 @@ body:has(.auth-scene) :is(.nav-signin, .nav-cta a[href="/register"]) { display: 
 .user-menu summary { display: flex; list-style: none; cursor: pointer; border-radius: 999px; } /* flex: no text line box, so the avatar sits on the bar's centre line */
 .user-menu summary::-webkit-details-marker { display: none; }
 .user-menu .avatar { width: 38px; height: 38px; }
-.user-pop { position: absolute; right: 0; top: calc(100% + 21px); min-width: 230px; display: flex; flex-direction: column; padding: 8px; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--surface); box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.5); }
+.user-pop { position: absolute; right: 0; top: calc(100% + 21px); min-width: 230px; display: flex; flex-direction: column; padding: 8px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.5); }
 .user-pop-head { display: flex; flex-direction: column; padding: 8px 12px 10px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
 .user-pop-head b { font-weight: 500; }
 .user-pop-head span { font: 400 0.72rem var(--font-mono); color: var(--accent); }

@@ -19,6 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (viewer) redirect(safeNext(next, viewer.slug));
   return (
     <AuthScene>
+        <span className="eyebrow">Welcome back</span>
         <h1>Sign in</h1>
         <p className="muted auth-sub">Pick up where you left off: your roadmaps, events and community.</p>
         {oauth_error && <p className="alert" role="alert">{OAUTH_ERRORS[oauth_error] ?? OAUTH_ERRORS.failed}</p>}

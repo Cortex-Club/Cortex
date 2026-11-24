@@ -13,6 +13,7 @@ export default async function TwoFactorPage({ searchParams }: { searchParams: Pr
   if (await getViewer()) redirect(next);
   return (
     <AuthScene>
+      <span className="eyebrow">One more step</span>
       <h1>Enter your code</h1>
       <p className="muted auth-sub">Open your authenticator app and enter the 6-digit code for CORTEX. Lost your phone? Use one of your recovery codes instead.</p>
       <AutoForm

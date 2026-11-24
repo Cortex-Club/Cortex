@@ -22,9 +22,6 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
     page === 1 && !sp.q && !sp.category && !sp.tag ? listPosts({ featured: true, take: 2 }) : Promise.resolve(null),
   ]);
   const canWrite = !!viewer?.perms.has("blog.create");
-  // Featured posts are shown once, above: never again under Latest.
-  const shown = new Set(featured?.items.map((p) => p.id));
-  const latest = res.items.filter((p) => !shown.has(p.id));
 
   return (
     <>
@@ -32,7 +29,7 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
         kind="insights"
         eyebrow="CORTEX Insights"
         title="Insights"
-        actions={canWrite ? <Link href="/insights/write" className="btn primary">Write an article</Link> : <Link href="/join" className="btn">Write for CORTEX</Link>}
+        actions={canWrite ? <Link href="/insights/write" className="btn primary">Write an article</Link> : undefined}
       >
         Technical writing from CORTEX Community members. Anyone can read; Learners can ask questions and reply.
       </PageHead>
@@ -58,19 +55,17 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
 
         {featured && featured.items.length > 0 && (
           <section aria-labelledby="feat" style={{ marginBottom: 44 }}>
-            <h2 id="feat" className="label-head">Featured</h2>
+            <h2 id="feat" style={{ fontSize: "0.8rem", letterSpacing: "0.2em" }} className="muted">Featured</h2>
             <div className="grid c2">{featured.items.map((p) => <PostCard key={p.id} post={p} />)}</div>
           </section>
         )}
 
-        {latest.length || !shown.size ? <>
-          <h2 className="label-head">{sp.q || sp.category || sp.tag ? `${res.total} result${res.total === 1 ? "" : "s"}` : "Latest"}</h2>
-          {latest.length ? (
-            <div className="grid c3">{latest.map((p) => <PostCard key={p.id} post={p} />)}</div>
-          ) : (
-            <Empty>No articles match. <Link href="/insights" className="link">Clear filters</Link></Empty>
-          )}
-        </> : null}
+        <h2 style={{ fontSize: "0.8rem", letterSpacing: "0.2em" }} className="muted">{sp.q || sp.category || sp.tag ? `${res.total} result${res.total === 1 ? "" : "s"}` : "Latest"}</h2>
+        {res.items.length ? (
+          <div className="grid c3">{res.items.map((p) => <PostCard key={p.id} post={p} />)}</div>
+        ) : (
+          <Empty>No articles match. <Link href="/insights" className="link">Clear filters</Link></Empty>
+        )}
         <Pagination page={res.page} pages={res.pages} base="/insights" params={{ q: sp.q, category: sp.category, tag: sp.tag }} />
       </div>
     </>

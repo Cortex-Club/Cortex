@@ -130,7 +130,7 @@ export function Discussion({ postId, nodes, canParticipate, canReport, canModera
       {canParticipate ? (
         <Composer postId={postId} label="Ask a question" placeholder="Ask the author a question, or start a discussion…" />
       ) : (
-        <div className="alert info">
+        <div className="alert">
           {!signedIn ? (<><Link href={`/login?next=${encodeURIComponent(postHref)}`} className="link">Sign in</Link> or <Link href="/register" className="link">create an account</Link> to ask questions, reply and vote. Reading is open to everyone.</>) : !verified ? "Verify your email address to take part in the discussion." : "Your account cannot post right now."}
         </div>
       )}

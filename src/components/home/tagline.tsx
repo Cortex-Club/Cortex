@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { gsap, useGSAP, reducedMotion } from "../motion/gsap";
 
 /**
- * The scroll tagline. The section pins (about half a screen of scrolling per word) and each word takes the whole screen in turn: it rises in from blur,
+ * The scroll tagline. The section pins and each word takes the whole screen in turn: it rises in from blur,
  * holds, then dissolves upward as the next one arrives. The last line stays. With reduced motion the words
  * are simply listed.
  */
@@ -19,7 +19,7 @@ export function Tagline({ words, final }: { words: string[]; final: string }) {
     gsap.set(items, { opacity: 0, yPercent: 50, filter: "blur(16px)", scale: 0.94 });
     const tl = gsap.timeline({
       defaults: { ease: "power2.out", duration: 1 },
-      scrollTrigger: { trigger: stage.current, start: "top top", end: () => `+=${innerHeight * (items.length * 0.55 + 0.3)}`, pin: true, scrub: 0.8, invalidateOnRefresh: true },
+      scrollTrigger: { trigger: stage.current, start: "top top", end: () => `+=${innerHeight * (items.length + 0.6)}`, pin: true, scrub: 0.8, invalidateOnRefresh: true },
     });
     items.forEach((el, i) => {
       tl.to(el, { opacity: 1, yPercent: 0, filter: "blur(0px)", scale: 1 });

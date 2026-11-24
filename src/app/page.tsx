@@ -8,34 +8,25 @@ import { listResources } from "@/server/resources";
 import { listRoadmaps } from "@/server/roadmaps";
 import { listProblems } from "@/server/problems";
 import { getDivisions, getSetting } from "@/server/site";
-import { isPlaceholder, STAGE_LABEL } from "@/lib/constants";
-import { Avatar, fmtDate } from "@/components/ui/misc";
 import { getCurrentTeam } from "@/server/profiles";
 import { Hero } from "@/components/home/hero";
 import { Tagline } from "@/components/home/tagline";
 import { Divisions } from "@/components/home/divisions";
 import { TeamCarousel } from "@/components/home/team-carousel";
-import { Statement } from "@/components/home/statement";
-import { MemoryShelf } from "@/components/home/memory-shelf";
-import { listMemories } from "@/server/memories";
 import { Reveal, SplitTitle } from "@/components/motion/reveal";
 import { EventRow } from "@/components/ui/event-row";
 import { SiteFooter } from "@/components/site/footer";
 
 export const dynamic = "force-dynamic";
 
-/** The opening of an excerpt for the pull quote: whole sentences, about two lines at most. */
-const lead = (s: string) => { const m = s.match(/^.{20,170}?[.!?](?=\s|$)/); return m ? m[0] : s.length > 170 ? `${s.slice(0, 165).trimEnd()}…` : s; };
-
 
 export default async function Home() {
   const viewer = await getViewer();
-  const [hero, about, join, divisionSection, memorySetting, divisions, { year: teamYear, team }, posts, resources, roadmaps, problems, memberCount, events, memories] = await Promise.all([
+  const [hero, about, join, divisionSection, divisions, { year: teamYear, team }, posts, resources, roadmaps, problems, memberCount, events] = await Promise.all([
     getSetting("hero"),
     getSetting("about"),
     getSetting("join"),
     getSetting("divisionSection"),
-    getSetting("memories"),
     getDivisions(),
     getCurrentTeam(),
     listPosts({ take: 3 }),
@@ -43,8 +34,7 @@ export default async function Home() {
     listRoadmaps(viewer, { take: 3 }),
     listProblems(viewer, { take: 3 }),
     db.user.count({ where: { membershipStatus: "approved" } }),
-    db.event.findMany({ where: { published: true, archived: false, startsAt: { gte: new Date() } }, orderBy: { startsAt: "asc" }, take: 4 }), // a calendar: strictly by date
-    listMemories(8),
+    db.event.findMany({ where: { published: true, archived: false, startsAt: { gte: new Date() } }, orderBy: [{ featured: "desc" }, { startsAt: "asc" }], take: 4 }),
   ]);
 
   // Approved accounts, updating by itself, plus the number an admin adds by hand in Admin → Website → Hero.
@@ -53,7 +43,6 @@ export default async function Home() {
   const resource = resources.items[0];
   const roadmap = roadmaps[0];
   const problem = problems.items[0];
-  const principles = ([["Mission", about.mission], ["Vision", about.vision], ["Philosophy", about.philosophy]] as const).filter(([, v]) => !isPlaceholder(v));
 
   return (
     <>
@@ -67,7 +56,7 @@ export default async function Home() {
 
       {/* About: sticky statement on the left, principles scroll past on the right. */}
       <section className="section about" id="about" data-scene="about" aria-labelledby="about-h">
-        <div className="container about-grid" data-lean={principles.length ? undefined : ""}>
+        <div className="container about-grid">
           <div className="about-sticky">
             <SplitTitle id="about-h" text={about.heading} />
             <Reveal><p className="about-purpose">{about.purpose}</p></Reveal>
@@ -79,7 +68,7 @@ export default async function Home() {
             </Reveal>
           </div>
           <div className="about-principles">
-            {principles.map(([k, v], i) => (
+            {([["Mission", about.mission], ["Vision", about.vision], ["Philosophy", about.philosophy]] as const).map(([k, v], i) => (
               <Reveal key={k} delay={i * 0.05} className="principle">
                 <h3>{k}</h3>
                 <p>{v}</p>
@@ -119,19 +108,6 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Memories: a photo strip, one per past event. Switched on and off in Admin → Website. */}
-      {memorySetting.show && memories.length > 0 && (
-        <section className="section memories" id="memories" aria-labelledby="mem-h">
-          <div className="container">
-            <div className="section-top">
-              <SplitTitle id="mem-h" text="Moments we kept" />
-              <Link href="/memories" className="link">All memories <ArrowRight size={14} /></Link>
-            </div>
-          </div>
-          <MemoryShelf memories={memories} />
-        </section>
-      )}
-
       <section className="team" id="team" data-scene="team" aria-labelledby="team-h">
         <TeamCarousel members={team} year={teamYear} />
       </section>
@@ -144,29 +120,20 @@ export default async function Home() {
             <Reveal className="bento-cell bento-insights">
               <Link href={post ? `/insights/${post.slug}` : "/insights"} className="bento-link">
                 <div className="bento-media">
-                  {post?.coverUrl ? <Image src={post.coverUrl} alt="" fill sizes="(max-width: 768px) 100vw, 55vw" /> : (
-                    // No cover: the article's own opening, set as a pull quote on a dark plate.
-                    <span className="bento-quote" aria-hidden="true">
-                      <span className="bq-head"><span>{post?.category?.name ?? "Insights"}</span>{post?.publishedAt && <span>{fmtDate(post.publishedAt)}</span>}</span>
-                      <span className="bq-mark">&ldquo;</span>
-                      <span className="bq-text"><span>{lead(post?.excerpt ?? "Technical articles from members, with questions and answers in the open.")}</span></span>
-                      {post && <span className="bq-by"><Avatar name={post.author.name} src={post.author.avatarUrl} />{post.author.name}<i>·</i>{post.comments} {post.comments === 1 ? "response" : "responses"}</span>}
-                    </span>
-                  )}
+                  {post?.coverUrl ? <Image src={post.coverUrl} alt="" fill sizes="(max-width: 768px) 100vw, 55vw" /> : <span className="bento-media-fallback" />}
                 </div>
                 <div className="bento-copy">
                   <span className="label-mono">Insights</span>
                   <h3>{post?.title ?? "Writing from members"}</h3>
-                  <span className="bento-go">Read the article <ArrowUpRight size={14} /></span>
+                  <p className="muted small">{post?.excerpt ?? "Technical articles, with questions and answers in the open."}</p>
                 </div>
               </Link>
             </Reveal>
             <Reveal delay={0.05} className="bento-cell bento-research">
               <Link href="/research" className="bento-link">
-                <span className="label-mono">Research Radar{resource ? ` · ${resource.topic}` : ""}</span>
+                <span className="label-mono">Research Radar</span>
                 <h3>{resource?.title ?? "Curated papers and engineering write-ups"}</h3>
-                {resource && <p className="bento-byline">{[resource.publisher, resource.readMinutes ? `${resource.readMinutes} min read` : null].filter(Boolean).join(" · ")}</p>}
-                {resource?.summary && <p className="bento-summary">{resource.summary}</p>}
+                {resource && <p className="muted small">{resource.publisher}</p>}
                 <span className="bento-go">Browse the radar <ArrowUpRight size={14} /></span>
               </Link>
             </Reveal>
@@ -174,11 +141,7 @@ export default async function Home() {
               <Link href={roadmap ? `/learn/${roadmap.slug}` : "/learn"} className="bento-link">
                 <span className="label-mono">Learning Hub</span>
                 <h3>{roadmap?.title ?? "Structured roadmaps"}</h3>
-                {roadmap && <>
-                  {/* The route: one stop per stage, the line draws through them on hover. */}
-                  <span className="bento-route" aria-hidden="true">{Array.from({ length: Math.min(roadmap.stages, 8) }, (_, k) => <i key={k} style={{ ["--k" as string]: k }} />)}</span>
-                  <p className="bento-figure"><b>{roadmap.stages}</b> stages <b>{roadmap.topics}</b> topics</p>
-                </>}
+                {roadmap && <p className="bento-figure"><b>{roadmap.stages}</b> stages <b>{roadmap.topics}</b> topics</p>}
                 <span className="bento-go">Start learning <ArrowUpRight size={14} /></span>
               </Link>
             </Reveal>
@@ -186,11 +149,7 @@ export default async function Home() {
               <Link href={problem ? `/problems/${problem.slug}` : "/problems"} className="bento-link">
                 <span className="label-mono">Problem Lab</span>
                 <h3>{problem?.title ?? "Challenges worth solving"}</h3>
-                {problem && <>
-                  <span className="bento-prob-meta"><span className="stage-mark" data-stage={problem.stage}>{STAGE_LABEL[problem.stage]}</span><span className="kind">{problem.difficulty}</span></span>
-                  {problem.concepts.length > 0 && <span className="bento-concepts">{problem.concepts.slice(0, 3).map((c) => <span key={c}>{c}</span>)}</span>}
-                  <p className="bento-byline">{[problem.interested ? `${problem.interested} interested` : "", problem.teams ? `${problem.teams} ${problem.teams === 1 ? "team" : "teams"}` : "No team yet"].filter(Boolean).join(" · ")}</p>
-                </>}
+                {problem && <p className="muted small">{problem.interested} interested, {problem.teams} {problem.teams === 1 ? "team" : "teams"}</p>}
                 <span className="bento-go">Pick a challenge <ArrowUpRight size={14} /></span>
               </Link>
             </Reveal>
@@ -198,10 +157,11 @@ export default async function Home() {
         </div>
       </section>
 
-      <Statement text="Read the paper. Then build the thing." />
-
       {/* Join */}
       <section className="join" id="join" data-scene="join" aria-labelledby="join-h">
+        <div className="marquee" aria-hidden="true">
+          <div className="marquee-track">{Array.from({ length: 2 }, (_, k) => <span key={k}>Think <i>/</i> Explore <i>/</i> Build <i>/</i> Think <i>/</i> Explore <i>/</i> Build <i>/</i>&nbsp;</span>)}</div>
+        </div>
         <div className="container join-grid">
           <div>
             <SplitTitle id="join-h" text={join.heading} />

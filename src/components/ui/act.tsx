@@ -3,7 +3,6 @@
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api-client";
-import { confirmDialog } from "./confirm";
 
 /** A button that calls an API endpoint, then refreshes server data. Shows errors inline. */
 export function Act({
@@ -33,12 +32,12 @@ export function Act({
   const [done, setDone] = useState(false);
 
   async function run() {
+    if (confirm && !window.confirm(confirm)) return;
     let extra: Record<string, unknown> = {};
-    if (confirm || promptReason) {
-      const danger = /danger/.test(className) || undefined;
-      const r = await confirmDialog({ message: confirm ?? promptReason ?? "", reason: promptReason, danger, confirmLabel: promptReason ? (typeof children === "string" ? children : undefined) : undefined });
+    if (promptReason) {
+      const r = window.prompt(promptReason);
       if (r === null) return;
-      if (promptReason) extra = { reason: r, note: r };
+      extra = { reason: r, note: r };
     }
     setBusy(true);
     setErr("");
@@ -57,8 +56,8 @@ export function Act({
 
   return (
     <span style={{ display: "inline-flex", flexDirection: "column", gap: 4 }}>
-      <button type="button" className={`${className}${done ? " is-done" : ""}`} onClick={run} disabled={busy} aria-busy={busy}>
-        {done ? <><span aria-hidden="true">✓</span> Done</> : children}
+      <button type="button" className={className} onClick={run} disabled={busy} aria-busy={busy}>
+        {busy ? "…" : done ? <><span aria-hidden="true">✓</span> Done</> : children}
       </button>
       {err && <span className="err small" role="alert" style={{ color: "var(--accent)" }}>{err}</span>}
     </span>
@@ -97,9 +96,6 @@ export function Toggle({
 
   async function click() {
     if (signInHref) return router.push(signInHref);
-    // Optimistic: flip at once, settle on the server's answer, roll back on failure.
-    const was = on;
-    setOn(!was);
     setBusy(true);
     setErr("");
     try {
@@ -108,7 +104,6 @@ export function Toggle({
       if (countField && typeof r[countField] === "number") setCount(r[countField] as number);
       router.refresh();
     } catch (e) {
-      setOn(was);
       setErr(e instanceof ApiError ? e.message : "Network problem.");
     } finally {
       setBusy(false);
@@ -116,7 +111,7 @@ export function Toggle({
   }
   return (
     <span style={{ display: "inline-flex", flexDirection: "column", gap: 4 }}>
-      <button type="button" className={`${className} ${on ? "on" : ""}`} aria-pressed={on} onClick={click} disabled={busy} aria-busy={busy}>
+      <button type="button" className={`${className} ${on ? "on" : ""}`} aria-pressed={on} onClick={click} disabled={busy}>
         {on ? onLabel : offLabel}
         {count !== undefined && <span aria-label={`${count} total`}> · {count}</span>}
       </button>

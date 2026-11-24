@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api-client";
 import { ACADEMIC_YEARS, BRANCHES, PROFILE_INTERESTS } from "@/lib/constants";
-import { PhotoEditor } from "./photo-editor";
+import { FilePicker } from "@/components/ui/file-picker";
+import { Avatar } from "@/components/ui/misc";
 import { useHydrated } from "@/components/ui/auto-form";
 import { UsernameField } from "./username-field";
 
@@ -25,13 +26,27 @@ export function WelcomeForm({ initial, questions, next }: { initial: Initial; qu
   const set = <K extends keyof Initial>(k: K, val: Initial[K]) => setV((c) => ({ ...c, [k]: val }));
   const canSkip = !questions.some((q) => q.required);
 
+  async function upload(file: File) {
+    setBusy(true);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      set("avatarUrl", (await api<{ url: string }>("/api/me/upload", { form })).url);
+      setErrors((e) => ({ ...e, avatarUrl: "" }));
+    } catch (e) {
+      setErrors((x) => ({ ...x, avatarUrl: e instanceof ApiError ? e.message : "Upload failed." }));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submit(skip: boolean) {
     setBusy(true);
     setErrors({});
     setMessage("");
     try {
       const body = skip ? { answers: {} } : {
-        username: v.username, displayName: v.displayName, branch: v.branch, academicYear: v.academicYear,
+        username: v.username, displayName: v.displayName, avatarUrl: v.avatarUrl || null, branch: v.branch, academicYear: v.academicYear,
         githubUrl: v.githubUrl, skills: v.skills.split(",").map((s) => s.trim()).filter(Boolean), interests: v.interests, answers,
       };
       await api("/api/me/welcome", { body });
@@ -51,15 +66,16 @@ export function WelcomeForm({ initial, questions, next }: { initial: Initial; qu
       <section className="welcome-step" aria-labelledby="w-you">
         <h2 id="w-you"><span>01</span> You</h2>
         <div className="welcome-photo">
-          <span className="label">Profile photo</span>
-          <PhotoEditor name={v.displayName} value={v.avatarUrl} onChange={async (url) => {
-            // Saved right away, so "Skip for now" keeps the photo too.
-            await api("/api/me/profile", { method: "PATCH", body: { avatarUrl: url || null } });
-            set("avatarUrl", url);
-            setErrors((e) => ({ ...e, avatarUrl: "" }));
-          }}
-            note={initial.avatarUrl && v.avatarUrl === initial.avatarUrl ? "Your photo from Google/GitHub. It is already set; change it any time." : undefined} />
-          {err("avatarUrl")}
+          <Avatar name={v.displayName || "?"} src={v.avatarUrl || null} size="lg" />
+          <div className="stack" style={{ gap: 6 }}>
+            <span className="label">Profile photo</span>
+            <div className="row">
+              <FilePicker label={v.avatarUrl ? "Change photo" : "Upload photo"} onFile={upload} />
+              {v.avatarUrl && <button type="button" className="btn sm" onClick={() => set("avatarUrl", "")}>Remove</button>}
+            </div>
+            {initial.avatarUrl && v.avatarUrl === initial.avatarUrl && <span className="help">Imported from your Google/GitHub account.</span>}
+            {err("avatarUrl")}
+          </div>
         </div>
         <div className="form-grid">
           <UsernameField value={v.username} onChange={(u) => set("username", u)} current={initial.username} error={errors.username} />

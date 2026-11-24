@@ -14,7 +14,7 @@ export default async function Announcements() {
   const rows = await db.announcement.findMany({ orderBy: { createdAt: "desc" }, take: 50 });
   return (
     <div className="stack">
-      <h1 className="admin-title">Announcements</h1>
+      <h1 style={{ fontSize: "1.6rem" }}>Announcements</h1>
       <p className="muted small">A pinned, published announcement appears as a notice bar across the site. Tick “email” to also send it to every verified user who has not opted out of announcements.</p>
       <section className="card">
         <AutoForm url="/api/admin/announcements" submitLabel="Publish announcement" reset initial={{ published: true }} successMessage="Announcement created."

@@ -19,5 +19,5 @@ export default async function ChaptersPage() {
   const mail = (e: string) => (showEmail ? e : "");
   const items = chapters.map((chapter) => ({ ...chapter, members: chapter.members.map((m) => ({ id: m.id, userId: m.user.id, name: m.user.profile?.displayName ?? (mail(m.user.email) || "Member"), email: mail(m.user.email), role: m.role, joinedAt: m.joinedAt.toISOString() })) }));
   const accounts = users.map((user) => ({ id: user.id, name: user.profile?.displayName ?? (mail(user.email) || "Learner"), email: mail(user.email), membershipStatus: user.membershipStatus }));
-  return <div className="stack"><h1 className="admin-title">Chapters &amp; batches</h1><p className="small muted">Create community cohorts, appoint associates or chapter team leads, and retire old rosters without deleting accounts or membership history.</p><ChapterManager initialChapters={items} accounts={accounts} /></div>;
+  return <div className="stack"><h1 style={{ fontSize: "1.6rem" }}>Chapters &amp; batches</h1><p className="small muted">Create community cohorts, appoint associates or chapter team leads, and retire old rosters without deleting accounts or membership history.</p><ChapterManager initialChapters={items} accounts={accounts} /></div>;
 }

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api-client";
-import { confirmDialog } from "@/components/ui/confirm";
 
 type Step = { kind: "idle" } | { kind: "scan"; qr: string; secret: string } | { kind: "codes"; codes: string[] };
 
@@ -91,7 +90,7 @@ export function TwoFactor({ enabled, hasPassword, codesLeft }: { enabled: boolea
       {error}
       <div className="row">
         <button type="button" className="btn sm" disabled={busy || code.trim().length < 6} onClick={() => call<{ recoveryCodes: string[] }>("/api/me/2fa/recovery-codes", { code }, (r) => { setCode(""); setStep({ kind: "codes", codes: r.recoveryCodes }); })}>New recovery codes</button>
-        <button type="button" className="btn sm danger" disabled={busy || code.trim().length < 6} onClick={async () => (await confirmDialog({ message: "Turn off two-factor login?" })) !== null && call("/api/me/2fa/disable", { code }, finish)}>Turn off</button>
+        <button type="button" className="btn sm danger" disabled={busy || code.trim().length < 6} onClick={() => window.confirm("Turn off two-factor login?") && call("/api/me/2fa/disable", { code }, finish)}>Turn off</button>
       </div>
     </div>
   );
