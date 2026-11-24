@@ -14,6 +14,7 @@ import { Hero } from "@/components/home/hero";
 import { Tagline } from "@/components/home/tagline";
 import { Divisions } from "@/components/home/divisions";
 import { TeamCarousel } from "@/components/home/team-carousel";
+import { Statement } from "@/components/home/statement";
 import { Reveal, SplitTitle } from "@/components/motion/reveal";
 import { EventRow } from "@/components/ui/event-row";
 import { SiteFooter } from "@/components/site/footer";
@@ -44,6 +45,7 @@ export default async function Home() {
   const resource = resources.items[0];
   const roadmap = roadmaps[0];
   const problem = problems.items[0];
+  const principles = ([["Mission", about.mission], ["Vision", about.vision], ["Philosophy", about.philosophy]] as const).filter(([, v]) => !isPlaceholder(v));
 
   return (
     <>
@@ -57,7 +59,7 @@ export default async function Home() {
 
       {/* About: sticky statement on the left, principles scroll past on the right. */}
       <section className="section about" id="about" data-scene="about" aria-labelledby="about-h">
-        <div className="container about-grid">
+        <div className="container about-grid" data-lean={principles.length ? undefined : ""}>
           <div className="about-sticky">
             <SplitTitle id="about-h" text={about.heading} />
             <Reveal><p className="about-purpose">{about.purpose}</p></Reveal>
@@ -69,7 +71,7 @@ export default async function Home() {
             </Reveal>
           </div>
           <div className="about-principles">
-            {([["Mission", about.mission], ["Vision", about.vision], ["Philosophy", about.philosophy]] as const).filter(([, v]) => !isPlaceholder(v)).map(([k, v], i) => (
+            {principles.map(([k, v], i) => (
               <Reveal key={k} delay={i * 0.05} className="principle">
                 <h3>{k}</h3>
                 <p>{v}</p>
@@ -159,11 +161,10 @@ export default async function Home() {
         </div>
       </section>
 
+      <Statement text="Read the paper. Then build the thing." />
+
       {/* Join */}
       <section className="join" id="join" data-scene="join" aria-labelledby="join-h">
-        <div className="marquee" aria-hidden="true">
-          <div className="marquee-track">{Array.from({ length: 2 }, (_, k) => <span key={k}>Think <i>/</i> Explore <i>/</i> Build <i>/</i> Think <i>/</i> Explore <i>/</i> Build <i>/</i>&nbsp;</span>)}</div>
-        </div>
         <div className="container join-grid">
           <div>
             <SplitTitle id="join-h" text={join.heading} />

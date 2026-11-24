@@ -29,17 +29,11 @@ export default async function EventsPage() {
     months.set(key, [...(months.get(key) ?? []), e]);
   }
   const inDays = next ? Math.ceil((next.startsAt.getTime() - now.getTime()) / DAY) : 0;
-  const thisMonth = events.filter((e) => e.startsAt.getMonth() === now.getMonth() && e.startsAt.getFullYear() === now.getFullYear()).length;
   const left = next ? seatsLeft(next) : null;
 
   return <>
     <PageHead kind="events" eyebrow="Calendar" title="Events"
-      actions={viewer ? undefined : <Link href="/register" className="btn">Create an account</Link>}
-      stats={events.length ? [
-        { value: events.length, label: "Upcoming" },
-        { value: thisMonth, label: "This month" },
-        { value: inDays <= 0 ? "Today" : inDays === 1 ? "1 day" : `${inDays} days`, label: "Until the next one" },
-      ] : undefined}>
+      actions={viewer ? undefined : <Link href="/register" className="btn">Create an account</Link>}>
       Talks, workshops and society sessions. Browse publicly and register right here.
     </PageHead>
     <div className="container" style={{ paddingBottom: 80 }}>

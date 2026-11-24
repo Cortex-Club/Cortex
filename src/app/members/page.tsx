@@ -27,7 +27,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
   });
   return (
     <>
-      <PageHead kind="members" eyebrow="People" title="Community directory" stats={[{ value: res.total, label: sp.scope === "all" ? "Public profiles" : "Community members" }]}>Public profiles of CORTEX Community members. Contact details appear only to approved Community members, and only when the profile owner chooses to share them.</PageHead>
+      <PageHead kind="members" eyebrow="People" title="Community directory">Public profiles of CORTEX Community members. Contact details appear only to approved Community members, and only when the profile owner chooses to share them.</PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
         <FilterForm action="/members">
           <div className="field grow"><label htmlFor="q">Name</label><input id="q" className="input" name="q" defaultValue={sp.q} placeholder="Search by name" /></div>

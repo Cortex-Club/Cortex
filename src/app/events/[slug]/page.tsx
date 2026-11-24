@@ -54,7 +54,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         {event.agenda && parseJson<string[]>(event.agenda, []).length > 0 && <section className="event-agenda"><h2>Agenda</h2><ol>{parseJson<string[]>(event.agenda, []).map((item, i) => <li key={`${i}-${item}`}>{item}</li>)}</ol></section>}
       </div>
       <aside className="event-aside card">
-        <span className="chip on">{event.category}</span>
+        <span className="kind">{event.category}</span>
         <h2>Event details</h2>
         <p><b>Starts</b><br /><time dateTime={event.startsAt.toISOString()}>{new Intl.DateTimeFormat("en-IN", { timeZone: event.timezone, dateStyle: "full", timeStyle: "short" }).format(event.startsAt)}</time><br /><span className="small muted">{event.timezone}</span></p>
         {event.endsAt && <p><b>Ends</b><br /><time dateTime={event.endsAt.toISOString()}>{new Intl.DateTimeFormat("en-IN", { timeZone: event.timezone, dateStyle: "medium", timeStyle: "short" }).format(event.endsAt)}</time></p>}

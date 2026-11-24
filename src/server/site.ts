@@ -17,7 +17,14 @@ export async function getSetting<K extends SettingKey>(key: K): Promise<(typeof 
 }
 
 export async function getDivisions() {
-  return db.division.findMany({ orderBy: { sortOrder: "asc" } });
+  return db.division.findMany({
+    orderBy: { sortOrder: "asc" },
+    // Real figures for the homepage panels: approved members in the division, and its live roadmaps.
+    include: { _count: { select: {
+      profiles: { where: { user: { membershipStatus: "approved" } } },
+      roadmaps: { where: { status: "published", stages: { some: { archivedAt: null } } } },
+    } } },
+  });
 }
 
 /** Years that have a visible team, newest first. */

@@ -14,7 +14,7 @@ export function EventRow({ e, extra }: { e: EventLite; extra?: string }) {
     <Link href={`/events/${e.slug}`} className="event-row">
       <span className="event-date"><b>{part(e.startsAt, e.timezone, { day: "2-digit" })}</b><span>{part(e.startsAt, e.timezone, { month: "short" })}</span></span>
       <span className="event-main">
-        <span className="chip on">{e.category}</span>
+        <span className="kind">{e.category}</span>
         <span className="event-title">{e.title}</span>
         <span className="muted small">{e.summary}</span>
         {extra && <span className="label-mono">{extra}</span>}
