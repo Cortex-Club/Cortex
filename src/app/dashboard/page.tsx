@@ -89,7 +89,7 @@ export default async function Dashboard() {
           <div className="dash-meta">
             <span className="mono">@{profile.slug}</span>
             {titles.map((t) => <RoleBadge key={t} tier="lead">{t}</RoleBadge>)}
-            <RoleBadge tier={member ? "member" : "learner"}>{member ? "Community member" : "Learner"}</RoleBadge>
+            {!member && <RoleBadge tier="learner">Learner</RoleBadge>}
             {divisionName && <span className="chip">{divisionName}</span>}
           </div>
         </div>
