@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api-client";
 import { Avatar, fmtDate } from "@/components/ui/misc";
+import { VerifiedTick } from "@/components/ui/role-badge";
 import { Act } from "@/components/ui/act";
 import { ReportButton } from "./report-button";
 
@@ -95,7 +96,7 @@ function CommentView({ n, ctx, depth }: { n: Node; ctx: Ctx; depth: number }) {
         <Avatar name={n.author.name} src={n.author.avatarUrl} />
         <span>
           <Link href={`/members/${n.author.slug}`}><b>{n.author.name}</b></Link>{" "}
-          {n.author.isMember && <span className="chip" style={{ height: 18, fontSize: "0.62rem" }}>Member</span>}
+          {n.author.isMember && <VerifiedTick size={14} />}
           <span className="muted small"> · {fmtDate(n.createdAt)}</span>
         </span>
         <span className="kind-tag" style={{ marginLeft: "auto" }}>{label}</span>

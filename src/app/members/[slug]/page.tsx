@@ -7,7 +7,7 @@ import { getMember } from "@/server/profiles";
 import { activityGrid, memberActivity, type Badge } from "@/server/member-activity";
 import { Avatar, fmtDate } from "@/components/ui/misc";
 import { PROFILE_INTERESTS } from "@/lib/constants";
-import { RoleBadge } from "@/components/ui/role-badge";
+import { RoleBadge, VerifiedTick } from "@/components/ui/role-badge";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +39,7 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
       <div className="container profile-grid">
         <aside className="profile-side">
           <Avatar name={p.name} src={p.avatarUrl} size="xl" />
-          <h1>{p.name}</h1>
+          <h1><span>{p.name}</span>{p.isMember && <VerifiedTick size={20} />}</h1>
           <p className="profile-handle mono">@{p.slug}</p>
           <div className="chips">
             {p.titles.map((t) => <RoleBadge key={t} tier="lead">{t}</RoleBadge>)}

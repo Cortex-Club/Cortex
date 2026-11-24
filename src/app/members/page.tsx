@@ -5,6 +5,7 @@ import { PROFILE_INTERESTS } from "@/lib/constants";
 import { listMembers } from "@/server/profiles";
 import { Avatar, Empty, FilterForm, Pagination } from "@/components/ui/misc";
 import { PageHead } from "@/components/ui/page-head";
+import { VerifiedTick } from "@/components/ui/role-badge";
 import { RoleBadge } from "@/components/ui/role-badge";
 
 export const metadata: Metadata = { title: "Member directory", description: "Meet CORTEX community members working across AI, machine learning and related fields." };
@@ -43,7 +44,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
                   <Avatar name={m.name} src={m.avatarUrl} size="lg" />
                   <span className={`mem-status${m.isMember ? " on" : ""}`}>{m.isMember ? "Member" : "Registered"}</span>
                 </div>
-                <h3 className="mem-name"><Link href={`/members/${m.slug}`} className="mem-link">{m.name}</Link></h3>
+                <h3 className="mem-name"><Link href={`/members/${m.slug}`} className="mem-link">{m.name}</Link>{m.isMember && <VerifiedTick size={16} />}</h3>
                 <p className="mem-meta">{[m.branch, m.academicYear, m.division?.name].filter(Boolean).join(" · ") || "CORTEX"}</p>
                 {m.titles[0] && <p className="mem-title"><RoleBadge tier="lead" size="sm">{m.titles[0]}</RoleBadge></p>}
                 {m.bio && <p className="mem-bio">{m.bio}</p>}
