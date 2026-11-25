@@ -132,8 +132,8 @@ export async function importAvatar(userId: string, url: string | null | undefine
   }
 }
 
-/** Whether any stored content still shows /media/<filename>: photos, covers, article and comment text, events, site settings. */
-export async function mediaInUse(filename: string): Promise<boolean> {
+/** Where stored content still shows /media/<filename> (empty when nowhere): photos, covers, articles, comments, events, site settings. */
+export async function mediaInUse(filename: string): Promise<string[]> {
   const ref = `/media/${filename}`;
   const has = { contains: ref };
   const counts = await Promise.all([
@@ -146,7 +146,8 @@ export async function mediaInUse(filename: string): Promise<boolean> {
     db.leadershipEntry.count({ where: { photoUrl: ref } }),
     db.siteSetting.count({ where: { value: has } }),
   ]);
-  return counts.some((n) => n > 0);
+  const places = ["profile photos", "articles", "article history", "comments", "announcements", "events", "the team page", "homepage settings"];
+  return places.filter((_, i) => counts[i] > 0);
 }
 
 /**
@@ -155,7 +156,7 @@ export async function mediaInUse(filename: string): Promise<boolean> {
  */
 export async function deleteUnusedMedia(url: string | null | undefined, uploaderIds: string[]) {
   const name = url?.match(/^\/media\/([\w-]+\.(?:png|jpg|webp|gif))$/)?.[1];
-  if (!name || (await mediaInUse(name))) return;
+  if (!name || (await mediaInUse(name)).length) return;
   const { count } = await db.mediaAsset.deleteMany({ where: { filename: name, uploaderId: { in: uploaderIds } } });
   if (count) await fs.rm(path.join(/*turbopackIgnore: true*/ UPLOAD_DIR, name), { force: true });
 }

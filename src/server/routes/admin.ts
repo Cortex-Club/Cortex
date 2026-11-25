@@ -10,7 +10,7 @@ import { parseList, slugify, toList, uniqueSlug } from "@/lib/utils";
 import { CHOICE_TYPES, QUESTION_TYPES, type QuestionType } from "@/lib/constants";
 import { body, need, ok, router } from "../core";
 import { decideApplication, appAnswers } from "../membership";
-import { UPLOAD_DIR } from "../media";
+import { UPLOAD_DIR, mediaInUse } from "../media";
 import { SETTING_DEFAULTS } from "../site";
 import { twoFactorOff } from "../two-factor";
 import { profileSchema, updateProfile } from "../profile-update";
@@ -752,6 +752,9 @@ admin.delete("/media/:id", async (c) => {
   const v = need(c, "site.manage");
   const m = await db.mediaAsset.findUnique({ where: { id: c.req.param("id") }, select: { id: true, filename: true } });
   if (!m) throw new HttpError(404, "Asset not found.");
+  // Deleting an image that is still shown leaves broken pictures behind (a team card lost its photo this way).
+  const usedIn = await mediaInUse(m.filename);
+  if (usedIn.length) throw new HttpError(409, `This image is still used in ${usedIn.join(", ")}. Replace or remove it there first.`);
   await db.mediaAsset.delete({ where: { id: m.id } });
   await fs.rm(path.join(/*turbopackIgnore: true*/ UPLOAD_DIR, path.basename(m.filename)), { force: true });
   await audit(v.id, "media.upload", { type: "media", id: m.filename }, { op: "delete" });

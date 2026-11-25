@@ -1087,6 +1087,17 @@ d("CORTEX API", () => {
       expect(await status(second)).toBe(200);
       expect((await b.c.patch("/api/me/profile", { avatarUrl: null })).status).toBe(200);
       expect(await status(second)).toBe(200); // b did not upload it, so b's change never deletes it
+
+      // Admin → Media refuses to delete an image that is still shown, and deletes it once nothing shows it.
+      const asset = await db.mediaAsset.findFirstOrThrow({ where: { filename: second.slice(7) } });
+      expect((await b.c.patch("/api/me/profile", { avatarUrl: second })).status).toBe(200);
+      const blocked = await admin.del(`/api/admin/media/${asset.id}`);
+      expect(blocked.status).toBe(409);
+      expect(JSON.stringify(blocked.data)).toContain("profile photos");
+      expect(await status(second)).toBe(200);
+      expect((await b.c.patch("/api/me/profile", { avatarUrl: null })).status).toBe(200);
+      expect((await admin.del(`/api/admin/media/${asset.id}`)).status).toBe(200);
+      expect(await status(second)).toBe(404);
     });
   });
 

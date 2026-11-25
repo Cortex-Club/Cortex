@@ -25,7 +25,7 @@ export default async function Media() {
             <figcaption className="small" style={{ marginTop: 8 }}>
               <div className="mono" title={`/media/${m.filename}`} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", userSelect: "all", cursor: "text" }}>/media/{m.filename}</div>
               <div className="muted" style={{ margin: "2px 0 8px" }}>{(m.size / 1024).toFixed(0)} KB · {fmtDate(m.createdAt)}</div>
-              <Act url={`/api/admin/media/${m.id}`} method="DELETE" confirm="Delete this file? Pages using it will show a broken image." className="btn sm danger">Delete</Act>
+              <Act url={`/api/admin/media/${m.id}`} method="DELETE" confirm="Delete this file? This cannot be undone." className="btn sm danger">Delete</Act>
             </figcaption>
           </figure>
         ))}
