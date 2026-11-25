@@ -146,10 +146,13 @@ export async function getTeam(year: number): Promise<TeamShowcaseMember[]> {
     .filter((p) => (p.profileSlug ? profiles.has(p.profileSlug) : p.name.trim()))
     .map((p) => {
       const pr = p.profileSlug ? profiles.get(p.profileSlug) : undefined;
+      // A linked card follows the profile exactly: a link the person removed must not fall back to the copy the
+      // entry kept from before it was linked. The entry's own fields only fill cards with no account.
+      const own = pr ?? { name: p.name, bio: p.bio, githubUrl: p.githubUrl, xUrl: p.xUrl, linkedinUrl: p.linkedinUrl, avatarUrl: null };
       return {
-        id: p.id, name: pr?.name ?? p.name, title: p.title, sortOrder: p.sortOrder, bio: pr?.bio ?? p.bio,
-        photoUrl: p.photoUrl ?? pr?.avatarUrl ?? null, githubUrl: pr?.githubUrl ?? p.githubUrl, xUrl: pr?.xUrl ?? p.xUrl, linkedinUrl: pr?.linkedinUrl ?? p.linkedinUrl,
-        profileSlug: pr ? p.profileSlug : null, interests: pr?.interests ?? [], division: pr?.division?.name ?? p.division?.name ?? null,
+        id: p.id, name: own.name, title: p.title, sortOrder: p.sortOrder, bio: own.bio || null,
+        photoUrl: p.photoUrl ?? own.avatarUrl ?? null, githubUrl: own.githubUrl || null, xUrl: own.xUrl || null, linkedinUrl: own.linkedinUrl || null,
+        profileSlug: pr ? p.profileSlug : null, interests: pr?.interests ?? [], division: pr ? pr.division?.name ?? null : p.division?.name ?? null,
         branch: pr?.branch ?? null, academicYear: pr?.academicYear ?? null,
       };
     });

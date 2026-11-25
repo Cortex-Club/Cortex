@@ -10,7 +10,7 @@ import { parseList, slugify, toList, uniqueSlug } from "@/lib/utils";
 import { CHOICE_TYPES, QUESTION_TYPES, type QuestionType } from "@/lib/constants";
 import { body, need, ok, router } from "../core";
 import { decideApplication, appAnswers } from "../membership";
-import { UPLOAD_DIR } from "../media";
+import { UPLOAD_DIR, mediaInUse } from "../media";
 import { SETTING_DEFAULTS } from "../site";
 import { twoFactorOff } from "../two-factor";
 import { profileSchema, updateProfile } from "../profile-update";
@@ -63,7 +63,7 @@ admin.patch("/users/:id/profile", async (c) => {
   const target = await db.user.findUnique({ where: { id: c.req.param("id") }, select: { id: true, profile: { select: { id: true } } } });
   if (!target?.profile) throw new HttpError(404, "User not found.");
   await outranks(v, target.id);
-  const r = await updateProfile(target.id, d, { canPickDivision: true });
+  const r = await updateProfile(target.id, d, { canPickDivision: true, by: v.id });
   await audit(v.id, "user.profile_edit", { type: "user", id: target.id }, { fields: Object.keys(d) });
   return ok(c, r);
 });
@@ -615,24 +615,27 @@ admin.put("/site/:key", async (c) => {
   return ok(c);
 });
 
-const announcementSchema = z.object({ title: z.string().trim().min(3).max(140), body: z.string().trim().min(5).max(4000), pinned: z.boolean().default(false), published: z.boolean().default(true), sendEmail: z.boolean().default(false) });
+const announcementSchema = z.object({ title: z.string().trim().min(3).max(140), body: z.string().trim().min(5).max(4000), pinned: z.boolean().default(false), published: z.boolean().default(true), sendEmail: z.boolean().default(false),
+  // Hours from now to keep it on the site; 0 = until removed; "keep" (editing) leaves the end time as it is.
+  showFor: z.enum(["keep", "0", "24", "72", "168", "336", "720"]).nullish() });
+const endsAt = (showFor: string | null | undefined) => (showFor === "keep" || showFor == null ? undefined : showFor === "0" ? null : new Date(Date.now() + Number(showFor) * 3_600_000));
 admin.get("/announcements", async (c) => {
   need(c, "site.manage");
   return c.json({ items: await db.announcement.findMany({ orderBy: { createdAt: "desc" }, take: 100 }) });
 });
 admin.post("/announcements", async (c) => {
   const v = need(c, "site.manage");
-  const { sendEmail, ...d } = await body(c, announcementSchema);
-  const a = await db.announcement.create({ data: { ...d, authorId: v.id, emailed: sendEmail && d.published } });
+  const { sendEmail, showFor, ...d } = await body(c, announcementSchema);
+  const a = await db.announcement.create({ data: { ...d, endsAt: endsAt(showFor), authorId: v.id, emailed: sendEmail && d.published } });
   await audit(v.id, "announcement.create", { type: "announcement", id: a.id }, { title: a.title, emailed: a.emailed });
   if (sendEmail && d.published) void blastAnnouncement(a.id, a.title, a.body);
   return ok(c, { id: a.id });
 });
 admin.put("/announcements/:id", async (c) => {
   const v = need(c, "site.manage");
-  const { sendEmail: _s, ...d } = await body(c, announcementSchema);
+  const { sendEmail: _s, showFor, ...d } = await body(c, announcementSchema);
   void _s;
-  const a = await db.announcement.update({ where: { id: c.req.param("id") }, data: d }).catch(() => null);
+  const a = await db.announcement.update({ where: { id: c.req.param("id") }, data: { ...d, endsAt: endsAt(showFor) } }).catch(() => null);
   if (!a) throw new HttpError(404, "Announcement not found.");
   await audit(v.id, "announcement.update", { type: "announcement", id: a.id });
   return ok(c);
@@ -752,6 +755,9 @@ admin.delete("/media/:id", async (c) => {
   const v = need(c, "site.manage");
   const m = await db.mediaAsset.findUnique({ where: { id: c.req.param("id") }, select: { id: true, filename: true } });
   if (!m) throw new HttpError(404, "Asset not found.");
+  // Deleting an image that is still shown leaves broken pictures behind (a team card lost its photo this way).
+  const usedIn = await mediaInUse(m.filename);
+  if (usedIn.length) throw new HttpError(409, `This image is still used in ${usedIn.join(", ")}. Replace or remove it there first.`);
   await db.mediaAsset.delete({ where: { id: m.id } });
   await fs.rm(path.join(/*turbopackIgnore: true*/ UPLOAD_DIR, path.basename(m.filename)), { force: true });
   await audit(v.id, "media.upload", { type: "media", id: m.filename }, { op: "delete" });

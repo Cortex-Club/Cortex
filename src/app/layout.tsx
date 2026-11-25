@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { Bricolage_Grotesque, Geist, JetBrains_Mono } from "next/font/google";
 import { SiteAnalytics } from "@/components/site/analytics";
 import { CookieConsent } from "@/components/site/cookie-consent";
 import { getAnnouncements } from "@/server/site";
-import { appUrl } from "@/lib/utils";
+import { NOTICE_COOKIE, appUrl } from "@/lib/utils";
+import { NoticeBar } from "@/components/site/notice-bar";
 import { SiteHeader } from "@/components/site/header";
 import { Loader } from "@/components/site/loader";
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
@@ -42,6 +43,7 @@ if(!rm&&!skip&&(location.pathname==='/'||!seen)){d.setAttribute('data-loader','1
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [latest] = await getAnnouncements(1).catch(() => []);
   const nonce = (await headers()).get("x-nonce") ?? undefined; // set by proxy.ts in production
+  const closed = (await cookies()).get(NOTICE_COOKIE)?.value;
   return (
     <html lang="en" data-theme="dark" className={`${display.variable} ${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
@@ -53,9 +55,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <div className="grain" aria-hidden="true" />
         <SmoothScroll />
         <a className="skip-link" href="#main">Skip to content</a>
-        {latest?.pinned && (
-          <div className="announce" role="note"><b>Notice</b><span>{latest.title}</span></div>
-        )}
+        {latest?.pinned && latest.id !== closed && <NoticeBar key={latest.id} id={latest.id} title={latest.title} body={latest.body} />}
         <SiteHeader />
         <main id="main">{children}</main>
         <JsonLd data={{ "@graph": [ORG, { "@type": "WebSite", "@id": abs("/#site"), name: "CORTEX", url: abs("/"), publisher: { "@id": ORG["@id"] }, inLanguage: "en-IN" }] }} />

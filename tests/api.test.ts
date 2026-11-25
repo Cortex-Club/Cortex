@@ -313,6 +313,54 @@ d("CORTEX API", () => {
       await admin.del(`/api/admin/leadership/${row.id}`);
     });
 
+    it("shows a notice for the time chosen, and hides it from anyone who closed it", async () => {
+      const title = `Timed notice ${uniq()}`;
+      const created = await admin.post("/api/admin/announcements", { title, body: "Room change for this week.", pinned: true, published: true, showFor: "24" });
+      expect(created.status).toBe(200);
+      const id = created.data.id as string;
+      const endsAt = async () => (await db.announcement.findUniqueOrThrow({ where: { id } })).endsAt;
+      const in24h = (await endsAt())!.getTime() - Date.now();
+      expect(in24h).toBeGreaterThan(23.9 * 3_600_000);
+      expect(in24h).toBeLessThanOrEqual(24 * 3_600_000);
+      const home = (cookie = "") => fetch(`${BASE}/`, { headers: { Cookie: cookie } }).then((r) => r.text());
+      expect(await home()).toContain(title);
+      expect(await home(`cortex-notice-closed=${id}`)).not.toContain(title); // closed by this visitor
+
+      // Editing with "keep" leaves the end time; "0" means until removed.
+      const before = await endsAt();
+      expect((await admin.put(`/api/admin/announcements/${id}`, { title, body: "Room change for this week.", pinned: true, published: true, showFor: "keep" })).status).toBe(200);
+      expect(await endsAt()).toEqual(before);
+      expect((await admin.put(`/api/admin/announcements/${id}`, { title, body: "Room change for this week.", pinned: true, published: true, showFor: "0" })).status).toBe(200);
+      expect(await endsAt()).toBeNull();
+
+      // Once the time is up it is gone from the site.
+      await db.announcement.update({ where: { id }, data: { endsAt: new Date(Date.now() - 1000) } });
+      expect(await home()).not.toContain(title);
+      await admin.del(`/api/admin/announcements/${id}`);
+    });
+
+    it("keeps a linked team card in step with the profile, never falling back to the entry's old links", async () => {
+      const member = await registerVerified("Linked Card");
+      const year = new Date().getFullYear() + 4;
+      const stale = `https://www.linkedin.com/in/stale-${uniq()}`;
+      const fresh = `https://www.linkedin.com/in/fresh-${uniq()}`;
+      const created = await admin.post("/api/admin/leadership", { group: "leadership", title: `Card Seat ${uniq()}`, name: "Old Name", linkedinUrl: stale, profileSlug: member.slug, visible: true, sortOrder: 0, year });
+      expect(created.status).toBe(200);
+      const page = () => fetch(`${BASE}/team?year=${year}`).then((r) => r.text());
+
+      expect((await member.c.patch("/api/me/profile", { linkedinUrl: fresh })).status).toBe(200);
+      let html = await page();
+      expect(html).toContain(fresh);
+      expect(html).not.toContain(stale);
+
+      // Removing the link from the profile removes it from the card too.
+      expect((await member.c.patch("/api/me/profile", { linkedinUrl: null })).status).toBe(200);
+      html = await page();
+      expect(html).not.toContain(fresh);
+      expect(html).not.toContain(stale);
+      await admin.del(`/api/admin/leadership/${created.data.id}`);
+    });
+
     it("files entries under a team year: a future team is on /team as upcoming, but not on the homepage or profile tags", async () => {
       const now = new Date().getFullYear();
       const future = now + 3;
@@ -1058,6 +1106,46 @@ d("CORTEX API", () => {
       expect((await fetch(`${BASE}${ok.data.url}`)).status).toBe(200);
       expect((await send(Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"), "x.png", "image/png")).status).toBe(415);
       expect((await send(Buffer.from("<?php echo 1;"), "x.jpg", "image/jpeg")).status).toBe(415);
+    });
+
+    it("deletes a removed or replaced profile photo, unless it is still shown or belongs to someone else", async () => {
+      const a = await registerVerified("Photo Owner");
+      const b = await registerVerified("Photo Borrower");
+      const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+      const upload = async () => {
+        const form = new FormData();
+        form.append("file", new File([new Uint8Array(png)], "me.png", { type: "image/png" }));
+        const res = await fetch(`${BASE}/api/me/upload`, { method: "POST", headers: { Cookie: a.c.cookie, Origin: BASE }, body: form });
+        return (await res.json()).url as string;
+      };
+      const status = async (url: string) => (await fetch(`${BASE}${url}`)).status;
+
+      // Removing the photo deletes the upload.
+      const first = await upload();
+      expect((await a.c.patch("/api/me/profile", { avatarUrl: first })).status).toBe(200);
+      expect((await a.c.patch("/api/me/profile", { avatarUrl: null })).status).toBe(200);
+      expect(await status(first)).toBe(404);
+      expect(await db.mediaAsset.count({ where: { filename: first.slice(7) } })).toBe(0);
+
+      // Replacing it keeps the file while someone else's profile still shows it; their removing it deletes nothing.
+      const second = await upload();
+      expect((await a.c.patch("/api/me/profile", { avatarUrl: second })).status).toBe(200);
+      expect((await b.c.patch("/api/me/profile", { avatarUrl: second })).status).toBe(200);
+      expect((await a.c.patch("/api/me/profile", { avatarUrl: "/avatars/a01.svg" })).status).toBe(200);
+      expect(await status(second)).toBe(200);
+      expect((await b.c.patch("/api/me/profile", { avatarUrl: null })).status).toBe(200);
+      expect(await status(second)).toBe(200); // b did not upload it, so b's change never deletes it
+
+      // Admin → Media refuses to delete an image that is still shown, and deletes it once nothing shows it.
+      const asset = await db.mediaAsset.findFirstOrThrow({ where: { filename: second.slice(7) } });
+      expect((await b.c.patch("/api/me/profile", { avatarUrl: second })).status).toBe(200);
+      const blocked = await admin.del(`/api/admin/media/${asset.id}`);
+      expect(blocked.status).toBe(409);
+      expect(JSON.stringify(blocked.data)).toContain("profile photos");
+      expect(await status(second)).toBe(200);
+      expect((await b.c.patch("/api/me/profile", { avatarUrl: null })).status).toBe(200);
+      expect((await admin.del(`/api/admin/media/${asset.id}`)).status).toBe(200);
+      expect(await status(second)).toBe(404);
     });
   });
 

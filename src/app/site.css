@@ -4,7 +4,7 @@
 /* The footer always starts below the fold, so content streaming in after the loading skeleton pushes it down
    off-screen instead of visibly (that jump scored 0.39 layout shift, "poor"). Less the header above it, or every short
    page (dashboard, admin, sign-in) scrolled by a pointless 65px. */
-#main { min-height: calc(100svh - var(--header-h)); }
+#main { min-height: calc(100svh - var(--header-h) - var(--notice-h)); }
 
 .scene-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 .scene-bg canvas { display: block; }
@@ -50,8 +50,33 @@ html[data-loader="1"] .loader { position: fixed; inset: 0; z-index: 90; display:
 .ld-tag span, .ld-meta { opacity: 0; }
 
 /* ── Announcement ── */
-.announce { position: relative; z-index: 41; display: flex; justify-content: center; gap: 12px; padding: 9px 16px; font-size: 0.82rem; background: var(--accent-fill); color: var(--accent-fg); }
-.announce b { font: 600 0.7rem/1.6 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; }
+/* Site notice: a fixed label, a line that runs across (pauses on hover or focus), and a close button. */
+:root:has(.announce) { --notice-h: 38px; }
+.announce { position: relative; z-index: 41; display: flex; align-items: center; gap: 14px; padding: 0 4px 0 16px; height: 38px; font-size: 0.84rem;
+  background: var(--accent-fill); color: var(--accent-fg); overflow: hidden; }
+.announce b { flex: none; display: inline-flex; align-items: center; gap: 8px; font: 600 0.7rem/1 var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; }
+.announce b::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: announce-pulse 1.8s ease-in-out infinite; }
+.announce-track { flex: 1; min-width: 0; overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 40px), transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 40px), transparent); }
+.announce-run { display: flex; width: max-content; animation: announce-run 38s linear infinite; }
+.announce:hover .announce-run, .announce:focus-within .announce-run { animation-play-state: paused; }
+.announce-item { display: inline-flex; align-items: baseline; gap: 10px; padding-right: 72px; white-space: nowrap; }
+.announce-item strong { font-weight: 600; }
+.announce-item > span { opacity: 0.88; }
+.announce-close { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; transition: background-color .2s; }
+.announce-close:hover { background: rgb(255 255 255 / 0.16); }
+.announce-close:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+@keyframes announce-run { to { transform: translateX(-50%); } }
+@keyframes announce-pulse { 50% { opacity: 0.35; } }
+/* Reduced motion: no running text or pulse; one line, cut with an ellipsis (the full text is in the tooltip). */
+@media (prefers-reduced-motion: reduce) {
+  .announce-run { animation: none; width: auto; }
+  .announce-run > [aria-hidden] { display: none; }
+  .announce-item { display: block; overflow: hidden; text-overflow: ellipsis; padding-right: 0; }
+  .announce b::before { animation: none; }
+}
+@media (max-width: 560px) { .announce { gap: 10px; padding-left: 12px; font-size: 0.8rem; } }
 
 /* ── Header: one full-width bar ── */
 /* Logo far left, links centred, actions far right, a hairline underneath. Public pages: clear at the top of the page,
