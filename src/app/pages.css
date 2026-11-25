@@ -1065,7 +1065,7 @@ details[open]::details-content { block-size: auto; }
 .app-main article.review { padding: 24px 26px 0; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--fg) 1.5%, transparent); }
 .app-main article.review + article.review { margin-top: 20px; }
 .app-main .answers-grid dt, .app-main .answers-grid dd { border-top: 0; padding: 7px 0; }
-.app-main .answers-grid { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hair); }
+.app-main .answers-grid { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hair); column-gap: 20px; }
 .app-main .review .review-actions { margin: 16px -26px 0; padding: 14px 26px; border-radius: 0 0 10px 10px; }
 
 /* An opened list row (users, divisions, team page, research): its content is inset as a quiet card, and the
@@ -1104,3 +1104,13 @@ details[open]::details-content { block-size: auto; }
   .nav-brand .brand { padding-block: 15px; margin-block: -15px; }
   .footer-legal a, .footer-legal .cookie-settings-link { display: inline-block; padding-block: 12px; margin-block: -12px; }
 }
+
+/* Desktop working sheet: it scrolls itself, and a sticky element stops at its padding edge, so the Reject/Select
+   bar and the Save bar parked 64px above the bottom with content scrolling past underneath. The bottom breathing
+   room becomes a spacer after the content instead, so sticky bars sit on the true bottom edge. */
+@media (min-width: 901px) {
+  .app-main { padding-bottom: 0; }
+  .app-main::after { content: ""; display: block; height: var(--s-8); }
+}
+/* The ✕ that removes a tag was a 10×15px target: bigger hit area, same look. */
+.chip .linkish { padding: 8px; margin: -8px -8px -8px -2px; }
