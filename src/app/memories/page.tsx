@@ -12,7 +12,7 @@ export default async function MemoriesPage() {
   return (
     <>
       <PageHead kind="events" eyebrow="Archive" title="Memories">
-        One album per event, newest first. Hover a photo to bring it into colour.
+        One album per event, newest first.
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
         {memories.length ? <MemoryShelf memories={memories} layout="grid" /> : <div className="empty">Photos from past events will appear here.</div>}

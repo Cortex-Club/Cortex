@@ -562,7 +562,7 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
 .seats-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); }
 .seats-role { font: 600 clamp(1.1rem, 1.8vw, 1.45rem)/1.2 var(--font-display); letter-spacing: -0.02em; }
 .seats-div { font: 500 0.7rem/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.mem-bio { margin: 6px 0 0; font-size: 0.9rem; color: color-mix(in srgb, var(--fg) 82%, transparent); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mem-bio { margin: 6px 0 0; font-size: 0.9rem; color: color-mix(in srgb, var(--fg) 86%, transparent); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .mem-skills { margin: auto 0 0; padding-top: 10px; border-top: 1px dashed var(--line); font: 400 0.74rem/1.4 var(--font-mono); color: var(--muted); }
 .mem-interests { position: relative; z-index: 1; } /* above the card-wide link so the chips stay clickable */
 
@@ -1088,4 +1088,19 @@ details[open]::details-content { block-size: auto; }
   .app-main article.review { padding: 18px 16px 0; }
   .app-main .review .review-actions { margin: 14px -16px 0; padding: 12px 16px; }
   .admin-shell details.panel:not(.create):not(.how)[open] > .inner { padding: 16px 14px 18px; }
+}
+
+/* ───────── Phones: readable labels and finger-sized targets ─────────
+   The mono caps labels (event type, dates, photo counts, research meta, stages, badges) sit at 9.5–11px on desktop,
+   which is hard to read on a phone: 12px from 700px down. */
+@media (max-width: 700px) {
+  .kind, .kind-tag, .res-meta, .stage-mark, .mem-status, .ps-top, .ps-count, .hero-stats dt,
+  .hero-kicker, .site-footer .footer-heading { font-size: 0.75rem; }
+  .role-badge.rb-sm { font-size: 0.68rem; }
+}
+/* Touch screens: the logo and the footer's legal links were 14–16px tall. A bigger hit area, same look:
+   padding grows the target, the matching negative margin keeps the layout where it was. */
+@media (pointer: coarse) {
+  .nav-brand .brand { padding-block: 15px; margin-block: -15px; }
+  .footer-legal a, .footer-legal .cookie-settings-link { display: inline-block; padding-block: 12px; margin-block: -12px; }
 }
