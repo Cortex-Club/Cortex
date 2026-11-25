@@ -313,6 +313,32 @@ d("CORTEX API", () => {
       await admin.del(`/api/admin/leadership/${row.id}`);
     });
 
+    it("shows a notice for the time chosen, and hides it from anyone who closed it", async () => {
+      const title = `Timed notice ${uniq()}`;
+      const created = await admin.post("/api/admin/announcements", { title, body: "Room change for this week.", pinned: true, published: true, showFor: "24" });
+      expect(created.status).toBe(200);
+      const id = created.data.id as string;
+      const endsAt = async () => (await db.announcement.findUniqueOrThrow({ where: { id } })).endsAt;
+      const in24h = (await endsAt())!.getTime() - Date.now();
+      expect(in24h).toBeGreaterThan(23.9 * 3_600_000);
+      expect(in24h).toBeLessThanOrEqual(24 * 3_600_000);
+      const home = (cookie = "") => fetch(`${BASE}/`, { headers: { Cookie: cookie } }).then((r) => r.text());
+      expect(await home()).toContain(title);
+      expect(await home(`cortex-notice-closed=${id}`)).not.toContain(title); // closed by this visitor
+
+      // Editing with "keep" leaves the end time; "0" means until removed.
+      const before = await endsAt();
+      expect((await admin.put(`/api/admin/announcements/${id}`, { title, body: "Room change for this week.", pinned: true, published: true, showFor: "keep" })).status).toBe(200);
+      expect(await endsAt()).toEqual(before);
+      expect((await admin.put(`/api/admin/announcements/${id}`, { title, body: "Room change for this week.", pinned: true, published: true, showFor: "0" })).status).toBe(200);
+      expect(await endsAt()).toBeNull();
+
+      // Once the time is up it is gone from the site.
+      await db.announcement.update({ where: { id }, data: { endsAt: new Date(Date.now() - 1000) } });
+      expect(await home()).not.toContain(title);
+      await admin.del(`/api/admin/announcements/${id}`);
+    });
+
     it("keeps a linked team card in step with the profile, never falling back to the entry's old links", async () => {
       const member = await registerVerified("Linked Card");
       const year = new Date().getFullYear() + 4;

@@ -254,6 +254,7 @@ model Announcement {
   pinned    Boolean  @default(false)
   published Boolean  @default(true)
   emailed   Boolean  @default(false)
+  endsAt    DateTime? // shown until then; null = until removed
   authorId  String?
   createdAt DateTime @default(now())
 }

@@ -47,5 +47,5 @@ export async function getLeadership(year: number) {
 }
 
 export async function getAnnouncements(take = 3) {
-  return db.announcement.findMany({ where: { published: true }, orderBy: [{ pinned: "desc" }, { createdAt: "desc" }], take });
+  return db.announcement.findMany({ where: { published: true, OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }] }, orderBy: [{ pinned: "desc" }, { createdAt: "desc" }], take });
 }

@@ -96,3 +96,6 @@ export function describeDevice(ua: string) {
   const os = /Android/.test(ua) ? "Android" : /iPhone|iPad|iPod/.test(ua) ? "iOS" : /Windows/.test(ua) ? "Windows" : /Mac OS X|Macintosh/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : "an unknown device";
   return `${browser} on ${os}`;
 }
+
+/** Cookie naming the notice someone closed; the layout reads it so the bar does not flash back. A new notice shows again. */
+export const NOTICE_COOKIE = "cortex-notice-closed";

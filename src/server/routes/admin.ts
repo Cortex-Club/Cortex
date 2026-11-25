@@ -615,24 +615,27 @@ admin.put("/site/:key", async (c) => {
   return ok(c);
 });
 
-const announcementSchema = z.object({ title: z.string().trim().min(3).max(140), body: z.string().trim().min(5).max(4000), pinned: z.boolean().default(false), published: z.boolean().default(true), sendEmail: z.boolean().default(false) });
+const announcementSchema = z.object({ title: z.string().trim().min(3).max(140), body: z.string().trim().min(5).max(4000), pinned: z.boolean().default(false), published: z.boolean().default(true), sendEmail: z.boolean().default(false),
+  // Hours from now to keep it on the site; 0 = until removed; "keep" (editing) leaves the end time as it is.
+  showFor: z.enum(["keep", "0", "24", "72", "168", "336", "720"]).nullish() });
+const endsAt = (showFor: string | null | undefined) => (showFor === "keep" || showFor == null ? undefined : showFor === "0" ? null : new Date(Date.now() + Number(showFor) * 3_600_000));
 admin.get("/announcements", async (c) => {
   need(c, "site.manage");
   return c.json({ items: await db.announcement.findMany({ orderBy: { createdAt: "desc" }, take: 100 }) });
 });
 admin.post("/announcements", async (c) => {
   const v = need(c, "site.manage");
-  const { sendEmail, ...d } = await body(c, announcementSchema);
-  const a = await db.announcement.create({ data: { ...d, authorId: v.id, emailed: sendEmail && d.published } });
+  const { sendEmail, showFor, ...d } = await body(c, announcementSchema);
+  const a = await db.announcement.create({ data: { ...d, endsAt: endsAt(showFor), authorId: v.id, emailed: sendEmail && d.published } });
   await audit(v.id, "announcement.create", { type: "announcement", id: a.id }, { title: a.title, emailed: a.emailed });
   if (sendEmail && d.published) void blastAnnouncement(a.id, a.title, a.body);
   return ok(c, { id: a.id });
 });
 admin.put("/announcements/:id", async (c) => {
   const v = need(c, "site.manage");
-  const { sendEmail: _s, ...d } = await body(c, announcementSchema);
+  const { sendEmail: _s, showFor, ...d } = await body(c, announcementSchema);
   void _s;
-  const a = await db.announcement.update({ where: { id: c.req.param("id") }, data: d }).catch(() => null);
+  const a = await db.announcement.update({ where: { id: c.req.param("id") }, data: { ...d, endsAt: endsAt(showFor) } }).catch(() => null);
   if (!a) throw new HttpError(404, "Announcement not found.");
   await audit(v.id, "announcement.update", { type: "announcement", id: a.id });
   return ok(c);
