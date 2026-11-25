@@ -313,6 +313,28 @@ d("CORTEX API", () => {
       await admin.del(`/api/admin/leadership/${row.id}`);
     });
 
+    it("keeps a linked team card in step with the profile, never falling back to the entry's old links", async () => {
+      const member = await registerVerified("Linked Card");
+      const year = new Date().getFullYear() + 4;
+      const stale = `https://www.linkedin.com/in/stale-${uniq()}`;
+      const fresh = `https://www.linkedin.com/in/fresh-${uniq()}`;
+      const created = await admin.post("/api/admin/leadership", { group: "leadership", title: `Card Seat ${uniq()}`, name: "Old Name", linkedinUrl: stale, profileSlug: member.slug, visible: true, sortOrder: 0, year });
+      expect(created.status).toBe(200);
+      const page = () => fetch(`${BASE}/team?year=${year}`).then((r) => r.text());
+
+      expect((await member.c.patch("/api/me/profile", { linkedinUrl: fresh })).status).toBe(200);
+      let html = await page();
+      expect(html).toContain(fresh);
+      expect(html).not.toContain(stale);
+
+      // Removing the link from the profile removes it from the card too.
+      expect((await member.c.patch("/api/me/profile", { linkedinUrl: null })).status).toBe(200);
+      html = await page();
+      expect(html).not.toContain(fresh);
+      expect(html).not.toContain(stale);
+      await admin.del(`/api/admin/leadership/${created.data.id}`);
+    });
+
     it("files entries under a team year: a future team is on /team as upcoming, but not on the homepage or profile tags", async () => {
       const now = new Date().getFullYear();
       const future = now + 3;
