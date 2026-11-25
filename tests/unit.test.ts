@@ -18,7 +18,8 @@ import { checkAnswer } from "@/server/profile-update";
 import { body, errorHandler, originGuard, type Env } from "@/server/core";
 import { hostMatches } from "@/server/routes/problems";
 import { AVATAR_PRESETS } from "@/lib/avatars";
-import { avatarSource, sniffImage } from "@/server/media";
+import { avatarSource, sniffImage, stripMetadata } from "@/server/media";
+import sharp from "sharp";
 
 import { databaseSsl } from "@/lib/db";
 
@@ -446,5 +447,34 @@ describe("database TLS", () => {
   it("keeps a local database plain and honours the explicit escape hatch", () => {
     for (const h of ["localhost", "127.0.0.1", "::1", "[::1]"]) expect(databaseSsl(h, { DATABASE_CA_CERT: "x" })).toBe(false);
     expect(databaseSsl("db.example.com", { DATABASE_SSL: "off" })).toBe(false);
+  });
+});
+
+describe("uploaded photo metadata", () => {
+  // A phone photo: GPS position and camera in EXIF, stored sideways with orientation 6 ("rotate 90° to view").
+  const phonePhoto = (format: "jpeg" | "png" | "webp") =>
+    sharp({ create: { width: 40, height: 20, channels: 3, background: "#c00" } })
+      .withMetadata({ orientation: 6 }).withExif({ IFD0: { Make: "PhonePhone" }, IFD3: { GPSLatitudeRef: "N", GPSLatitude: "28/1 36/1 0/1" } })
+      [format]().toBuffer();
+
+  it("removes EXIF (GPS, camera) from JPEG, PNG and WebP and keeps the format", async () => {
+    for (const [format, ext] of [["jpeg", "jpg"], ["png", "png"], ["webp", "webp"]] as const) {
+      const raw = await phonePhoto(format);
+      expect((await sharp(raw).metadata()).exif, `${ext} fixture has EXIF`).toBeTruthy();
+      const out = await stripMetadata(raw, ext);
+      const meta = await sharp(out).metadata();
+      expect(meta.exif, ext).toBeUndefined();
+      expect(meta.xmp, ext).toBeUndefined();
+      expect(meta.format).toBe(format);
+      expect(out.includes(Buffer.from("PhonePhone")), ext).toBe(false);
+    }
+  });
+  it("turns a sideways phone photo upright before dropping its orientation flag", async () => {
+    const meta = await sharp(await stripMetadata(await phonePhoto("jpeg"), "jpg")).metadata();
+    expect([meta.width, meta.height]).toEqual([20, 40]);
+    expect(meta.orientation).toBeUndefined();
+  });
+  it("refuses bytes that only look like an image", async () => {
+    await expect(stripMetadata(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]), "png")).rejects.toMatchObject({ status: 415 });
   });
 });

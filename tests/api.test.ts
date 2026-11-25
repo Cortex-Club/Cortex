@@ -1059,6 +1059,35 @@ d("CORTEX API", () => {
       expect((await send(Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"), "x.png", "image/png")).status).toBe(415);
       expect((await send(Buffer.from("<?php echo 1;"), "x.jpg", "image/jpeg")).status).toBe(415);
     });
+
+    it("deletes a removed or replaced profile photo, unless it is still shown or belongs to someone else", async () => {
+      const a = await registerVerified("Photo Owner");
+      const b = await registerVerified("Photo Borrower");
+      const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+      const upload = async () => {
+        const form = new FormData();
+        form.append("file", new File([new Uint8Array(png)], "me.png", { type: "image/png" }));
+        const res = await fetch(`${BASE}/api/me/upload`, { method: "POST", headers: { Cookie: a.c.cookie, Origin: BASE }, body: form });
+        return (await res.json()).url as string;
+      };
+      const status = async (url: string) => (await fetch(`${BASE}${url}`)).status;
+
+      // Removing the photo deletes the upload.
+      const first = await upload();
+      expect((await a.c.patch("/api/me/profile", { avatarUrl: first })).status).toBe(200);
+      expect((await a.c.patch("/api/me/profile", { avatarUrl: null })).status).toBe(200);
+      expect(await status(first)).toBe(404);
+      expect(await db.mediaAsset.count({ where: { filename: first.slice(7) } })).toBe(0);
+
+      // Replacing it keeps the file while someone else's profile still shows it; their removing it deletes nothing.
+      const second = await upload();
+      expect((await a.c.patch("/api/me/profile", { avatarUrl: second })).status).toBe(200);
+      expect((await b.c.patch("/api/me/profile", { avatarUrl: second })).status).toBe(200);
+      expect((await a.c.patch("/api/me/profile", { avatarUrl: "/avatars/a01.svg" })).status).toBe(200);
+      expect(await status(second)).toBe(200);
+      expect((await b.c.patch("/api/me/profile", { avatarUrl: null })).status).toBe(200);
+      expect(await status(second)).toBe(200); // b did not upload it, so b's change never deletes it
+    });
   });
 
   describe("usernames, welcome step and profile titles", () => {

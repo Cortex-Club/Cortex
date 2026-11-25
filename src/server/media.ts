@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import sharp from "sharp";
 import { db } from "@/lib/db";
 import { HttpError } from "@/lib/auth";
 import { randomToken } from "@/lib/crypto";
@@ -26,8 +27,25 @@ export function sniffImage(buf: Buffer): { ext: string; mime: string } | null {
   return null;
 }
 
-/** Save an already-sniffed image and return its file name (served at /media/<name>). */
-export async function storeImage(buf: Buffer, kind: { ext: string; mime: string }, meta: { originalName: string; uploaderId: string; alt?: string }) {
+/**
+ * Re-encode an image without its metadata. Phone photos carry EXIF (GPS position, time, device) and editors add
+ * XMP; /media is public, so a profile photo taken at home could give the address away. The pixels are turned
+ * upright first, since dropping EXIF also drops the orientation flag. Same format out as in; animation kept.
+ * A file that does not decode is refused. The pixel cap stops decompression bombs (a small file, a huge canvas).
+ */
+export async function stripMetadata(buf: Buffer, ext: string): Promise<Buffer> {
+  try {
+    const img = sharp(buf, { animated: true, limitInputPixels: 50_000_000 }).autoOrient();
+    const out = ext === "jpg" ? img.jpeg({ quality: 90, mozjpeg: true }) : ext === "png" ? img.png() : ext === "webp" ? img.webp({ quality: 90 }) : img.gif();
+    return await out.toBuffer(); // sharp writes no metadata unless asked (keepMetadata/withMetadata)
+  } catch {
+    throw new HttpError(415, "That image could not be read. Try saving it again as PNG or JPEG.");
+  }
+}
+
+/** Save an already-sniffed image without its metadata and return its file name (served at /media/<name>). */
+export async function storeImage(raw: Buffer, kind: { ext: string; mime: string }, meta: { originalName: string; uploaderId: string; alt?: string }) {
+  const buf = await stripMetadata(raw, kind.ext);
   const name = `${randomToken(12)}.${kind.ext}`;
   const asset = { filename: name, originalName: meta.originalName.slice(0, 120), mime: kind.mime, size: buf.length, uploaderId: meta.uploaderId, alt: meta.alt?.slice(0, 200) };
   try {
@@ -104,4 +122,32 @@ export async function importAvatar(userId: string, url: string | null | undefine
   } catch {
     return null;
   }
+}
+
+/** Whether any stored content still shows /media/<filename>: photos, covers, article and comment text, events, site settings. */
+export async function mediaInUse(filename: string): Promise<boolean> {
+  const ref = `/media/${filename}`;
+  const has = { contains: ref };
+  const counts = await Promise.all([
+    db.profile.count({ where: { avatarUrl: ref } }),
+    db.post.count({ where: { OR: [{ coverUrl: ref }, { content: has }] } }),
+    db.postRevision.count({ where: { content: has } }),
+    db.comment.count({ where: { body: has } }),
+    db.announcement.count({ where: { body: has } }),
+    db.event.count({ where: { OR: [{ coverImage: ref }, { photos: has }] } }),
+    db.leadershipEntry.count({ where: { photoUrl: ref } }),
+    db.siteSetting.count({ where: { value: has } }),
+  ]);
+  return counts.some((n) => n > 0);
+}
+
+/**
+ * Delete an uploaded image (database row and any legacy disk copy) once nothing shows it. Only files uploaded by
+ * one of `uploaderIds`, so pointing your own photo at someone else's image and then removing it deletes nothing.
+ */
+export async function deleteUnusedMedia(url: string | null | undefined, uploaderIds: string[]) {
+  const name = url?.match(/^\/media\/([\w-]+\.(?:png|jpg|webp|gif))$/)?.[1];
+  if (!name || (await mediaInUse(name))) return;
+  const { count } = await db.mediaAsset.deleteMany({ where: { filename: name, uploaderId: { in: uploaderIds } } });
+  if (count) await fs.rm(path.join(/*turbopackIgnore: true*/ UPLOAD_DIR, name), { force: true });
 }

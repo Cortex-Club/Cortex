@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { HttpError } from "@/lib/auth";
 import { PROFILE_INTERESTS } from "@/lib/constants";
 import { isAvatarPath } from "@/lib/avatars";
+import { deleteUnusedMedia } from "./media";
 import { parseList, slugify, toList, uniqueSlug } from "@/lib/utils";
 
 // Profile edits shared by the owner (PATCH /api/me/profile, POST /api/me/welcome) and admins
@@ -74,7 +75,7 @@ export async function usernameAvailable(username: string, userId?: string) {
  * Validate and save a profile edit. `canPickDivision` is the caller's right to set a division; `extra` lets
  * the welcome step write its own columns in the same update.
  */
-export async function updateProfile(userId: string, d: ProfileInput, opts: { canPickDivision: boolean; extra?: { onboardingAnswers?: string; onboardedAt?: Date } }) {
+export async function updateProfile(userId: string, d: ProfileInput, opts: { canPickDivision: boolean; by?: string; extra?: { onboardingAnswers?: string; onboardedAt?: Date } }) {
   const { skills, interests, divisionId, username, ...rest } = d;
   const current = await db.profile.findUniqueOrThrow({ where: { userId }, select: { slug: true, interests: true, avatarUrl: true } });
   let savedInterests: string[] | undefined;
@@ -112,6 +113,9 @@ export async function updateProfile(userId: string, d: ProfileInput, opts: { can
     if (rename && (e as { code?: string }).code === "P2002") throw new HttpError(409, "That username is taken.", { username: "That username is taken. Try another." });
     throw e;
   }
+  // A replaced or removed photo leaves nothing behind: its upload goes once nothing else shows it. An admin may have
+  // uploaded it for them (by), so either uploader counts.
+  if (rest.avatarUrl !== undefined && rest.avatarUrl !== current.avatarUrl) await deleteUnusedMedia(current.avatarUrl, [userId, ...(opts.by ? [opts.by] : [])]);
   return { username: rename ? username : current.slug };
 }
 

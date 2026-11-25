@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { HttpError } from "@/lib/auth";
 import { ADMIN_ROLE_KEYS } from "@/lib/permissions";
 import { parseJson, parseList } from "@/lib/utils";
+import { deleteUnusedMedia } from "./media";
 
 /**
  * Everything the platform holds about one person, for "Download my data". Their own records only: never
@@ -65,13 +66,8 @@ export async function deleteAccount(userId: string) {
   if (leads > 0) throw new HttpError(409, "You lead a team. Hand the lead role to someone else, or archive the team, before deleting your account.");
 
   const gone = `deleted-${userId}`;
-  // Their uploads (avatars, the imported provider photo) go too, except images their retained articles still show.
-  const posts = await db.post.findMany({ where: { authorId: userId }, select: { coverUrl: true, content: true } });
-  const used = posts.map((p) => `${p.coverUrl ?? ""}\n${p.content}`).join("\n");
-  const uploads = await db.mediaAsset.findMany({ where: { uploaderId: userId }, select: { id: true, filename: true } });
-  const drop = uploads.filter((a) => !used.includes(`/media/${a.filename}`)).map((a) => a.id);
+  const uploads = await db.mediaAsset.findMany({ where: { uploaderId: userId }, select: { filename: true } });
   await db.$transaction([
-    db.mediaAsset.deleteMany({ where: { id: { in: drop } } }),
     db.session.deleteMany({ where: { userId } }),
     db.oAuthAccount.deleteMany({ where: { userId } }),
     db.emailToken.deleteMany({ where: { userId } }),
@@ -99,4 +95,8 @@ export async function deleteAccount(userId: string) {
       data: { email: `${gone}@deleted.invalid`, passwordHash: null, emailVerifiedAt: null, accountStatus: "deleted", membershipStatus: "none", emailPrefs: "{}", lastLoginAt: null, totpSecret: null, totpEnabledAt: null, totpLastStep: null, recoveryCodes: "[]" },
     }),
   ]);
+  // Their uploads (profile photo, the imported provider photo) go too, now that the profile above no longer shows
+  // them. Anything still shown elsewhere stays: covers of their retained articles, and event posters or site images
+  // an officer uploaded for everyone.
+  for (const a of uploads) await deleteUnusedMedia(`/media/${a.filename}`, [userId]);
 }

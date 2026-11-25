@@ -63,7 +63,7 @@ admin.patch("/users/:id/profile", async (c) => {
   const target = await db.user.findUnique({ where: { id: c.req.param("id") }, select: { id: true, profile: { select: { id: true } } } });
   if (!target?.profile) throw new HttpError(404, "User not found.");
   await outranks(v, target.id);
-  const r = await updateProfile(target.id, d, { canPickDivision: true });
+  const r = await updateProfile(target.id, d, { canPickDivision: true, by: v.id });
   await audit(v.id, "user.profile_edit", { type: "user", id: target.id }, { fields: Object.keys(d) });
   return ok(c, r);
 });
