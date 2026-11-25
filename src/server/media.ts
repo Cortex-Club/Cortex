@@ -35,7 +35,9 @@ export function sniffImage(buf: Buffer): { ext: string; mime: string } | null {
  */
 export async function stripMetadata(buf: Buffer, ext: string): Promise<Buffer> {
   try {
-    const img = sharp(buf, { animated: true, limitInputPixels: 50_000_000 }).autoOrient();
+    const { pages = 1 } = await sharp(buf).metadata(); // header only; no pixels decoded yet
+    if (pages > 200) throw new Error("too many frames");
+    const img = sharp(buf, { animated: true, limitInputPixels: 25_000_000 }).autoOrient();
     const out = ext === "jpg" ? img.jpeg({ quality: 90, mozjpeg: true }) : ext === "png" ? img.png() : ext === "webp" ? img.webp({ quality: 90 }) : img.gif();
     return await out.toBuffer(); // sharp writes no metadata unless asked (keepMetadata/withMetadata)
   } catch {
@@ -43,9 +45,15 @@ export async function stripMetadata(buf: Buffer, ext: string): Promise<Buffer> {
   }
 }
 
+const MAX_STORED = 4 * 1024 * 1024;
+
 /** Save an already-sniffed image without its metadata and return its file name (served at /media/<name>). */
 export async function storeImage(raw: Buffer, kind: { ext: string; mime: string }, meta: { originalName: string; uploaderId: string; alt?: string }) {
   const buf = await stripMetadata(raw, kind.ext);
+  // Re-encoding can grow a file (a tiny, highly compressed PNG or GIF can decode to a huge canvas), so the size
+  // limit applies to what is stored, not only to what was sent. The account quota is checked on the sent size,
+  // so it can overshoot by at most this cap once. ponytail: check the quota on the stored size if that matters.
+  if (buf.length > MAX_STORED) throw new HttpError(413, "That image is too large once processed. Try a smaller image.");
   const name = `${randomToken(12)}.${kind.ext}`;
   const asset = { filename: name, originalName: meta.originalName.slice(0, 120), mime: kind.mime, size: buf.length, uploaderId: meta.uploaderId, alt: meta.alt?.slice(0, 200) };
   try {
