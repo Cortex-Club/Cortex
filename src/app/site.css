@@ -4,7 +4,7 @@
 /* The footer always starts below the fold, so content streaming in after the loading skeleton pushes it down
    off-screen instead of visibly (that jump scored 0.39 layout shift, "poor"). Less the header above it, or every short
    page (dashboard, admin, sign-in) scrolled by a pointless 65px. */
-#main { min-height: calc(100svh - var(--header-h)); }
+#main { min-height: calc(100svh - var(--header-h) - var(--notice-h)); }
 
 .scene-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 .scene-bg canvas { display: block; }
@@ -51,6 +51,7 @@ html[data-loader="1"] .loader { position: fixed; inset: 0; z-index: 90; display:
 
 /* ── Announcement ── */
 /* Site notice: a fixed label, a line that runs across (pauses on hover or focus), and a close button. */
+:root:has(.announce) { --notice-h: 38px; }
 .announce { position: relative; z-index: 41; display: flex; align-items: center; gap: 14px; padding: 0 4px 0 16px; height: 38px; font-size: 0.84rem;
   background: var(--accent-fill); color: var(--accent-fg); overflow: hidden; }
 .announce b { flex: none; display: inline-flex; align-items: center; gap: 8px; font: 600 0.7rem/1 var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; }

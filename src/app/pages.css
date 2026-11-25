@@ -20,8 +20,8 @@
 .narrow { max-width: 540px; margin-inline: auto; }
 /* Auth pages: the hero's red ASCII light rising behind a glass card, which sits under the header like the hero. */
 /* Auth: statement left, form right, split by one hairline. Phones get the form alone. */
-.auth-scene { position: relative; min-height: 100dvh; margin-top: calc(-1 * var(--header-h)); }
-.auth-wrap { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); width: min(1200px, 100%); margin: 0 auto;
+.auth-scene { position: relative; min-height: calc(100dvh - var(--notice-h)); margin-top: calc(-1 * var(--header-h)); }
+.auth-wrap { min-height: calc(100dvh - var(--notice-h)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); width: min(1200px, 100%); margin: 0 auto;
   padding: calc(var(--header-h) + clamp(20px, 5dvh, 56px)) clamp(16px, 4vw, 48px) clamp(40px, 8dvh, 96px); gap: clamp(32px, 6vw, 96px); align-items: center; }
 .auth-side { align-self: stretch; display: flex; flex-direction: column; justify-content: center; gap: 22px; padding-right: clamp(24px, 4vw, 64px); border-right: 1px solid var(--line); }
 .auth-side-k { margin: 0; font: 500 0.72rem/1 var(--font-mono); letter-spacing: 0.18em; color: var(--muted); }
@@ -90,7 +90,7 @@ details.panel > .inner { padding: 16px 18px 18px; border-top: 1px solid var(--li
 .admin-shell .stat { display: block; padding: var(--s-4) 0; border-top: 1px solid var(--line); transition: color .15s; }
 .admin-shell .stat:hover b { color: var(--accent); }
 /* App shell (Dashboard, Settings, Admin): fixed sidebar | one line | content. */
-.app-shell { --side-top: 65px; --side-w: 264px; min-height: calc(100dvh - var(--side-top)); padding-left: var(--side-w); }
+.app-shell { --side-top: calc(var(--header-h) + var(--notice-h)); --side-w: 264px; min-height: calc(100dvh - var(--side-top)); padding-left: var(--side-w); }
 /* A rounded panel floating 12px in from the window edge and the header, full height under the header, with its own scroll. */
 .app-side { position: fixed; z-index: 20; left: 12px; top: calc(var(--side-top) + 12px); bottom: 12px; width: calc(var(--side-w) - 24px); overflow-y: auto; overscroll-behavior: contain;
   padding: 12px 10px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); /* the same solid colour as the top bar on these pages */
@@ -730,7 +730,7 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
 .event-description h2, .event-agenda h2 { font-size: clamp(1.35rem, 2vw, 1.7rem); letter-spacing: -0.025em; margin-bottom: 14px; }
 .event-description p { color: color-mix(in srgb, var(--fg) 86%, transparent); max-width: 68ch; }
 /* 404 / 500: centred on one axis, a large outlined code behind the headline, and somewhere to go next. */
-section.not-found { position: relative; isolation: isolate; min-height: calc(100svh - var(--header-h)); display: flex; flex-direction: column; align-items: center; justify-content: center;
+section.not-found { position: relative; isolation: isolate; min-height: calc(100svh - var(--header-h) - var(--notice-h)); display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 0; padding-block: 72px 96px; text-align: center; }
 section.not-found .eyebrow { margin-bottom: 18px; }
 section.not-found h1 { margin: 0; font-size: clamp(2.6rem, 6vw, 4.8rem); line-height: 0.98; letter-spacing: -0.045em; }
