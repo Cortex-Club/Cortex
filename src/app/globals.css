@@ -374,34 +374,3 @@
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) { animation-duration: 0s !important; animation-delay: 0s !important; }
 }
-
-/* Searchable dropdown (components/ui/combobox.tsx): the box looks like any other input; the list is a themed panel. */
-.cb { position: relative; }
-.cb-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; cursor: text; padding-right: 40px; position: relative; }
-/* Raised specificity: the admin and dashboard field rules (.app-main .field input:focus…) must not reach the inner box. */
-.cb .cb-box.input:focus-within, .cb.open .cb-box.input { border-color: color-mix(in srgb, var(--accent) 70%, var(--line-strong)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
-.cb[data-invalid] .cb-box.input { border-color: var(--accent); }
-.cb .cb-box > input.cb-input:is(:hover, :focus, :not(:focus)) { flex: 1 1 80px; min-width: 60px; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; font: inherit; color: var(--fg); outline: none; }
-.cb-current { display: inline-flex; align-items: center; gap: 8px; min-width: 0; margin-right: -60px; pointer-events: none; }
-.cb-current > span, .cb-list li > span:not(.cb-face):not(.cb-tick) { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-.cb-current small, .cb-list small { color: var(--muted); font-size: 0.76rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cb-caret { position: absolute; right: 16px; top: 50%; width: 7px; height: 7px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: translateY(-70%) rotate(45deg); transition: transform .2s; }
-.cb.open .cb-caret { transform: translateY(-20%) rotate(-135deg); }
-.cb-chip { display: inline-flex; align-items: center; gap: 4px; padding-right: 4px; }
-.cb-chip button { display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; font-size: 1rem; line-height: 1; }
-.cb-chip button:hover { background: color-mix(in srgb, var(--fg) 12%, transparent); }
-.cb-list { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px); max-height: 280px; overflow: auto; margin: 0; padding: 6px; list-style: none;
-  border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); box-shadow: 0 18px 40px rgb(0 0 0 / 0.28); overscroll-behavior: contain; }
-.cb-list li { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 7px 10px; border-radius: 8px; cursor: pointer; font-size: 0.92rem; }
-.cb-list li.active { background: color-mix(in srgb, var(--fg) 8%, transparent); }
-.cb-list li.none { color: var(--muted); font-style: italic; }
-.cb-list li[aria-selected="true"] { font-weight: 600; }
-.cb-tick { margin-left: auto; color: var(--accent); }
-.cb-add { color: var(--accent); font-weight: 500; }
-.cb-empty { color: var(--muted); cursor: default !important; }
-.cb-face { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: var(--bg-2); color: var(--muted); font: 600 0.68rem/1 var(--font-mono); border: 1px solid var(--line); }
-
-/* Admin → Team page: the card being edited, drawn above its form. */
-.team-entry { display: grid; gap: 22px; }
-.team-entry-preview { display: grid; justify-items: center; gap: 8px; padding: 22px 16px; border: 1px dashed var(--line-strong); border-radius: 14px; }
-.team-entry-preview > :first-child { width: min(250px, 72vw); aspect-ratio: 3 / 4; }

@@ -11,7 +11,7 @@ import { ProfileCard, type ProfileCardData } from "../ui/profile-card";
 
 // Portrait for members without a photo: initials on a transparent 3:4 sheet, so the card backdrop and foil show
 // through like a cut-out photo. Set high so the name panel never covers them. Returned as an SVG data URL.
-export function initialsCard(text: string) {
+function initialsCard(text: string) {
   const initials = text.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
   const esc = initials.replace(/[<>&"']/g, "");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><text x="150" y="190" text-anchor="middle" font-family="system-ui,sans-serif" font-size="110" font-weight="600" letter-spacing="-5" fill="#d81f3a">${esc}</text></svg>`;
