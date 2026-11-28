@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
-import { DIFFICULTY, skillOptions } from "@/lib/constants";
+import { DIFFICULTY } from "@/lib/constants";
 import { AutoForm } from "@/components/ui/auto-form";
 import { PageHead } from "@/components/ui/page-head";
 
@@ -36,7 +36,7 @@ export default async function SuggestPage() {
               { name: "whyMatters", label: "Why does it matter?", type: "textarea", rows: 3 },
               { name: "expectedOutcome", label: "Expected outcome", type: "textarea", rows: 3 },
               { name: "concepts", label: "Relevant technical concepts", type: "list", placeholder: "e.g. Cross-validation, Calibration" },
-              { name: "skills", label: "Required skills", type: "tags", options: skillOptions(), creatable: true, max: 12, placeholder: "Pick or type a skill" },
+              { name: "skills", label: "Required skills", type: "list", placeholder: "e.g. Python, PyTorch" },
               { name: "difficulty", label: "Difficulty", type: "select", options: DIFFICULTY.map((d) => ({ value: d, label: d })), required: true },
               { name: "deadline", label: "Deadline (optional)", type: "date" },
               { name: "direction", label: "Suggested project direction", type: "textarea", rows: 3 },

@@ -59,7 +59,7 @@ admin.get("/users", async (c) => {
 /** Admins correct someone's public profile (username, photo, branch, year…) for them. */
 admin.patch("/users/:id/profile", async (c) => {
   const v = need(c, "user.manage");
-  const d = await body(c, profileSchema.pick({ username: true, displayName: true, avatarUrl: true, branch: true, academicYear: true, githubUrl: true, xUrl: true, linkedinUrl: true, bio: true, skills: true }));
+  const d = await body(c, profileSchema.pick({ username: true, displayName: true, avatarUrl: true, branch: true, academicYear: true, githubUrl: true, xUrl: true, linkedinUrl: true, bio: true }));
   const target = await db.user.findUnique({ where: { id: c.req.param("id") }, select: { id: true, profile: { select: { id: true } } } });
   if (!target?.profile) throw new HttpError(404, "User not found.");
   await outranks(v, target.id);
@@ -227,7 +227,7 @@ admin.post("/roles", async (c) => {
   const ids = await permissionIds(d.permissions);
   await db.role.create({ data: { key, name: d.name, description: d.description || null, kind: d.kind, isSystem: false, permissions: { create: ids.map((permissionId) => ({ permissionId })) } } });
   await audit(v.id, "role.create", { type: "role", id: key }, { name: d.name, permissions: d.permissions });
-  return ok(c, { key });
+  return ok(c);
 });
 
 admin.put("/roles/:id", async (c) => {

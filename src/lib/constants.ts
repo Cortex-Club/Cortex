@@ -112,16 +112,3 @@ export const QUESTION_TYPES = {
 } as const;
 export type QuestionType = keyof typeof QUESTION_TYPES;
 export const CHOICE_TYPES: readonly string[] = ["select", "radio", "checkbox"];
-
-/** Offered in skill pickers; anything else can still be typed. Kept short and common so the list stays useful. */
-export const SKILL_SUGGESTIONS = [
-  "Python", "C++", "Java", "JavaScript", "TypeScript", "Go", "Rust", "SQL", "R",
-  "Machine Learning", "Deep Learning", "NLP", "Computer Vision", "Reinforcement Learning", "Generative AI", "LLMs", "MLOps",
-  "PyTorch", "TensorFlow", "scikit-learn", "Pandas", "NumPy", "Hugging Face", "LangChain", "OpenCV",
-  "Data Analysis", "Data Visualization", "Statistics", "DSA", "System Design",
-  "React", "Next.js", "Node.js", "Django", "Flask", "FastAPI", "HTML & CSS", "Tailwind CSS",
-  "Git", "Linux", "Docker", "Kubernetes", "AWS", "Google Cloud", "Firebase", "PostgreSQL", "MongoDB",
-  "UI/UX Design", "Figma", "Public Speaking", "Technical Writing", "Research", "Competitive Programming",
-] as const;
-export const skillOptions = (extra: readonly string[] = []) =>
-  [...new Map([...SKILL_SUGGESTIONS, ...extra].map((s) => [s.toLowerCase(), s])).values()].map((s) => ({ value: s, label: s }));
