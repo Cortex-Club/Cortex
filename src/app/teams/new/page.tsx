@@ -5,6 +5,7 @@ import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { AutoForm } from "@/components/ui/auto-form";
 import { PageHead } from "@/components/ui/page-head";
+import { skillOptions } from "@/lib/constants";
 
 export const metadata: Metadata = { title: "Create a team", description: "Start a CORTEX project team around a challenge or idea.", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -37,7 +38,7 @@ export default async function NewTeamPage({ searchParams }: { searchParams: Prom
               { name: "problemId", label: "Associated challenge (optional)", type: "select", options: problems.map((p) => ({ value: p.id, label: p.title })) },
               { name: "description", label: "Description", type: "textarea", rows: 4, required: true },
               { name: "objective", label: "Project objective", type: "textarea", rows: 3 },
-              { name: "skills", label: "Required skills", type: "list", placeholder: "Python, PyTorch, …" },
+              { name: "skills", label: "Required skills", type: "tags", options: skillOptions(), creatable: true, max: 12, placeholder: "Pick or type a skill" },
               { name: "positions", label: "Open positions", type: "number" },
               { name: "maxSize", label: "Maximum team size", type: "number" },
               { name: "repoUrl", label: "Repository (optional)", type: "url", placeholder: "https://github.com/…" },
