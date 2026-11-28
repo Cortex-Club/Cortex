@@ -114,7 +114,13 @@ export function Combobox({ id, value, onChange, options, multiple, placeholder, 
 
   return (
     <div ref={root} className={`cb${open ? " open" : ""}${multiple ? " multi" : ""}`} data-invalid={invalid || undefined}
-      onBlur={(e) => { if (!root.current?.contains(e.relatedTarget as Node | null)) { setOpen(false); setQ(""); } }}>
+      onBlur={(e) => {
+        if (root.current?.contains(e.relatedTarget as Node | null)) return;
+        // Typed into a single "type your own" box and moved on without picking: keep what was typed (a matching option wins).
+        const text = q.trim();
+        if (text && creatable && !create && !multiple) onChange(options.find((o) => o.label.toLowerCase() === text.toLowerCase())?.value ?? text);
+        setOpen(false); setQ("");
+      }}>
       <div className="cb-box input" onClick={() => { setOpen(true); input.current?.focus(); }}>
         {multiple && picked.map((p) => (
           <span key={p} className="chip on cb-chip">{known.get(p)?.label ?? p}

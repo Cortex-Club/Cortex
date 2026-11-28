@@ -59,7 +59,7 @@ admin.get("/users", async (c) => {
 /** Admins correct someone's public profile (username, photo, branch, year…) for them. */
 admin.patch("/users/:id/profile", async (c) => {
   const v = need(c, "user.manage");
-  const d = await body(c, profileSchema.pick({ username: true, displayName: true, avatarUrl: true, branch: true, academicYear: true, githubUrl: true, xUrl: true, linkedinUrl: true, bio: true, skills: true }));
+  const d = await body(c, profileSchema.pick({ username: true, displayName: true, avatarUrl: true, branch: true, academicYear: true, githubUrl: true, xUrl: true, linkedinUrl: true, bio: true, skills: true, divisionId: true }));
   const target = await db.user.findUnique({ where: { id: c.req.param("id") }, select: { id: true, profile: { select: { id: true } } } });
   if (!target?.profile) throw new HttpError(404, "User not found.");
   await outranks(v, target.id);

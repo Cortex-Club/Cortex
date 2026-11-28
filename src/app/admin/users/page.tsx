@@ -156,7 +156,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                     </span>
                   ))}
                 </div>}
-                <RoleEditor userId={u.id} name={u.profile?.displayName ?? u.email} membership={u.membershipStatus} can={can}
+                <RoleEditor userId={u.id} name={u.profile?.displayName ?? u.email} membership={u.membershipStatus} can={can} profileDivision={u.profile?.divisionId ?? null}
                   held={u.roles.filter((r) => shown.has(r.role.key)).map((r) => ({ key: r.role.key, kind: r.role.kind, divisionId: r.divisionId }))}
                   titles={titleOptions} access={accessOptions} divisions={divisionOptions} />
               </div>
