@@ -1,14 +1,96 @@
+<div align="center">
+
 # CORTEX
 
-The website and member platform of **CORTEX**, the AI-focused society at Dronacharya College of Engineering, Gurugram.
+### Beyond the obvious.
 
-**Live:** [www.thecortex.site](https://www.thecortex.site) · **Instagram:** [@thecortex.dce](https://www.instagram.com/thecortex.dce)
+**The AI-focused student society at Dronacharya College of Engineering, Gurugram.**
 
-One Next.js app serves the public site, a signed-in member platform and an admin console, backed by PostgreSQL.
+[Website](https://www.thecortex.site) · [Team](https://www.thecortex.site/team) · [Events](https://www.thecortex.site/events) · [Join](https://www.thecortex.site/join) · [Instagram](https://www.instagram.com/thecortex.dce)
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-c8102e.svg)](LICENSE)
+
+</div>
 
 ---
 
-## Contents
+## About CORTEX
+
+CORTEX is a college-wide community for students interested in artificial intelligence, software, data, systems and the technology shaping tomorrow. Students from every branch and year are welcome to learn with us. No prior technical experience is needed. We read papers, then build things.
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+**Mission**
+
+Promote peer learning, practical AI engineering, career guidance, industry connections and accountable, faculty-guided project work.
+
+</td>
+<td width="33%" valign="top">
+
+**Vision**
+
+A college-wide community where students from every branch and year learn together, build useful projects and grow into thoughtful technologists.
+
+</td>
+<td width="33%" valign="top">
+
+**Philosophy**
+
+Learn by doing, share knowledge, include students at all skill levels, and work under faculty guidance.
+
+</td>
+</tr>
+</table>
+
+### Why CORTEX
+
+AI is moving faster than any syllabus. CORTEX gives students a place to keep up together: to learn the fundamentals properly, read what the field is publishing, and turn ideas into working projects alongside peers, with faculty guidance and accountability. **Think. Explore. Build.**
+
+### What we do
+
+| | |
+| --- | --- |
+| **Insights** | Technical articles and discussions written by members |
+| **Research Radar** | Curated research reading, with a short note on why each piece matters |
+| **Learning Hub** | Structured learning roadmaps, from Git to coding agents |
+| **Problem Lab** | Problem-solving challenges that members take on as project teams |
+| **Events** | Talks, workshops, hackathons and society sessions |
+
+### Our divisions
+
+Members collaborate across divisions; project teams are never limited to one.
+
+| Division | What it does |
+| --- | --- |
+| **Technical** | Designs learning tracks and technical sessions, mentors project groups, reviews code and maintains shared notes and resources. |
+| **Events** | Organises hackathons, workshops and competitions; coordinates speakers, venues, schedules, registrations and permissions. |
+| **Outreach & Marketing** | Manages social media and community communications, creates promotional materials, onboards members and promotes club activities. |
+
+### Membership
+
+Anyone at the college can create an account to learn: follow roadmaps, read, save and join discussions. **Community membership** is a separate, selective pathway with auditions. Members write and publish articles, propose Problem Lab challenges, form project teams and collaborate with other members.
+
+1. Create an account and verify your email.
+2. Complete your profile.
+3. Apply when a selection round opens: after each session, as third-year members move into fourth year, or when a Community seat falls vacant.
+4. Take part in the audition round.
+5. CORTEX contacts you with the outcome.
+
+Interest and commitment matter more than experience. See [thecortex.site/join](https://www.thecortex.site/join).
+
+### Leadership
+
+CORTEX is run by its student leadership with a faculty coordinator, and a new team takes over each session. Meet this year's team, and every past one, at [thecortex.site/team](https://www.thecortex.site/team).
+
+---
+
+## About this repository
+
+This is the source of [thecortex.site](https://www.thecortex.site): one Next.js app that serves the public site, a signed-in member platform and an admin console, backed by PostgreSQL.
+
+### Contents
 
 - [What it does](#what-it-does)
 - [Tech stack](#tech-stack)
@@ -23,6 +105,7 @@ One Next.js app serves the public site, a signed-in member platform and an admin
 - [Backups and restore](#backups-and-restore)
 - [Data retention](#data-retention)
 - [Troubleshooting](#troubleshooting)
+- [License](#license)
 
 ---
 
@@ -286,3 +369,9 @@ The daily cron (`/api/cron/email`, 06:00 UTC) sends queued email and deletes dat
 | Image uploads fail | Check that the latest migrations are applied; images are stored in the database. |
 | A team card has no **Visit profile** button | The entry isn't linked to an account. The member signs up, then an admin links their username at `/admin/leadership`. |
 | The local dev server stops on its own | Your machine ran low on memory. Close heavy apps, then run `npm run dev` again. |
+
+## License
+
+The source code is released under the [MIT License](LICENSE): you may use, copy, modify and share it, including in your own club or college project, as long as the copyright notice and licence text stay with it.
+
+The licence covers the code only. The **CORTEX name, logo and brand assets** (including everything in `public/brand/`), photos of people, and content published on the site by members belong to CORTEX and their authors and are not licensed for reuse. If you build on this project, please use your own name and branding.
