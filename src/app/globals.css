@@ -383,7 +383,7 @@
 .cb[data-invalid] .cb-box.input { border-color: var(--accent); }
 .cb .cb-box > input.cb-input:is(:hover, :focus, :not(:focus)) { flex: 1 1 80px; min-width: 60px; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; font: inherit; color: var(--fg); outline: none; }
 .cb-current { display: inline-flex; align-items: center; gap: 8px; min-width: 0; margin-right: -60px; pointer-events: none; }
-.cb-current > span, .cb-list li > span:not(.cb-face):not(.cb-tick) { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.cb-current > span:not(.cb-face), .cb-list li > span:not(.cb-face):not(.cb-tick) { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .cb-current small, .cb-list small { color: var(--muted); font-size: 0.76rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cb-caret { position: absolute; right: 16px; top: 50%; width: 7px; height: 7px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: translateY(-70%) rotate(45deg); transition: transform .2s; }
 .cb.open .cb-caret { transform: translateY(-20%) rotate(-135deg); }
@@ -401,7 +401,7 @@
 .cb-add { color: var(--accent); font-weight: 500; }
 .cb-empty { color: var(--muted); cursor: default !important; }
 .cb-face { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: var(--bg-2); color: var(--muted); font: 600 0.68rem/1 var(--font-mono); border: 1px solid var(--line); }
-.cb-current .cb-face { width: 24px; height: 24px; margin-block: -4px; font-size: 0.6rem; } /* keeps the closed box as tall as a text field */
+.cb-current .cb-face { width: 24px; height: 24px; margin-block: -2px; font-size: 0.6rem; line-height: 1; } /* keeps the closed box as tall as a text field */
 
 /* Admin → Team page: the card being edited, drawn above its form. */
 .team-entry { display: grid; gap: 26px; }
@@ -434,5 +434,5 @@
 .tew-facts dd.is-empty { color: var(--muted); font-weight: 400; font-style: italic; }
 .tew-bio { font-weight: 400 !important; line-height: 1.55; }
 .tew-chips, .tew-links { display: flex; flex-wrap: wrap; gap: 6px; }
-.tew-foot { display: grid; gap: 8px; justify-items: start; padding-top: 18px; border-top: 1px solid var(--line); }
+.tew-foot { display: grid; gap: 8px; justify-items: start; padding-top: 4px; }
 @media (max-width: 720px) { .team-entry-top { grid-template-columns: minmax(0, 1fr); } .team-entry-card { width: min(260px, 100%); justify-self: center; } .team-entry-who { padding: 20px; } }

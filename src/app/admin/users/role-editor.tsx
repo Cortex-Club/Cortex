@@ -9,14 +9,15 @@ import { confirmDialog } from "@/components/ui/confirm";
 export type HeldRole = { key: string; kind: string; divisionId: string | null };
 const LEAD = ["cortex_team_lead", "division_lead"];
 const MEMBER = "@member"; // not a role: approved Community membership with no extra access
+const TEAM = "@team"; // not a role either: a Community member placed in a division (their profile's division)
 
 /** The access level someone has now, as one choice: the strongest role they hold, else membership, else none. */
-function currentAccess(held: HeldRole[], access: ComboOption[], member: boolean) {
+function currentAccess(held: HeldRole[], access: ComboOption[], member: boolean, inDivision: boolean) {
   const keys = new Set(held.filter((h) => h.kind === "access").map((h) => h.key));
   if (keys.has("admin")) return "admin";
   if (LEAD.some((k) => keys.has(k))) return "cortex_team_lead";
   const other = access.find((a) => keys.has(a.value));
-  return other ? other.value : member ? MEMBER : "";
+  return other ? other.value : member ? (inDivision ? TEAM : MEMBER) : "";
 }
 
 /**
@@ -26,11 +27,12 @@ function currentAccess(held: HeldRole[], access: ComboOption[], member: boolean)
  * after, so a change of admin never leaves a gap. Only the parts that changed are touched: someone with two titles
  * keeps the second unless the title is changed here.
  */
-export function RoleEditor({ userId, name, held, membership, titles, access, divisions, can }: {
+export function RoleEditor({ userId, name, held, membership, profileDivision, titles, access, divisions, can }: {
   userId: string;
   name: string;
   held: HeldRole[];
   membership: string;
+  profileDivision: string | null; // the division on their profile (Team member)
   titles: ComboOption[];
   access: ComboOption[]; // assignable access roles (admin, event registrations, custom); team lead is added here
   divisions: ComboOption[];
@@ -41,7 +43,8 @@ export function RoleEditor({ userId, name, held, membership, titles, access, div
   const heldTitles = held.filter((h) => h.kind === "title").map((h) => h.key);
   const heldAccess = held.filter((h) => h.kind === "access" && h.key !== "user" && h.key !== "member" && h.key !== "associate");
   const lead = held.find((h) => LEAD.includes(h.key));
-  const start = { title: heldTitles[0] ?? "", access: currentAccess(held, access, member), division: lead?.divisionId ?? "" };
+  const startAccess = currentAccess(held, access, member, !!profileDivision);
+  const start = { title: heldTitles[0] ?? "", access: startAccess, division: lead?.divisionId ?? (startAccess === TEAM ? profileDivision ?? "" : "") };
   const [title, setTitle] = useState(start.title);
   const [level, setLevel] = useState(start.access);
   const [division, setDivision] = useState(start.division);
@@ -51,17 +54,19 @@ export function RoleEditor({ userId, name, held, membership, titles, access, div
 
   const levels: ComboOption[] = [
     { value: MEMBER, label: "Community member", sub: "Approved member; no admin access" },
+    { value: TEAM, label: "Team member", sub: "Community member in a division: pick it below" },
     { value: "cortex_team_lead", label: "Team lead", sub: "Runs their division: pick it below" },
     ...access,
   ];
-  const changed = title !== start.title || level !== start.access || (level === "cortex_team_lead" && division !== start.division);
+  const needsDivision = level === "cortex_team_lead" || level === TEAM;
+  const changed = title !== start.title || level !== start.access || (needsDivision && division !== start.division);
 
   const roles = (action: "grant" | "revoke", role: string, divisionId?: string | null) =>
     api(`/api/admin/users/${userId}/roles`, { method: "POST", body: { action, role, divisionId: divisionId ?? null } });
 
   async function save() {
     setMsg(null);
-    if (level === "cortex_team_lead" && !division) { setMsg({ ok: false, text: "Choose the division they lead." }); return; }
+    if (needsDivision && !division) { setMsg({ ok: false, text: level === TEAM ? "Choose their division." : "Choose the division they lead." }); return; }
     // Membership changes email the person and are hard to undo, so they are confirmed first.
     let revokeReason: string | null = null;
     if (level !== start.access) {
@@ -69,7 +74,7 @@ export function RoleEditor({ userId, name, held, membership, titles, access, div
         revokeReason = await confirmDialog({ message: `Remove ${name}'s Community membership too? They become a Learner and are emailed.`, reason: "Reason (emailed to them):", confirmLabel: "Remove membership", danger: true });
         if (revokeReason === null) return;
       }
-      if ((level === MEMBER || level === "cortex_team_lead") && !member) {
+      if ((level === MEMBER || needsDivision) && !member) {
         if (membership !== "none") { setMsg({ ok: false, text: `Their membership application is ${membership}. Decide it in Applications first.` }); return; }
         if (await confirmDialog({ message: `Confirm ${name} has completed the audition and should be selected as a Community member?`, confirmLabel: "Add as member" }) === null) return;
       }
@@ -82,11 +87,14 @@ export function RoleEditor({ userId, name, held, membership, titles, access, div
         if (key && !heldTitles.includes(key)) await roles("grant", key);
         for (const old of heldTitles) if (old !== key) await roles("revoke", old);
       }
-      if (level !== start.access || (level === "cortex_team_lead" && division !== start.division)) {
-        if ((level === MEMBER || level === "cortex_team_lead") && !member) await api(`/api/admin/users/${userId}/membership/add`, { method: "POST", body: {} });
+      if (level !== start.access || (needsDivision && division !== start.division)) {
+        if ((level === MEMBER || needsDivision) && !member) await api(`/api/admin/users/${userId}/membership/add`, { method: "POST", body: {} });
         const keep = (h: HeldRole) => (level === "cortex_team_lead" ? h.key === "cortex_team_lead" && h.divisionId === division : h.key === level);
-        if (level && level !== MEMBER && !heldAccess.some(keep)) await roles("grant", level, level === "cortex_team_lead" ? division : null);
+        if (level && level !== MEMBER && level !== TEAM && !heldAccess.some(keep)) await roles("grant", level, level === "cortex_team_lead" ? division : null);
         for (const h of heldAccess) if (!keep(h)) await roles("revoke", h.key, h.divisionId);
+        // Their profile division follows: the one they are in or lead; cleared when they leave Team member for plain membership.
+        const profileTo = needsDivision ? division : start.access === TEAM && (level === MEMBER || level === "") ? null : undefined;
+        if (profileTo !== undefined && profileTo !== profileDivision) await api(`/api/admin/users/${userId}/profile`, { method: "PATCH", body: { divisionId: profileTo } });
         if (revokeReason !== null) await api(`/api/admin/users/${userId}/membership/revoke`, { method: "POST", body: { reason: revokeReason || undefined } });
       }
       setMsg({ ok: true, text: "Saved." });
@@ -105,17 +113,17 @@ export function RoleEditor({ userId, name, held, membership, titles, access, div
       <div className="form-grid">
         <div className="field">
           <label htmlFor={`title-${userId}`}>Title</label>
-          <Combobox id={`title-${userId}`} value={title} onChange={(v) => setTitle(String(v))} options={titles} none="None" creatable={can.createTitle} placeholder="None" />
-          <span className="help">Shown on their profile and team card. Gives no access.{can.createTitle ? " Type a new one to add it." : ""}</span>
+          <Combobox id={`title-${userId}`} value={title} onChange={(v) => setTitle(String(v))} options={titles} none="None" creatable={can.createTitle} placeholder={can.createTitle ? "None, or type a title" : "None"} />
+          <span className="help">Shown on their profile and team card. Gives no access.{can.createTitle ? " Pick one or type your own, e.g. Design Head." : ""}</span>
         </div>
         <div className="field">
           <label htmlFor={`access-${userId}`}>Access level</label>
           <Combobox id={`access-${userId}`} value={level} onChange={(v) => setLevel(String(v))} options={levels} none="None (Learner, no access)" placeholder="None" />
           <span className="help">What they can do on the website. Not shown publicly.</span>
         </div>
-        {level === "cortex_team_lead" && (
+        {needsDivision && (
           <div className="field">
-            <label htmlFor={`division-${userId}`}>Division they lead</label>
+            <label htmlFor={`division-${userId}`}>{level === TEAM ? "Their division" : "Division they lead"}</label>
             <Combobox id={`division-${userId}`} value={division} onChange={(v) => setDivision(String(v))} options={divisions} placeholder="Choose a division"
               create={can.createDivision ? { url: "/api/admin/divisions", field: "name", returns: "id", noun: "division" } : undefined} />
             {can.createDivision && <span className="help">Type a new name to add a division (it appears on the homepage).</span>}
