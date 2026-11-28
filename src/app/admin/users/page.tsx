@@ -10,6 +10,7 @@ import { Avatar, FilterForm, Pagination, fmtDate } from "@/components/ui/misc";
 import { ACADEMIC_YEARS, BRANCHES, skillOptions } from "@/lib/constants";
 import { parseJson, parseList } from "@/lib/utils";
 import { RoleEditor } from "./role-editor";
+import { ApplicationAnswers } from "../applications/answers";
 
 export const metadata: Metadata = { title: "Users & roles" };
 
@@ -52,6 +53,17 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const titleOptions = titles.map((r) => ({ value: r.key, label: r.name }));
   const divisionOptions = divisions.map((d) => ({ value: d.id, label: d.name }));
   const qLabel = new Map(welcomeQs.map((x) => [x.key, x.label]));
+  // Join form answers, latest application per person on this page. Same permission as the Applications page.
+  const canApps = v.perms.has("membership.review");
+  const [apps, joinQs] = canApps ? await Promise.all([
+    db.membershipApplication.findMany({ where: { userId: { in: rows.map((u) => u.id) } }, orderBy: { createdAt: "desc" } }),
+    db.applicationField.findMany({ where: { form: { not: "welcome" } }, select: { key: true, label: true } }),
+  ]) : [[], []];
+  const appOf = new Map<string, (typeof apps)[number]>();
+  for (const a of apps) if (!appOf.has(a.userId)) appOf.set(a.userId, a);
+  const joinLabel = new Map(joinQs.map((x) => [x.key, x.label]));
+  const divName = new Map(divisions.map((d) => [d.id, d.name]));
+  const APP_STATUS: Record<string, string> = { pending: "waiting for a decision", approved: "selected", rejected: "not selected" };
   const opts = (xs: readonly string[]) => xs.map((x) => ({ value: x, label: x }));
   return (
     <div className="stack">
@@ -85,8 +97,9 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             </span>
           </summary>
           <div className="inner stack">
-            <div className="small muted">Joined {fmtDate(u.createdAt)} · membership: {u.membershipStatus}{u.lastLoginAt ? ` · last login ${fmtDate(u.lastLoginAt)}` : ""} · <Link href={`/members/${u.profile?.slug}`} className="link">public profile</Link></div>
+            <div className="small muted">Joined {fmtDate(u.createdAt)} · membership: {u.membershipStatus}{u.lastLoginAt ? ` · last login ${fmtDate(u.lastLoginAt)}` : ""}</div>
             <div className="row">
+              {u.profile && <Link href={`/members/${u.profile.slug}`} className="btn sm" target="_blank">Visit profile ↗</Link>}
               {u.id !== v.id && u.accountStatus !== "deleted" && (u.accountStatus === "active"
                 ? <Act url={`/api/admin/users/${u.id}/status`} body={{ action: "suspend" }} promptReason="Reason (emailed to the user):" className="btn sm danger">Suspend account</Act>
                 : <Act url={`/api/admin/users/${u.id}/status`} body={{ action: "restore" }} className="btn sm">Restore account</Act>)}
@@ -99,6 +112,15 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 {Object.entries(parseJson<Record<string, string>>(u.profile.onboardingAnswers, {})).map(([k, val]) => <div key={k}><dt className="muted">{qLabel.get(k) ?? k}</dt><dd>{val}</dd></div>)}
               </dl>
             )}
+            {appOf.has(u.id) && (() => { const a = appOf.get(u.id)!; return (
+              <details className="panel sub">
+                <summary>Join form answers · applied {fmtDate(a.createdAt)}, {APP_STATUS[a.status] ?? a.status}</summary>
+                <div className="inner">
+                  <p className="small muted" style={{ margin: 0 }}>{a.fullName} · {a.branch} · {a.academicYear}{a.collegeEmail ? ` · college: ${a.collegeEmail}` : ""}</p>
+                  <ApplicationAnswers a={a} division={divName} label={joinLabel} />
+                </div>
+              </details>
+            ); })()}
             {u.profile && (
               <details className="panel sub">
                 <summary>Edit profile</summary>
@@ -108,13 +130,13 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                     fields={[
                       { name: "username", label: "Username", required: true, help: "Unique. Changing it changes their profile link; homepage positions follow." },
                       { name: "displayName", label: "Display name", required: true },
-                      { name: "avatarUrl", label: "Profile photo", type: "image" },
                       { name: "branch", label: "Branch", type: "select", options: opts(BRANCHES) },
                       { name: "academicYear", label: "Year", type: "select", options: opts(ACADEMIC_YEARS) },
-                      { name: "skills", label: "Skills", type: "tags", options: skillOptions(parseList(u.profile.skills)), creatable: true, max: 20, placeholder: "Pick or type a skill", full: true, help: "Choose from the list or type your own and press Enter." },
                       { name: "githubUrl", label: "GitHub URL", type: "url" },
-                      { name: "xUrl", label: "X URL", type: "url" },
                       { name: "linkedinUrl", label: "LinkedIn URL", type: "url" },
+                      { name: "avatarUrl", label: "Profile photo", type: "image" },
+                      { name: "xUrl", label: "X URL", type: "url" },
+                      { name: "skills", label: "Skills", type: "tags", options: skillOptions(parseList(u.profile.skills)), creatable: true, max: 20, placeholder: "Pick or type a skill", full: true, help: "Choose from the list or type your own and press Enter." },
                       { name: "bio", label: "Bio", type: "textarea", rows: 3, full: true },
                     ]} />
                 </div>

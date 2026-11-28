@@ -1074,7 +1074,8 @@ details[open]::details-content { block-size: auto; }
   background: color-mix(in srgb, var(--fg) 2.5%, transparent); border: 1px solid var(--hair); }
 .admin-shell details.panel.sub { border: 0 !important; margin-top: 14px; }
 .admin-shell details.panel.sub > summary { padding: 8px 0 !important; font-weight: 600; }
-.admin-shell details.panel.sub[open] > .inner { padding: 8px 0 0 !important; margin: 0; background: none; border: 0; }
+/* Its form sits in its own card with room inside (the open-row rule above gives the box; this keeps it padded). */
+.admin-shell details.panel.sub[open] > .inner { padding: 18px 20px 20px !important; margin: 2px 0 4px !important; }
 
 /* "Add …" buttons sit side by side, with room before the list. */
 .app-main details.panel.create:not([open]) { display: inline-block; vertical-align: bottom; margin-right: 10px; }

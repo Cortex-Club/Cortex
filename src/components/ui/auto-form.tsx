@@ -118,6 +118,7 @@ type Props = {
   // Fields not listed in any step go on the last one.
   steps?: { title: string; fields: string[] }[];
   onValues?: (values: Values) => void; // every change, e.g. to draw a live preview beside the form
+  onSaved?: () => void; // after a successful save, e.g. to clear state kept outside the form
 };
 
 const noop = () => () => {};
@@ -129,7 +130,7 @@ export const useHydrated = () => useSyncExternalStore(noop, () => true, () => fa
 const doneLabel = (label: string) =>
   /^submit|apply|register|request/i.test(label) ? "Submitted" : /^(email|send)/i.test(label) ? "Sent" : /^(save|update)/i.test(label) ? "Saved" : "Done";
 
-export function AutoForm({ fields, url, method = "POST", initial, extra, submitLabel = "Save", successMessage = "Saved.", redirect, refresh, reset, hard, columns, sticky, footer, secondary, steps, onValues }: Props) {
+export function AutoForm({ fields, url, method = "POST", initial, extra, submitLabel = "Save", successMessage = "Saved.", redirect, refresh, reset, hard, columns, sticky, footer, secondary, steps, onValues, onSaved }: Props) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [step, setStep] = useState(0);
@@ -200,6 +201,7 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
       // The button itself says "Saved"; only a message that tells the user something more is shown beside it.
       setMessage(successMessage === "Saved." ? null : { kind: "ok", text: successMessage });
       if (reset) setValues(initialValues(fields, {}));
+      onSaved?.();
       const dest = redirect?.replace(/\{(\w+)\}/g, (_, k) => res[k] ?? "");
       if (dest && hard) { window.location.assign(dest); return; }
       if (dest) router.push(dest);
