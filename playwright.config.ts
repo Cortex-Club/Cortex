@@ -30,6 +30,9 @@ export default defineConfig({
     baseURL: BASE_URL,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    // Skips the WebGL backdrop (scene-mount.tsx). CI has no GPU: rendered in software it stalls every page, and it
+    // only stayed off before because 2-core runners fell under the weak-device check.
+    reducedMotion: "reduce",
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 768 } } },

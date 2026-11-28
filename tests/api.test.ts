@@ -684,6 +684,17 @@ d("CORTEX API", () => {
   });
 
   describe("admin governance", () => {
+    it("creates a title that can be given straight away, and edits a member's skills", async () => {
+      const m = await makeMember(admin, "Title Target");
+      const made = await admin.post("/api/admin/roles", { kind: "title", name: `Design Head ${uniq()}` });
+      expect(made.status).toBe(200);
+      expect(made.data.key).toMatch(/^custom_/);
+      expect((await admin.post(`/api/admin/users/${m.id}/roles`, { action: "grant", role: made.data.key })).status).toBe(200);
+      expect((await admin.patch(`/api/admin/users/${m.id}/profile`, { skills: ["Python", "Figma"] })).status).toBe(200);
+      const p = await db.profile.findFirstOrThrow({ where: { userId: m.id } });
+      expect(JSON.parse(p.skills)).toEqual(["Python", "Figma"]);
+    });
+
     it("assigns and revokes roles with audit entries, and protects the last self-lockout", async () => {
       const m = await makeMember(admin, "Role Target");
       expect((await admin.post(`/api/admin/users/${m.id}/roles`, { action: "grant", role: "admin" })).status).toBe(200);
