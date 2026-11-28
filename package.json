@@ -5,7 +5,7 @@
   "description": "CORTEX — AI & Machine Learning Society website and community platform",
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && next build",
+    "build": "prisma generate && node scripts/check-migrations.mjs && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -14,6 +14,8 @@
     "db:migrate:status": "prisma migrate status",
     "db:encrypt": "tsx prisma/encrypt-backfill.ts",
     "db:encrypt:production": "node --env-file=.env.production --import tsx prisma/encrypt-backfill.ts",
+    "db:strip-metadata": "tsx prisma/strip-old-metadata.ts",
+    "db:strip-metadata:production": "node --env-file=.env.production --import tsx prisma/strip-old-metadata.ts",
     "db:seed": "tsx prisma/seed.ts",
     "db:seed:roles": "tsx prisma/seed-roles.ts",
     "db:seed:test-accounts": "tsx prisma/seed-test-accounts.ts",
