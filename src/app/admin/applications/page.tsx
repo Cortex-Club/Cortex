@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { Fragment } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { parseJson, parseList } from "@/lib/utils";
 import { Act } from "@/components/ui/act";
 import { fmtDate } from "@/components/ui/misc";
+import { ApplicationAnswers } from "./answers";
 
 export const metadata: Metadata = { title: "Applications" };
 
@@ -34,7 +33,6 @@ export default async function Applications({ searchParams }: { searchParams: Pro
       </div>
       {rows.length === 0 && <div className="empty">No {status} applications.</div>}
       {rows.map((a) => {
-        const answers = parseJson<Record<string, string>>(a.answers, {});
         return (
           <article key={a.id} className="review">
             <header className="review-head">
@@ -49,14 +47,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
                 {a.xUrl && <a href={a.xUrl} target="_blank" rel="noopener noreferrer nofollow" className="link small">X ↗</a>}
               </div>
             </header>
-            <dl className="answers-grid">
-              <dt>Preferred division</dt><dd>{a.preferredDivisionId ? div.get(a.preferredDivisionId) : "No preference"}</dd>
-              {parseList(a.interests).length > 0 && <><dt>Interests</dt><dd>{parseList(a.interests).join(", ")}</dd></>}
-              {parseList(a.skills).length > 0 && <><dt>Skills</dt><dd>{parseList(a.skills).join(", ")}</dd></>}
-              {a.experience && <><dt>Projects and experience</dt><dd className="pre">{a.experience}</dd></>}
-              <dt>Motivation</dt><dd className="pre">{a.motivation}</dd>
-              {Object.entries(answers).filter(([, val]) => String(val ?? "").trim()).map(([k, val]) => <Fragment key={k}><dt>{label.get(k) ?? k}</dt><dd className="pre">{val}</dd></Fragment>)}
-            </dl>
+            <ApplicationAnswers a={a} division={div} label={label} />
             {a.status === "pending" ? (
               <div className="review-actions">
                 <span className="small muted">Pending since {fmtDate(a.createdAt)}</span>

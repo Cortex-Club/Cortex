@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 
 export type ComboOption = { value: string; label: string; sub?: string; avatar?: string | null };
@@ -39,6 +39,7 @@ export function Combobox({ id, value, onChange, options, multiple, placeholder, 
   const list = useId();
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const listEl = useRef<HTMLUListElement>(null);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
@@ -64,6 +65,24 @@ export function Combobox({ id, value, onChange, options, multiple, placeholder, 
     const close = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) { setOpen(false); setQ(""); } };
     document.addEventListener("pointerdown", close);
     return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+  // The list lives in the top layer (popover), so a panel's overflow can't cut it off. It follows its box on scroll
+  // and resize, and opens upward when there is more room above.
+  useLayoutEffect(() => {
+    const ul = listEl.current, box = root.current?.firstElementChild as HTMLElement | null;
+    if (!open || !ul || !box) return;
+    try { ul.showPopover(); } catch { /* already shown */ }
+    const place = () => {
+      const r = box.getBoundingClientRect();
+      const below = innerHeight - r.bottom - 12, above = r.top - 12;
+      const up = below < 200 && above > below;
+      Object.assign(ul.style, { left: `${r.left}px`, width: `${r.width}px`, maxHeight: `${Math.min(280, up ? above : below)}px`,
+        top: up ? "auto" : `${r.bottom + 6}px`, bottom: up ? `${innerHeight - r.top + 6}px` : "auto" });
+    };
+    place();
+    addEventListener("scroll", place, true);
+    addEventListener("resize", place);
+    return () => { removeEventListener("scroll", place, true); removeEventListener("resize", place); };
   }, [open]);
   useEffect(() => setActive(0), [needle]);
   useEffect(() => { document.getElementById(`${list}-${active}`)?.scrollIntoView({ block: "nearest" }); }, [active, list]);
@@ -102,7 +121,7 @@ export function Combobox({ id, value, onChange, options, multiple, placeholder, 
             <button type="button" aria-label={`Remove ${known.get(p)?.label ?? p}`} onClick={(e) => { e.stopPropagation(); onChange(picked.filter((x) => x !== p)); }}>×</button>
           </span>
         ))}
-        {!multiple && current && !q && <span className="cb-current"><Face o={current} /><span>{current.label}{current.sub && <small>{current.sub}</small>}</span></span>}
+        {!multiple && current && !q && <span className="cb-current"><Face o={current} /><span>{current.label}</span></span>}
         <input
           ref={input} id={id} className="cb-input" role="combobox" aria-expanded={open} aria-controls={list} aria-autocomplete="list"
           aria-activedescendant={open && rows[active] ? `${list}-${active}` : undefined} aria-invalid={invalid || undefined} aria-describedby={describedBy}
@@ -112,7 +131,7 @@ export function Combobox({ id, value, onChange, options, multiple, placeholder, 
         <span className="cb-caret" aria-hidden="true" />
       </div>
       {open && (
-        <ul className="cb-list" id={list} role="listbox" aria-multiselectable={multiple || undefined}>
+        <ul ref={listEl} popover="manual" className="cb-list" id={list} role="listbox" aria-multiselectable={multiple || undefined}>
           {rows.map((o, i) => (
             <li key={o.value} id={`${list}-${i}`} role="option" aria-selected={!multiple && o.value === single} className={`${i === active ? "active" : ""}${o.value === "" ? " none" : ""}`}
               onPointerDown={(e) => e.preventDefault()} onClick={() => void choose(o)} onPointerEnter={() => setActive(i)}>
