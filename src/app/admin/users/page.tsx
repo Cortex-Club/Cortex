@@ -7,8 +7,9 @@ import { db } from "@/lib/db";
 import { Act } from "@/components/ui/act";
 import { AutoForm } from "@/components/ui/auto-form";
 import { Avatar, FilterForm, Pagination, fmtDate } from "@/components/ui/misc";
-import { ACADEMIC_YEARS, BRANCHES } from "@/lib/constants";
-import { parseJson } from "@/lib/utils";
+import { ACADEMIC_YEARS, BRANCHES, skillOptions } from "@/lib/constants";
+import { parseJson, parseList } from "@/lib/utils";
+import { RoleEditor } from "./role-editor";
 
 export const metadata: Metadata = { title: "Users & roles" };
 
@@ -16,7 +17,7 @@ export const metadata: Metadata = { title: "Users & roles" };
 const AUTOMATIC = ["user", "member", "associate"];
 const ORDER = ["president", "vice_president", "junior_president", "junior_vice_president", "faculty_coordinator", "treasurer", "admin", "event_registrations"];
 const rank = (key: string) => (ORDER.includes(key) ? ORDER.indexOf(key) : ["cortex_team_lead", "division_lead"].includes(key) ? 1000 : 100);
-const ACCESS_HINT: Record<string, string> = { admin: "everything", event_registrations: "attendee lists and registrations", cortex_team_lead: "their division (pick it below)", division_lead: "legacy" };
+const ACCESS_HINT: Record<string, string> = { admin: "Everything, including other people's access", event_registrations: "Attendee lists and registrations" };
 
 type SP = { q?: string; membership?: string; status?: string; role?: string; page?: string };
 
@@ -25,6 +26,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   if (!v?.perms.has("user.manage")) notFound();
   const sp = await searchParams;
   const canRoles = v.perms.has("role.assign");
+  const can = { createTitle: v.perms.has("settings.manage"), createDivision: v.perms.has("site.manage"), membership: v.perms.has("membership.review") };
   const where: Prisma.UserWhereInput = {};
   // "@name" searches usernames only; plain text matches a username, a name or an email.
   const q = sp.q?.trim();
@@ -45,7 +47,10 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const titles = allRoles.filter((r) => r.kind === "title").sort((a, b) => rank(a.key) - rank(b.key));
   const access = allRoles.filter((r) => r.kind === "access").sort((a, b) => rank(a.key) - rank(b.key));
   const shown = new Set(allRoles.map((r) => r.key));
-  const accessLabel = (r: { key: string; name: string; isSystem: boolean }) => ACCESS_HINT[r.key] ? `${r.name} — ${ACCESS_HINT[r.key]}` : r.isSystem ? r.name : `${r.name} — set in Settings → Access levels`;
+  // Team lead is offered by the editor itself (with its division); the legacy division-lead role is not offered.
+  const accessOptions = access.filter((r) => !["cortex_team_lead", "division_lead"].includes(r.key)).map((r) => ({ value: r.key, label: r.name, sub: ACCESS_HINT[r.key] ?? (r.isSystem ? undefined : "Custom: set in Settings → Access levels") }));
+  const titleOptions = titles.map((r) => ({ value: r.key, label: r.name }));
+  const divisionOptions = divisions.map((d) => ({ value: d.id, label: d.name }));
   const qLabel = new Map(welcomeQs.map((x) => [x.key, x.label]));
   const opts = (xs: readonly string[]) => xs.map((x) => ({ value: x, label: x }));
   return (
@@ -99,13 +104,14 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 <summary>Edit profile</summary>
                 <div className="inner">
                   <AutoForm columns url={`/api/admin/users/${u.id}/profile`} method="PATCH" submitLabel="Save profile"
-                    initial={{ username: u.profile.slug, displayName: u.profile.displayName, avatarUrl: u.profile.avatarUrl ?? "", branch: u.profile.branch ?? "", academicYear: u.profile.academicYear ?? "", githubUrl: u.profile.githubUrl ?? "", xUrl: u.profile.xUrl ?? "", linkedinUrl: u.profile.linkedinUrl ?? "", bio: u.profile.bio ?? "" }}
+                    initial={{ username: u.profile.slug, displayName: u.profile.displayName, avatarUrl: u.profile.avatarUrl ?? "", branch: u.profile.branch ?? "", academicYear: u.profile.academicYear ?? "", skills: parseList(u.profile.skills), githubUrl: u.profile.githubUrl ?? "", xUrl: u.profile.xUrl ?? "", linkedinUrl: u.profile.linkedinUrl ?? "", bio: u.profile.bio ?? "" }}
                     fields={[
                       { name: "username", label: "Username", required: true, help: "Unique. Changing it changes their profile link; homepage positions follow." },
                       { name: "displayName", label: "Display name", required: true },
                       { name: "avatarUrl", label: "Profile photo", type: "image" },
                       { name: "branch", label: "Branch", type: "select", options: opts(BRANCHES) },
                       { name: "academicYear", label: "Year", type: "select", options: opts(ACADEMIC_YEARS) },
+                      { name: "skills", label: "Skills", type: "tags", options: skillOptions(parseList(u.profile.skills)), creatable: true, max: 20, placeholder: "Pick or type a skill", full: true, help: "Choose from the list or type your own and press Enter." },
                       { name: "githubUrl", label: "GitHub URL", type: "url" },
                       { name: "xUrl", label: "X URL", type: "url" },
                       { name: "linkedinUrl", label: "LinkedIn URL", type: "url" },
@@ -116,31 +122,21 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             )}
             {canRoles && (
               <div className="stack">
-                <div className="row" style={{ gap: 8 }}>
+                <h4 className="muted" style={{ margin: 0 }}>Title and access</h4>
+                {/* The dropdowns show one title and one access level. Anyone holding more (an older double title, or
+                    admin plus another level) gets the full list too, so the extra ones can still be seen and removed. */}
+                {(u.roles.filter((r) => r.role.kind === "title" && shown.has(r.role.key)).length > 1 || u.roles.filter((r) => r.role.kind === "access" && shown.has(r.role.key)).length > 1) && <div className="row" style={{ gap: 8 }}>
+                  <span className="small muted">Also held:</span>
                   {u.roles.filter((r) => shown.has(r.role.key)).map((r) => (
                     <span key={r.id} className="row" style={{ gap: 6 }}>
                       <span className={`chip ${r.role.kind === "title" ? "solid" : "on"}`}>{r.role.kind === "title" ? "Title" : "Access"} · {["division_lead", "cortex_team_lead"].includes(r.role.key) ? `${r.role.name} · ${r.division?.name}` : r.role.name}</span>
                       {!(r.role.key === "admin" && u.id === v.id) && <Act url={`/api/admin/users/${u.id}/roles`} body={{ action: "revoke", role: r.role.key, divisionId: r.divisionId }} confirm={`Remove ${r.role.name}?`} className="btn sm">Remove</Act>}
                     </span>
                   ))}
-                </div>
-                <div className="grid c2">
-                  <div>
-                    <h4 className="muted">Title</h4>
-                    <p className="small muted">What they are called. Shown on their profile; gives no access.</p>
-                    <AutoForm url={`/api/admin/users/${u.id}/roles`} submitLabel="Give title" extra={{ action: "grant" }} successMessage="Title given."
-                      fields={[{ name: "role", label: "Title", type: "select", options: titles.map((r) => ({ value: r.key, label: r.name })), required: true }]} />
-                  </div>
-                  <div>
-                    <h4 className="muted">Access level</h4>
-                    <p className="small muted">What they can do on the website. Not shown publicly.</p>
-                    <AutoForm url={`/api/admin/users/${u.id}/roles`} submitLabel="Give access" extra={{ action: "grant" }} successMessage="Access given."
-                      fields={[
-                        { name: "role", label: "Access level", type: "select", options: access.map((r) => ({ value: r.key, label: accessLabel(r) })), required: true },
-                        { name: "divisionId", label: "Division (team leads only)", type: "select", options: divisions.map((d) => ({ value: d.id, label: d.name })) },
-                      ]} />
-                  </div>
-                </div>
+                </div>}
+                <RoleEditor userId={u.id} name={u.profile?.displayName ?? u.email} membership={u.membershipStatus} can={can}
+                  held={u.roles.filter((r) => shown.has(r.role.key)).map((r) => ({ key: r.role.key, kind: r.role.kind, divisionId: r.divisionId }))}
+                  titles={titleOptions} access={accessOptions} divisions={divisionOptions} />
               </div>
             )}
           </div>
