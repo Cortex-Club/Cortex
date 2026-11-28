@@ -4,12 +4,13 @@ import { Fragment, useEffect, useRef, useSyncExternalStore, useState, type React
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api-client";
 import { FilePicker } from "@/components/ui/file-picker";
+import { Combobox, type ComboCreate, type ComboOption } from "@/components/ui/combobox";
 
 export type FieldDef = {
   name: string; // dotted names build nested objects: "answers.heard_about"
   label: string;
-  type?: "text" | "email" | "password" | "textarea" | "select" | "radio" | "checkboxes" | "number" | "tel" | "checkbox" | "list" | "date" | "datetime-local" | "url" | "image" | "images";
-  options?: { value: string; label: string }[];
+  type?: "text" | "email" | "password" | "textarea" | "select" | "radio" | "checkboxes" | "number" | "tel" | "checkbox" | "list" | "date" | "datetime-local" | "url" | "image" | "images" | "combo" | "tags";
+  options?: ComboOption[]; // select, radio, checkboxes; combo and tags also show sub-lines and photos
   help?: string;
   placeholder?: string;
   required?: boolean;
@@ -21,6 +22,9 @@ export type FieldDef = {
   min?: number | null; // characters for text, the value for numbers, ticked boxes for checkboxes
   max?: number | null;
   section?: string; // starts a titled group of fields (long admin forms)
+  none?: string; // combo: an explicit empty choice with this label
+  creatable?: boolean; // combo, tags: the typed text can be used when nothing in the list matches
+  create?: ComboCreate; // combo: "Add new" creates the item on the server first (a division, a title…)
 };
 
 type Values = Record<string, unknown>;
@@ -71,7 +75,8 @@ function toPayload(fields: FieldDef[], values: Values, extra?: Values): Values {
       case "select": case "radio": v = raw === "" || raw === undefined ? null : raw; break;
       case "checkboxes": v = Array.isArray(raw) ? raw : []; break;
       case "image": v = raw ? raw : null; break;
-      case "images": v = Array.isArray(raw) ? raw : []; break;
+      case "images": case "tags": v = Array.isArray(raw) ? raw : []; break;
+      case "combo": v = raw === "" || raw === undefined ? (f.required ? "" : null) : raw; break; // a required one lets the server say what is missing
       default: v = raw ?? "";
     }
     setDeep(out, f.name, v);
@@ -85,7 +90,7 @@ export function initialValues(fields: FieldDef[], data: Values = {}): Values {
     const raw = getDeep(data, f.name);
     if (f.type === "list") setDeep(v, f.name, Array.isArray(raw) ? raw.join(", ") : "");
     else if (f.type === "checkbox") setDeep(v, f.name, !!raw);
-    else if (f.type === "checkboxes" || f.type === "images") setDeep(v, f.name, Array.isArray(raw) ? raw : []);
+    else if (f.type === "checkboxes" || f.type === "images" || f.type === "tags") setDeep(v, f.name, Array.isArray(raw) ? raw : []);
     else if (f.type === "date") setDeep(v, f.name, raw ? new Date(raw as string).toISOString().slice(0, 10) : "");
     else if (f.type === "datetime-local") setDeep(v, f.name, datetimeInputValue(raw, f.timezoneField ? String(getDeep(data, f.timezoneField) ?? "") : undefined));
     else setDeep(v, f.name, raw ?? "");
@@ -112,6 +117,7 @@ type Props = {
   // A multi-step form: a numbered timeline on top, one step's fields at a time, Submit only on the last step.
   // Fields not listed in any step go on the last one.
   steps?: { title: string; fields: string[] }[];
+  onValues?: (values: Values) => void; // every change, e.g. to draw a live preview beside the form
 };
 
 const noop = () => () => {};
@@ -123,7 +129,7 @@ export const useHydrated = () => useSyncExternalStore(noop, () => true, () => fa
 const doneLabel = (label: string) =>
   /^submit|apply|register|request/i.test(label) ? "Submitted" : /^(email|send)/i.test(label) ? "Sent" : /^(save|update)/i.test(label) ? "Saved" : "Done";
 
-export function AutoForm({ fields, url, method = "POST", initial, extra, submitLabel = "Save", successMessage = "Saved.", redirect, refresh, reset, hard, columns, sticky, footer, secondary, steps }: Props) {
+export function AutoForm({ fields, url, method = "POST", initial, extra, submitLabel = "Save", successMessage = "Saved.", redirect, refresh, reset, hard, columns, sticky, footer, secondary, steps, onValues }: Props) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [step, setStep] = useState(0);
@@ -149,6 +155,7 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false); // the button reads "✓ Saved" for a moment after a successful submit
   const hydrated = useHydrated();
+  useEffect(() => { onValues?.(values); }, [values, onValues]);
   useEffect(() => {
     if (!done) return;
     const t = setTimeout(() => setDone(false), 2500);
@@ -278,6 +285,10 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
                         );
                       })}
                     </div>
+                  ) : f.type === "combo" || f.type === "tags" ? (
+                    <Combobox id={id} value={f.type === "tags" ? (Array.isArray(val) ? val as string[] : []) : String(val ?? "")} onChange={(v) => set(f.name, v)} options={f.options ?? []}
+                      multiple={f.type === "tags"} placeholder={f.placeholder} none={f.none} creatable={f.creatable} create={f.create} max={f.type === "tags" ? f.max ?? undefined : undefined}
+                      invalid={!!err} describedBy={err ? `${id}-err` : undefined} />
                   ) : f.type === "select" ? (
                     <select className="input" {...common} value={String(val ?? "")} onChange={(e) => set(f.name, e.target.value)}>
                       <option value="">{f.placeholder ?? "Select…"}</option>

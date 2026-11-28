@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { ACADEMIC_YEARS, BRANCHES } from "@/lib/constants";
+import { ACADEMIC_YEARS, BRANCHES, skillOptions } from "@/lib/constants";
 import { parseList } from "@/lib/utils";
 import { getSetting } from "@/server/site";
 import { AutoForm, type FieldDef } from "@/components/ui/auto-form";
@@ -55,7 +55,7 @@ export default async function JoinPage() {
     { name: "collegeEmail", label: "College email (if you have one)", type: "email" },
     { name: "preferredDivisionId", label: "Preferred division", type: "select", options: divisions.map((d) => ({ value: d.id, label: d.name })), placeholder: "No preference" },
     { name: "interests", label: "Technical interests", type: "list", required: true, placeholder: "e.g. NLP, computer vision" },
-    { name: "skills", label: "Skills", type: "list", placeholder: "e.g. Python, SQL, PyTorch" },
+    { name: "skills", label: "Skills", type: "tags", options: skillOptions(), creatable: true, max: 30, placeholder: "Pick or type a skill" },
     { name: "githubUrl", label: "GitHub profile", type: "url", placeholder: "https://github.com/you" },
     { name: "xUrl", label: "X profile", type: "url", placeholder: "https://x.com/you" },
     { name: "experience", label: "Projects you have built", type: "textarea", rows: 4, full: true, help: "For each: the problem, your role, the tools you used and the result." },
