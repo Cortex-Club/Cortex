@@ -1,3 +1,4 @@
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DEFAULT_JOIN } from "@/lib/constants";
 import { BASE, Client, PASSWORD, adminClient, db, joinAnswers, makeMember, registerVerified, serverUp, tokenFromEmail, uniq } from "./helpers";
@@ -143,6 +144,57 @@ d("CORTEX API", () => {
       expect((await m.c.post("/api/admin/problems/x/decision", { decision: "approve" })).status).toBe(403);
       expect((await m.c.post("/api/roadmaps", { title: "Mine", description: "A roadmap description", topic: "x", difficulty: "beginner", stages: [] })).status).toBe(403);
     });
+
+    // Every admin route, read from the route files, so a route added later is checked without editing this test.
+    // Sent with an empty body and placeholder ids: the access check must refuse before validation or lookups run.
+    it("every admin API route and admin page refuses visitors, registered users and members", async () => {
+      const routes: [string, string][] = [];
+      const mounts: Record<string, [string, string]> = { admin: ["admin.ts", ""], adminResources: ["resources.ts", "/resources"], adminProblems: ["problems.ts", "/problems"], adminTeams: ["teams.ts", "/teams"], adminEvents: ["events.ts", "/events"] };
+      for (const [router, [file, prefix]] of Object.entries(mounts)) {
+        const src = readFileSync(`src/server/routes/${file}`, "utf8");
+        for (const [, method, path] of src.matchAll(new RegExp(`^${router}\\.(get|post|put|patch|delete)\\("([^"]+)"`, "gm"))) {
+          routes.push([method.toUpperCase(), `/api/admin${prefix}${path === "/" ? "" : path}`.replace(/:\w+/g, "x")]);
+        }
+      }
+      expect(routes.length).toBeGreaterThan(60); // the parse found the routes, not nothing
+      const pages = readdirSync("src/app/admin", { withFileTypes: true }).filter((e) => e.isDirectory() && existsSync(`src/app/admin/${e.name}/page.tsx`)).map((e) => `/admin/${e.name}`);
+      pages.push("/admin");
+
+      const visitor = new Client();
+      const user = (await registerVerified("No Access")).c;
+      const member = (await makeMember(admin, "Mem Only")).c;
+      // Collected, so one run lists every route that lets someone through instead of stopping at the first.
+      const leaks: string[] = [];
+      for (const [method, path] of routes) {
+        const label = `${method} ${path}`;
+        // Signed out: 401, or 403 where a router checks the permission before sign-in. Never anything else.
+        const anon = (await visitor.req(method, path, method === "GET" ? undefined : {})).status;
+        if (anon !== 401 && anon !== 403) leaks.push(`visitor ${label} → ${anon}`);
+        for (const [who, c] of [["user", user], ["member", member]] as const) {
+          const s = (await c.req(method, path, method === "GET" ? undefined : {})).status;
+          if (s !== 403) leaks.push(`${who} ${label} → ${s}`);
+        }
+      }
+      // Pages stream (the root loading screen goes out first), so the status is 200 even when access is refused; the
+      // refusal is in the body: a redirect to sign-in, or Next's 404. What must never be there is the admin shell,
+      // the app shell around the admin sidebar. The admin's own copy of the page is the control: it has it.
+      const shell = /class="app-shell admin-shell"/;
+      const adminSees = await fetch(`${BASE}/admin`, { headers: { Cookie: admin.cookie } }).then((r) => r.text());
+      expect(adminSees).toMatch(shell);
+      for (const page of pages) {
+        const anon = await fetch(`${BASE}${page}`, { redirect: "manual" });
+        const body = await anon.text();
+        const toLogin = (anon.status === 307 && /^\/login\?next=/.test(anon.headers.get("location") ?? "")) || /NEXT_REDIRECT;replace;\/login\?next=/.test(body);
+        if (!toLogin || shell.test(body)) leaks.push(`visitor ${page} → ${anon.status}${toLogin ? "" : " no sign-in redirect"}${shell.test(body) ? " ADMIN SHELL SENT" : ""}`);
+        for (const [who, c] of [["user", user], ["member", member]] as const) {
+          const res = await fetch(`${BASE}${page}`, { headers: { Cookie: c.cookie }, redirect: "manual" });
+          const t = await res.text();
+          const refused = res.status === 404 || /NEXT_HTTP_ERROR_FALLBACK;404/.test(t);
+          if (!refused || shell.test(t)) leaks.push(`${who} ${page} → ${res.status}${refused ? "" : " not refused"}${shell.test(t) ? " ADMIN SHELL SENT" : ""}`);
+        }
+      }
+      expect(leaks).toEqual([]);
+    }, 180_000);
 
     it("suspended accounts lose all privileges immediately", async () => {
       const m = await makeMember(admin, "Sus Pend");
