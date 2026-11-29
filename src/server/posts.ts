@@ -67,6 +67,8 @@ export async function getPostForViewer(slug: string, viewer: Viewer | null) {
   const isOwner = viewer?.id === p.authorId;
   const isMod = !!viewer?.perms.has("blog.moderate");
   if (p.status !== "published" && !isOwner && !isMod) return null;
+  // Same visibility rule as the member page: a private, inactive or unverified profile gets no link and no bio.
+  const shown = !!p.author.profile?.isPublic && p.author.accountStatus === "active" && !!p.author.emailVerifiedAt;
   return {
     id: p.id,
     slug: p.slug,
@@ -83,7 +85,7 @@ export async function getPostForViewer(slug: string, viewer: Viewer | null) {
     references: parseJson<{ title: string; url: string }[]>(p.references, []),
     category: p.category && { id: p.category.id, slug: p.category.slug, name: p.category.name },
     tags: p.tags.map((t) => ({ slug: t.tag.slug, name: t.tag.name })),
-    author: { id: p.authorId, name: p.author.profile?.displayName ?? "Member", slug: p.author.profile?.slug ?? "", avatarUrl: p.author.profile?.avatarUrl ?? null, bio: p.author.profile?.bio ?? null },
+    author: { id: p.authorId, name: p.author.profile?.displayName ?? "Member", slug: shown ? p.author.profile?.slug ?? "" : "", avatarUrl: p.author.profile?.avatarUrl ?? null, bio: shown ? p.author.profile?.bio ?? null : null },
     isOwner,
   };
 }

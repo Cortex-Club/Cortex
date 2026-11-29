@@ -56,10 +56,12 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
           {post.updatedAt > (post.publishedAt ?? post.updatedAt) && post.publishedAt && post.updatedAt.getTime() - post.publishedAt.getTime() > 60_000 && <span>· updated {fmtDate(post.updatedAt)}</span>}
         </div>
         <h1 style={{ textTransform: "none", fontFamily: "var(--font-body)", letterSpacing: "-0.02em", fontWeight: 800, margin: "16px 0 20px" }}>{post.title}</h1>
-        <Link href={`/members/${post.author.slug}`} className="row" style={{ gap: 12, marginBottom: 28 }}>
-          <Avatar name={post.author.name} src={post.author.avatarUrl} size="md" />
-          <span><b style={{ color: "var(--fg)" }}>{post.author.name}</b><br /><span className="small muted">Author</span></span>
-        </Link>
+        {(() => {
+          const byline = <><Avatar name={post.author.name} src={post.author.avatarUrl} size="md" /><span><b style={{ color: "var(--fg)" }}>{post.author.name}</b><br /><span className="small muted">Author</span></span></>;
+          return post.author.slug
+            ? <Link href={`/members/${post.author.slug}`} className="row" style={{ gap: 12, marginBottom: 28 }}>{byline}</Link>
+            : <div className="row" style={{ gap: 12, marginBottom: 28 }}>{byline}</div>;
+        })()}
         {post.coverUrl && <Cover src={post.coverUrl} alt={`${post.title} cover image`} />}
         <Markdown>{post.content}</Markdown>
 
