@@ -883,7 +883,9 @@ html { scrollbar-gutter: stable; }
 /* The photo remove button: always visible, on any photo. */
 .thumb-x { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%;
   background: rgb(0 0 0 / .72); color: #fff; font-size: 13px; line-height: 1; cursor: pointer; transition: background .2s; }
-.thumb-x:hover { background: var(--accent); }
+.thumb-x:hover, .thumb-first:hover { background: var(--accent); }
+.thumb-first { position: absolute; top: 4px; left: 4px; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%;
+  background: rgb(0 0 0 / .72); color: #fff; font-size: 13px; line-height: 1; cursor: pointer; transition: background .2s; }
 
 /* Lists as tables: one line per record, the title links to its page. */
 table.rows { width: 100%; border-collapse: collapse; }

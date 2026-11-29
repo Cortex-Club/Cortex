@@ -305,6 +305,7 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img src={src} alt="" width={72} height={72} style={{ objectFit: "cover", border: "1px solid var(--line)", borderRadius: 4 }} />
                               <button type="button" className="thumb-x" aria-label={`Remove photo ${k + 1}`} onClick={() => set(f.name, (val as string[]).filter((_, j) => j !== k))}>×</button>
+                              {k > 0 && <button type="button" className="thumb-first" title="Move to first (the album cover)" aria-label={`Move photo ${k + 1} to first`} onClick={() => set(f.name, [src, ...(val as string[]).filter((_, j) => j !== k)])}>↖</button>}
                             </span>
                           ))}
                         </div>
