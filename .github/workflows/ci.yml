@@ -13,8 +13,8 @@ permissions:
   contents: read
 
 jobs:
-  # Scans every commit for keys, tokens and passwords (free gitleaks binary; GitHub secret scanning needs a paid
-  # plan for this private repo). Reviewed false positives live in .gitleaksignore.
+  # Scans every commit for keys, tokens and passwords (free gitleaks binary), so a leak fails CI.
+  # Reviewed false positives live in .gitleaksignore.
   secrets:
     runs-on: ubuntu-latest
     timeout-minutes: 10
