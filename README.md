@@ -206,7 +206,7 @@ prisma/                 schema.prisma, migrations/, seed scripts
 tests/                  unit.test.ts and api.test.ts
 e2e/                    Playwright specs
 docs/                   setup guides
-.github/workflows/      CI, backups, production migrations, Dependabot
+.github/workflows/      CI, production migrations, Dependabot (backups: private cortex-backups repo)
 ```
 
 **Request flow.** Pages render on the server and call `src/server/*` functions directly; they never call the HTTP API. Client components change data through `api()` in `src/lib/api-client.ts`, which calls `/api/...`. Every API handler validates input with `body(c, schema)` and checks access with `need(c, "permission.key")`. Hiding a button is never treated as access control.
@@ -331,14 +331,14 @@ OAuth callback URLs to register with Google and GitHub:
 
 ## Backups and restore
 
-`.github/workflows/backup.yml` runs **every Monday** at 03:17 UTC, and on demand from Actions. It works like this:
+Backups run in the **private** repo `Cortex-Club/cortex-backups`, not here: this repo is public, and anyone signed in to GitHub can download a public repo's workflow artifacts. Its workflow runs **every Monday** at 03:17 UTC, and on demand from Actions. It works like this:
 1. Dumps the app's `public` schema with `pg_dump` 17.
 2. Encrypts the dump with AES-256 using `BACKUP_PASSPHRASE`.
 3. Keeps it as a workflow artifact for 90 days, which is about 13 backups.
 
 The dump is never stored unencrypted. Supabase's free plan keeps no restorable backups, so these are the copies to rely on.
 
-`BACKUP_PASSPHRASE` is a secret on the `production` environment. Keep a copy in a password manager: without it no backup can be opened.
+`PRODUCTION_DATABASE_URL` (session pooler, port 5432, `?sslmode=require`) and `BACKUP_PASSPHRASE` are repository secrets of `cortex-backups`. Keep a copy of the passphrase in a password manager: without it no backup can be opened.
 
 Restore into a scratch database first, never straight over production:
 
