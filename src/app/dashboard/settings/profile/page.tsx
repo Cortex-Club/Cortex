@@ -35,7 +35,7 @@ export default async function ProfileSettings() {
             { name: "displayName", label: "Display name", required: true },
             { name: "branch", label: "Branch", type: "select", options: BRANCHES.map((b) => ({ value: b, label: b })) },
             { name: "academicYear", label: "Academic year", type: "select", options: ACADEMIC_YEARS.map((b) => ({ value: b, label: b })) },
-            ...(canPickDivision ? [{ name: "divisionId", label: "Division", type: "select" as const, options: divisions.map((d) => ({ value: d.id, label: d.name })) }] : []),
+            ...(canPickDivision ? [{ name: "divisionId", label: "Division", type: "select" as const, placeholder: "None", options: divisions.map((d) => ({ value: d.id, label: d.name })) }] : []),
             { name: "skills", label: "Skills", type: "tags", options: skillOptions(parseList(p.skills)), creatable: true, max: 20, placeholder: "Pick or type a skill" },
             { name: "githubUrl", label: "GitHub URL", type: "url", placeholder: "https://github.com/you" },
             { name: "xUrl", label: "X URL", type: "url", placeholder: "https://x.com/you" },
