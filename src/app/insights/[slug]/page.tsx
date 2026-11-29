@@ -13,6 +13,7 @@ import { ReportButton } from "./report-button";
 import { ViewPing } from "./view-ping";
 import { readingMinutes } from "@/lib/utils";
 import { JsonLd, ORG, abs } from "@/components/seo/json-ld";
+import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +39,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
         "@type": "Article", headline: post.title, description: post.excerpt ?? undefined, url: abs(`/insights/${post.slug}`),
         datePublished: (post.publishedAt ?? post.updatedAt).toISOString(), dateModified: post.updatedAt.toISOString(),
         image: post.coverUrl ? abs(post.coverUrl) : abs("/opengraph-image"), articleSection: post.category?.name,
-        author: { "@type": "Person", name: post.author.name, ...(post.author.slug && { url: abs(`/members/${post.author.slug}`) }) },
+        author: { "@type": "Person", name: post.author.name, ...(post.author.bio && { description: post.author.bio }), ...(post.author.avatarUrl && { image: abs(post.author.avatarUrl) }), ...(post.author.slug && { url: abs(`/members/${post.author.slug}`) }) },
         publisher: { "@id": ORG["@id"] },
       }} />}
       {!published && (
@@ -47,6 +48,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
         </div>
       )}
       <div style={{ maxWidth: 780, margin: "0 auto" }}>
+        <Breadcrumbs trail={[["Insights", "/insights"], ...(post.category ? [[post.category.name, `/insights?category=${post.category.slug}`] as [string, string]] : [])]} />
         <div className="meta row" style={{ gap: 10, color: "var(--muted)", fontSize: "0.82rem" }}>
           {post.category && <Link href={`/insights?category=${post.category.slug}`} className="chip on">{post.category.name}</Link>}
           <span>{fmtDate(post.publishedAt ?? post.updatedAt)}</span>
@@ -68,6 +70,16 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               {post.references.map((r) => <li key={r.url}><a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="link">{r.title}</a></li>)}
             </ol>
           </section>
+        )}
+        {post.author.slug && (
+          <aside className="author-bio" aria-label="About the author">
+            <Avatar name={post.author.name} src={post.author.avatarUrl} size="lg" />
+            <div>
+              <p className="label-mono">Written by</p>
+              <Link href={`/members/${post.author.slug}`} className="author-bio-name">{post.author.name}</Link>
+              {post.author.bio && <p className="small muted">{post.author.bio}</p>}
+            </div>
+          </aside>
         )}
         {post.tags.length > 0 && <div className="chips post-tags">{post.tags.map((t) => <Link key={t.slug} href={`/insights?tag=${t.slug}`} className="chip">#{t.name}</Link>)}</div>}
 

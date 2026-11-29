@@ -8,13 +8,19 @@ import { activityGrid, memberActivity, type Badge } from "@/server/member-activi
 import { Avatar, fmtDate } from "@/components/ui/misc";
 import { PROFILE_INTERESTS } from "@/lib/constants";
 import { RoleBadge, VerifiedTick } from "@/components/ui/role-badge";
+import { JsonLd, ORG, abs } from "@/components/seo/json-ld";
+import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const m = await getMember(null, slug);
-  return { title: m?.profile.name ?? "Profile", description: m?.profile.bio?.slice(0, 160) };
+  if (!m) return { title: "Profile" };
+  const p = m.profile;
+  // Profiles without a bio still need their own description, not the site-wide default.
+  const role = p.titles[0] ?? (p.isMember ? "Member" : "Learner");
+  return { title: p.name, description: (p.bio || `${p.name}, ${role} at CORTEX, the AI society of Dronacharya College of Engineering.${p.division ? ` ${p.division.name} division.` : ""}`).slice(0, 160), openGraph: { type: "profile" } };
 }
 
 const BADGE_ICON: Record<Badge["icon"], typeof PencilLine> = { pen: PencilLine, chat: ChatsCircle, trophy: Trophy, path: Path, calendar: CalendarCheck, team: UsersThree };
@@ -38,6 +44,13 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
       <div className="profile-banner" aria-hidden="true" />
       <div className="container profile-grid">
         <aside className="profile-side">
+          <Breadcrumbs trail={[["Members", "/members"]]} />
+          {/* Only what the page shows everyone: no contact details. */}
+          <JsonLd data={{ "@type": "ProfilePage", url: abs(`/members/${p.slug}`), mainEntity: {
+            "@type": "Person", name: p.name, url: abs(`/members/${p.slug}`), ...(p.bio && { description: p.bio }), ...(p.avatarUrl && { image: abs(p.avatarUrl) }),
+            ...(p.titles[0] && { jobTitle: p.titles[0] }), memberOf: { "@id": ORG["@id"] },
+            ...([p.githubUrl, p.xUrl, p.linkedinUrl].some(Boolean) && { sameAs: [p.githubUrl, p.xUrl, p.linkedinUrl].filter(Boolean) }),
+          } }} />
           <Avatar name={p.name} src={p.avatarUrl} size="xl" />
           <h1><span>{p.name}</span>{p.isMember && <VerifiedTick size={20} />}</h1>
           <p className="profile-handle mono">@{p.slug}</p>

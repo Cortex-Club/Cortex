@@ -19,6 +19,8 @@ export function Markdown({ children }: { children: string }) {
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[[rehypeSanitize, schema]]}
         components={{
+          // The page already has its <h1> (the article title); a "# Heading" in the body becomes an h2.
+          h1: ({ children }) => <h2>{children}</h2>,
           a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer nofollow">{children}</a>,
           img: ({ src, alt }) => typeof src === "string" && UPLOADED.test(src)
             ? <img src={src} alt={alt ?? ""} loading="lazy" />

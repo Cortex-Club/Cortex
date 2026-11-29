@@ -30,7 +30,7 @@ export default async function ProblemPage({ params }: { params: Promise<{ slug: 
 
   return (
     <>
-      <PageHead eyebrow={`Problem Lab · ${STAGE_LABEL[p.stage]}`} title={p.title} />
+      <PageHead crumbs={[["Problem Lab", "/problems"]]} eyebrow={`Problem Lab · ${STAGE_LABEL[p.stage]}`} title={p.title} />
       <div className="container" style={{ paddingBottom: 80 }}>
         {p.approval !== "approved" && (
           <div className="alert warn" role="status">

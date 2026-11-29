@@ -1115,3 +1115,15 @@ details[open]::details-content { block-size: auto; }
 }
 /* The ✕ that removes a tag was a 10×15px target: bigger hit area, same look. */
 .chip .linkish { padding: 8px; margin: -8px -8px -8px -2px; }
+
+/* Breadcrumb trail above detail-page titles (components/seo/breadcrumbs.tsx) */
+.crumbs ol { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; font: 500 0.72rem/1.3 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.crumbs li + li::before { content: "/"; margin-right: 8px; color: var(--line-strong); }
+.crumbs a { color: var(--muted); transition: color .2s; }
+.crumbs a:hover { color: var(--fg); }
+
+/* "Written by" block at the end of an article */
+.author-bio { display: flex; gap: 16px; align-items: flex-start; margin-top: 40px; padding: 20px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.author-bio .label-mono { margin: 0 0 4px; }
+.author-bio-name { font: 700 1.05rem/1.3 var(--font-display); color: var(--fg); }
+.author-bio p.small { margin: 6px 0 0; }

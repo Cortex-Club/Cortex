@@ -23,7 +23,7 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
   if (!t) notFound();
   return (
     <>
-      <PageHead eyebrow={`Team · ${t.status}`} title={t.name}>{t.description}</PageHead>
+      <PageHead crumbs={[["Teams", "/teams"]]} eyebrow={`Team · ${t.status}`} title={t.name}>{t.description}</PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
         <div className="grid" style={{ gridTemplateColumns: "minmax(0,1fr) 340px", gap: 40, alignItems: "start" }}>
           <div className="stack">

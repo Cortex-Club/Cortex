@@ -16,6 +16,10 @@ const config: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
   images: { qualities: [75, 90] },
+  // Crawlers listed here get <title>, description and canonical in <head> before the page streams. Next's default
+  // list (copied from next/dist/shared/lib/router/utils/html-bots.js) leaves Googlebot out because it renders
+  // JavaScript; we add it so Google's first, unrendered pass already sees the canonical on slow dynamic pages.
+  htmlLimitedBots: /Googlebot|[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight/i,
   serverExternalPackages: ["@prisma/client", "bcryptjs", "nodemailer"],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

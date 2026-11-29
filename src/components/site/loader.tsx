@@ -15,8 +15,8 @@ const LETTERS = [
 ];
 const Letter = ({ k, w }: { k: string; w: number }) => (
   <>
-    <img className="on-dark" src={`/brand/loader/on-dark-${k}.png`} alt="" width={w} height={240} />
-    <img className="on-light" src={`/brand/loader/on-light-${k}.png`} alt="" width={w} height={240} />
+    <img className="on-dark" src={`/brand/loader/on-dark-${k}.webp`} alt="" width={w} height={240} />
+    <img className="on-light" src={`/brand/loader/on-light-${k}.webp`} alt="" width={w} height={240} />
   </>
 );
 

@@ -28,6 +28,8 @@ export const metadata: Metadata = {
   // "./" resolves to each page's own path without the query string, so filtered or tracked URLs
   // (?page=2, ?utm_source=…) are not indexed as duplicates.
   alternates: { canonical: "./" },
+  // Search Console / Bing Webmaster ownership tags. Set the tokens in Vercel; unset means no tag is rendered.
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION || undefined, other: process.env.BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION } : undefined },
 };
 export const viewport: Viewport = { themeColor: "#09090a" };
 

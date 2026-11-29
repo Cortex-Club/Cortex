@@ -46,7 +46,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
       organizer: { "@type": "Organization", "@id": ORG["@id"], name: ORG.name, url: ORG.url },
       ...(canRegister && { offers: { "@type": "Offer", price: 0, priceCurrency: "INR", availability: `https://schema.org/${hasCapacity ? "InStock" : "SoldOut"}`, url: page } }),
     }} />
-    <PageHead eyebrow={`${event.category} · CORTEX events`} title={event.title} actions={<Link href="/events" className="btn">All upcoming events</Link>}>{event.summary}</PageHead>
+    <PageHead crumbs={[["Events", "/events"]]} eyebrow={`${event.category} · CORTEX events`} title={event.title} actions={<Link href="/events" className="btn">All upcoming events</Link>}>{event.summary}</PageHead>
     <div className="container event-detail" style={{ paddingBottom: 80, "--event-accent": event.accentColor } as CSSProperties}>
       <div className="event-main">
         {event.coverImage && <div className="event-detail-cover"><Image src={event.coverImage} alt={`${event.title} poster`} width={1200} height={675} priority /></div>}
