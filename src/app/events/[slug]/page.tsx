@@ -69,7 +69,8 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           {event.capacity !== null && !hasCapacity && <p className="small muted">The event is full. You can join the waitlist.</p>}
           <EventRegistrationForm slug={event.slug} questions={questions} buttonLabel={event.buttonLabel} name={viewer?.name ?? ""} email={viewer?.email ?? ""} signedIn={!!viewer} verifiedAccount={!!viewer?.emailVerified && !viewer.suspended} />
           {!viewer && <p className="small muted">Registration is open to visitors. <Link className="link" href="/register">Create a Learner account</Link> and Community membership are separate. Membership applications open during audition rounds; <Link className="link" href="/join">view membership details</Link>.</p>}
-        </> : <p className="alert">{!beforeStart ? "This event has started; registration is closed." : !event.registrationOpen || (event.registrationClosesAt && event.registrationClosesAt <= now) ? "Registration is closed." : "This event is full."}</p>}
+        </> : !beforeStart ? <p className="small muted">{(event.endsAt ?? event.startsAt) <= now ? "This event has ended. Thank you to everyone who came." : "This event is under way; registration has closed."}</p>
+          : <p className="alert">{!event.registrationOpen || (event.registrationClosesAt && event.registrationClosesAt <= now) ? "Registration is closed." : "This event is full."}</p>}
       </aside>
     </div>
   </>;

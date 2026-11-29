@@ -22,7 +22,7 @@ export const eventFields: FieldDef[] = [
   { name: "registrationClosesAt", label: "Registration closes", type: "datetime-local", timezoneField: "timezone" },
   { name: "registrationQuestions", label: "Questions for attendees", type: "textarea", rows: 4, full: true, help: "One question per line, up to 10. End a line with * to make it required." },
   { section: "Images", name: "coverImage", label: "Poster / cover", type: "image", help: "PNG, JPEG, WebP or GIF, 3 MB max." },
-  { name: "photos", label: "Memories: photos from the event", type: "images", full: true, help: "Add photos after the event. They appear in “Moments we kept” on the homepage and on /memories. Up to 60." },
+  { name: "photos", label: "Memories: photos from the event", type: "images", full: true, help: "Add photos after the event. They appear in “Moments we kept” on the homepage and on /memories. The first photo is the album cover (a 4:5 portrait fits best); ↖ moves a photo to first. Up to 60." },
   { section: "Visibility", name: "published", label: "Publish on the Events page", type: "checkbox" },
   { name: "featured", label: "Feature on the homepage", type: "checkbox" },
   { name: "showAttendeeCount", label: "Show the confirmed attendee count publicly", type: "checkbox" },
