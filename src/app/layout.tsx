@@ -3,7 +3,7 @@ import { cookies, headers } from "next/headers";
 import { Bricolage_Grotesque, Geist, JetBrains_Mono } from "next/font/google";
 import { SiteAnalytics } from "@/components/site/analytics";
 import { CookieConsent } from "@/components/site/cookie-consent";
-import { getAnnouncements } from "@/server/site";
+import { cachedAnnouncements } from "@/server/public-data";
 import { NOTICE_COOKIE, appUrl } from "@/lib/utils";
 import { NoticeBar } from "@/components/site/notice-bar";
 import { SiteHeader } from "@/components/site/header";
@@ -43,7 +43,7 @@ var seen=false;try{seen=sessionStorage.getItem('cortex-v2-loader')==='1'}catch(e
 if(!rm&&!skip&&(location.pathname==='/'||!seen)){d.setAttribute('data-loader','1')}}catch(e){}})();`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [latest] = await getAnnouncements(1).catch(() => []);
+  const [latest] = await cachedAnnouncements(1).catch(() => []);
   const nonce = (await headers()).get("x-nonce") ?? undefined; // set by proxy.ts in production
   const closed = (await cookies()).get(NOTICE_COOKIE)?.value;
   return (

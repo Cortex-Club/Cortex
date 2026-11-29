@@ -5,6 +5,7 @@ import { processOutbox } from "@/lib/email";
 import { db } from "@/lib/db";
 import { z } from "zod";
 import { rateLimit } from "@/lib/rate-limit";
+import { clearPublicCache } from "@/lib/public-cache";
 import { body, clientIp, errorHandler, loadViewer, originGuard, ok, type Ctx, type Env } from "./core";
 import { auth } from "./routes/auth";
 import { me } from "./routes/me";
@@ -23,6 +24,16 @@ export const app = new Hono<Env>().basePath("/api");
 
 app.use("*", originGuard);
 app.use("*", loadViewer);
+// Public pages read through a shared cache (src/lib/public-cache.ts). Any successful write may change what they show,
+// so clear it here, once, for every route, rather than in each handler. Skipped: writes that never change public
+// content and happen often (article view pings, CSP reports, sign-in and password flows), which would otherwise keep
+// emptying the cache.
+const NO_CLEAR = /^\/api\/(csp-report|posts\/[^/]+\/view|auth\/(login|login\/2fa|logout|logout-others|forgot-password|reset-password|change-password|resend-verification))$/;
+app.use("*", async (c, next) => {
+  await next();
+  if (["GET", "HEAD", "OPTIONS"].includes(c.req.method) || c.res.status >= 400 || NO_CLEAR.test(c.req.path)) return;
+  clearPublicCache();
+});
 app.onError(errorHandler);
 app.notFound((c) => c.json({ error: "Not found." }, 404));
 

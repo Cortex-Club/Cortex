@@ -1,23 +1,19 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
-import { db } from "@/lib/db";
 import { getViewer } from "@/lib/auth";
-import { listPosts } from "@/server/posts";
 import { listResources } from "@/server/resources";
 import { listRoadmaps } from "@/server/roadmaps";
 import { listProblems } from "@/server/problems";
-import { getDivisions, getSetting } from "@/server/site";
+import { cachedAnonProblems, cachedAnonResources, cachedAnonRoadmaps, cachedCurrentTeam, cachedDivisions, cachedMemberCount, cachedMemories, cachedPosts, cachedSetting, cachedUpcomingEvents } from "@/server/public-data";
 import { isPlaceholder, STAGE_LABEL } from "@/lib/constants";
 import { Avatar, fmtDate } from "@/components/ui/misc";
-import { getCurrentTeam } from "@/server/profiles";
 import { Hero } from "@/components/home/hero";
 import { Tagline } from "@/components/home/tagline";
 import { Divisions } from "@/components/home/divisions";
 import { TeamCarousel } from "@/components/home/team-carousel";
 import { Statement } from "@/components/home/statement";
 import { MemoryShelf } from "@/components/home/memory-shelf";
-import { listMemories } from "@/server/memories";
 import { Reveal, SplitTitle } from "@/components/motion/reveal";
 import { EventRow } from "@/components/ui/event-row";
 import { SiteFooter } from "@/components/site/footer";
@@ -31,20 +27,21 @@ const lead = (s: string) => { const m = s.match(/^.{20,170}?[.!?](?=\s|$)/); ret
 export default async function Home() {
   const viewer = await getViewer();
   const [hero, about, join, divisionSection, memorySetting, divisions, { year: teamYear, team }, posts, resources, roadmaps, problems, memberCount, events, memories] = await Promise.all([
-    getSetting("hero"),
-    getSetting("about"),
-    getSetting("join"),
-    getSetting("divisionSection"),
-    getSetting("memories"),
-    getDivisions(),
-    getCurrentTeam(),
-    listPosts({ take: 3 }),
-    listResources({ featured: true, take: 3 }, viewer?.id),
-    listRoadmaps(viewer, { take: 3 }),
-    listProblems(viewer, { take: 3 }),
-    db.user.count({ where: { membershipStatus: "approved" } }),
-    db.event.findMany({ where: { published: true, archived: false, startsAt: { gte: new Date() } }, orderBy: { startsAt: "asc" }, take: 4 }), // a calendar: strictly by date
-    listMemories(8),
+    cachedSetting("hero"),
+    cachedSetting("about"),
+    cachedSetting("join"),
+    cachedSetting("divisionSection"),
+    cachedSetting("memories"),
+    cachedDivisions(),
+    cachedCurrentTeam(),
+    cachedPosts({ take: 3 }),
+    // Signed-in visitors see their own progress and access, so only anonymous views come from the shared cache.
+    viewer ? listResources({ featured: true, take: 3 }, viewer.id) : cachedAnonResources({ featured: true, take: 3 }),
+    viewer ? listRoadmaps(viewer, { take: 3 }) : cachedAnonRoadmaps({ take: 3 }),
+    viewer ? listProblems(viewer, { take: 3 }) : cachedAnonProblems({ take: 3 }),
+    cachedMemberCount(),
+    cachedUpcomingEvents(4), // a calendar: strictly by date
+    cachedMemories(8),
   ]);
 
   // Approved accounts, updating by itself, plus the number an admin adds by hand in Admin → Website → Hero.

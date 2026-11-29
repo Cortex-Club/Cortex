@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getViewer } from "@/lib/auth";
 import { hasAdminAccess } from "@/lib/access";
-import { getSetting } from "@/server/site";
+import { cachedSetting } from "@/server/public-data";
 import { Avatar } from "@/components/ui/misc";
 import { LogoutButton } from "@/components/site/logout-button";
 import { ThemeToggle } from "./theme-toggle";
@@ -9,7 +9,7 @@ import { Nav } from "./nav";
 import { CortexLogo } from "@/components/brand/cortex-logo";
 
 export async function SiteHeader() {
-  const [v, join] = await Promise.all([getViewer(), getSetting("join")]);
+  const [v, join] = await Promise.all([getViewer(), cachedSetting("join")]);
   const account = v ? (
     <details className="user-menu">
       <summary aria-label="Account menu"><Avatar name={v.name} src={v.avatarUrl} /></summary>
