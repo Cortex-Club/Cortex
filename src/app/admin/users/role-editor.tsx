@@ -44,7 +44,7 @@ export function RoleEditor({ userId, name, held, membership, profileDivision, ti
   const heldAccess = held.filter((h) => h.kind === "access" && h.key !== "user" && h.key !== "member" && h.key !== "associate");
   const lead = held.find((h) => LEAD.includes(h.key));
   const startAccess = currentAccess(held, access, member, !!profileDivision);
-  const start = { title: heldTitles[0] ?? "", access: startAccess, division: lead?.divisionId ?? (startAccess === TEAM ? profileDivision ?? "" : "") };
+  const start = { title: heldTitles[0] ?? "", access: startAccess, division: lead?.divisionId ?? (startAccess === MEMBER || startAccess === "" ? "" : profileDivision ?? "") };
   const [title, setTitle] = useState(start.title);
   const [level, setLevel] = useState(start.access);
   const [division, setDivision] = useState(start.division);
@@ -59,7 +59,9 @@ export function RoleEditor({ userId, name, held, membership, profileDivision, ti
     ...access,
   ];
   const needsDivision = level === "cortex_team_lead" || level === TEAM;
-  const changed = title !== start.title || level !== start.access || (needsDivision && division !== start.division);
+  // Admins and other access levels may also belong to a division (optional), so it can be set or cleared there too.
+  const showDivision = level !== "" && level !== MEMBER;
+  const changed = title !== start.title || level !== start.access || (showDivision && division !== start.division);
 
   const roles = (action: "grant" | "revoke", role: string, divisionId?: string | null) =>
     api(`/api/admin/users/${userId}/roles`, { method: "POST", body: { action, role, divisionId: divisionId ?? null } });
@@ -87,14 +89,14 @@ export function RoleEditor({ userId, name, held, membership, profileDivision, ti
         if (key && !heldTitles.includes(key)) await roles("grant", key);
         for (const old of heldTitles) if (old !== key) await roles("revoke", old);
       }
-      if (level !== start.access || (needsDivision && division !== start.division)) {
+      if (level !== start.access || (showDivision && division !== start.division)) {
         if ((level === MEMBER || needsDivision) && !member) await api(`/api/admin/users/${userId}/membership/add`, { method: "POST", body: {} });
         const keep = (h: HeldRole) => (level === "cortex_team_lead" ? h.key === "cortex_team_lead" && h.divisionId === division : h.key === level);
         if (level && level !== MEMBER && level !== TEAM && !heldAccess.some(keep)) await roles("grant", level, level === "cortex_team_lead" ? division : null);
         for (const h of heldAccess) if (!keep(h)) await roles("revoke", h.key, h.divisionId);
-        // Their profile division follows: the one they are in or lead; cleared when they leave Team member for plain membership.
-        const profileTo = needsDivision ? division : start.access === TEAM && (level === MEMBER || level === "") ? null : undefined;
-        if (profileTo !== undefined && profileTo !== profileDivision) await api(`/api/admin/users/${userId}/profile`, { method: "PATCH", body: { divisionId: profileTo } });
+        // Their profile division follows the picker: the one they are in or lead, none for plain members and Learners.
+        const profileTo = showDivision ? division || null : null;
+        if (profileTo !== profileDivision) await api(`/api/admin/users/${userId}/profile`, { method: "PATCH", body: { divisionId: profileTo } });
         if (revokeReason !== null) await api(`/api/admin/users/${userId}/membership/revoke`, { method: "POST", body: { reason: revokeReason || undefined } });
       }
       setMsg({ ok: true, text: "Saved." });
@@ -121,10 +123,10 @@ export function RoleEditor({ userId, name, held, membership, profileDivision, ti
           <Combobox id={`access-${userId}`} value={level} onChange={(v) => setLevel(String(v))} options={levels} none="None (Learner, no access)" placeholder="None" />
           <span className="help">What they can do on the website. Not shown publicly.</span>
         </div>
-        {needsDivision && (
+        {showDivision && (
           <div className="field">
-            <label htmlFor={`division-${userId}`}>{level === TEAM ? "Their division" : "Division they lead"}</label>
-            <Combobox id={`division-${userId}`} value={division} onChange={(v) => setDivision(String(v))} options={divisions} placeholder="Choose a division"
+            <label htmlFor={`division-${userId}`}>{level === TEAM ? "Their division" : level === "cortex_team_lead" ? "Division they lead" : "Division (optional)"}</label>
+            <Combobox id={`division-${userId}`} value={division} onChange={(v) => setDivision(String(v))} options={divisions} placeholder={needsDivision ? "Choose a division" : "No division"} none={needsDivision ? undefined : "No division"}
               create={can.createDivision ? { url: "/api/admin/divisions", field: "name", returns: "id", noun: "division" } : undefined} />
             {can.createDivision && <span className="help">Type a new name to add a division (it appears on the homepage).</span>}
           </div>
