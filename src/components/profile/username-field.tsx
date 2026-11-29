@@ -28,7 +28,7 @@ export function UsernameField({ value, onChange, current, error, id = "f-usernam
           aria-invalid={shown ? true : undefined} aria-describedby={`${id}-hint`} />
       </div>
       <span id={`${id}-hint`} className={shown ? "err" : hint?.ok ? "help ok" : "help"} role="status">
-        {shown ?? (hint?.ok ? `✓ Available · thecortex.site/members/${value}` : `Your profile link: /members/${value || "…"}`)}
+        {shown ?? (hint?.ok ? `✓ Available · cortexdce.club/members/${value}` : `Your profile link: /members/${value || "…"}`)}
       </span>
     </div>
   );

@@ -6,7 +6,7 @@
 
 **The AI-focused student society at Dronacharya College of Engineering, Gurugram.**
 
-[Website](https://www.thecortex.site) · [Team](https://www.thecortex.site/team) · [Events](https://www.thecortex.site/events) · [Join](https://www.thecortex.site/join) · [Instagram](https://www.instagram.com/thecortex.dce)
+[Website](https://www.cortexdce.club) · [Team](https://www.cortexdce.club/team) · [Events](https://www.cortexdce.club/events) · [Join](https://www.cortexdce.club/join) · [Instagram](https://www.instagram.com/thecortex.dce)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-c8102e.svg)](LICENSE)
 
@@ -78,17 +78,17 @@ Anyone at the college can create an account to learn: follow roadmaps, read, sav
 4. Take part in the audition round.
 5. CORTEX contacts you with the outcome.
 
-Interest and commitment matter more than experience. See [thecortex.site/join](https://www.thecortex.site/join).
+Interest and commitment matter more than experience. See [cortexdce.club/join](https://www.cortexdce.club/join).
 
 ### Leadership
 
-CORTEX is run by its student leadership with a faculty coordinator, and a new team takes over each session. Meet this year's team, and every past one, at [thecortex.site/team](https://www.thecortex.site/team).
+CORTEX is run by its student leadership with a faculty coordinator, and a new team takes over each session. Meet this year's team, and every past one, at [cortexdce.club/team](https://www.cortexdce.club/team).
 
 ---
 
 ## About this repository
 
-This is the source of [thecortex.site](https://www.thecortex.site): one Next.js app that serves the public site, a signed-in member platform and an admin console, backed by PostgreSQL.
+This is the source of [cortexdce.club](https://www.cortexdce.club): one Next.js app that serves the public site, a signed-in member platform and an admin console, backed by PostgreSQL.
 
 ### Contents
 
@@ -314,7 +314,7 @@ Set these in Vercel → Project → Settings → Environment Variables, then red
 | `DATABASE_CA_CERT` | Production | Supabase's CA certificate (PEM, from Database settings → SSL configuration). The database connection always uses TLS for a remote host; with this set the server's certificate is verified as well. `
 ` escapes are accepted. |
 | `DATABASE_SSL` | No | Set to `off` only to connect to a remote database without TLS (emergency use). |
-| `APP_URL` | Yes | `https://www.thecortex.site`: used in emails, metadata and sign-in callbacks |
+| `APP_URL` | Yes | `https://www.cortexdce.club`: used in emails, metadata and sign-in callbacks |
 | `CRON_SECRET` | Yes | Protects the daily cron endpoint |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | For email | Verification, password reset and notifications |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional | "Continue with Google" ([setup](docs/oauth-setup.md)) |
@@ -326,8 +326,8 @@ Set these in Vercel → Project → Settings → Environment Variables, then red
 | `NEXT_PUBLIC_INTRO` | Optional | Intro animation: `session` (default), `always` or `off` |
 
 OAuth callback URLs to register with Google and GitHub:
-- `https://www.thecortex.site/api/auth/oauth/google/callback`
-- `https://www.thecortex.site/api/auth/oauth/github/callback`
+- `https://www.cortexdce.club/api/auth/oauth/google/callback`
+- `https://www.cortexdce.club/api/auth/oauth/github/callback`
 
 ## Backups and restore
 

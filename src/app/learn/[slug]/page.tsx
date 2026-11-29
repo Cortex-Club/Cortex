@@ -35,6 +35,7 @@ export default async function RoadmapPage({ params }: { params: Promise<{ slug: 
         provider: { "@type": "Organization", "@id": ORG["@id"], name: ORG.name, url: ORG.url },
       }} />}
       <PageHead
+        crumbs={[["Learning Hub", "/learn"]]}
         eyebrow={`Learning Hub · ${r.topic}`}
         title={r.title}
         actions={r.canManage ? <Link href={`/learn/manage/${r.id}`} className="btn">Edit roadmap</Link> : undefined}

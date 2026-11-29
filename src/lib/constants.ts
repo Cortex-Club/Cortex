@@ -38,7 +38,7 @@ export const DEFAULT_ABOUT = {
   mission: "Placeholder — the society's official mission statement will be published here.",
   vision: "Placeholder — the society's official vision will be published here.",
   philosophy: "Placeholder — the society's guiding philosophy will be published here.",
-  purpose: "A student community exploring artificial intelligence, machine learning and the ideas shaping tomorrow.",
+  purpose: "Students from every branch at Dronacharya College of Engineering, learning AI and building real projects together.",
   activities: [
     "Technical articles and discussions",
     "Curated research reading",
@@ -51,7 +51,7 @@ export const DEFAULT_HERO = {
   kicker: "AI-Focused Society",
   title: "Beyond the",
   highlight: "Obvious.",
-  intro: "A student community exploring artificial intelligence, machine learning and the ideas shaping tomorrow.",
+  intro: "Students from every branch at Dronacharya College of Engineering, learning AI and building real projects together.",
   ctaLabel: "Explore the society",
   tags: ["AI", "ML", "Data", "Systems", "Research"],
   // Added to the automatic count of approved members (e.g. team members without an account; negative to leave some out).

@@ -15,9 +15,11 @@ const DAY = 86_400_000;
 
 export default async function EventsPage() {
   const now = new Date();
-  const [viewer, rows] = await Promise.all([
+  const [viewer, rows, past] = await Promise.all([
     getViewer(),
     db.event.findMany({ where: { published: true, archived: false, startsAt: { gte: now } }, orderBy: { startsAt: "asc" }, include: { _count: { select: { registrations: { where: { status: "confirmed" } } } } } }),
+    // Recent past events, so their pages stay linked from the site (not only from the sitemap).
+    db.event.findMany({ where: { published: true, archived: false, startsAt: { lt: now } }, orderBy: { startsAt: "desc" }, take: 12, select: { id: true, slug: true, title: true, summary: true, category: true, startsAt: true, timezone: true, venue: true } }),
   ]);
   const events = rows.map((e) => ({ ...e, taken: e._count.registrations }));
   // The soonest featured event leads the page; failing that, simply the next one.
@@ -72,6 +74,12 @@ export default async function EventsPage() {
           </section>
         ))}
       </> : <div className="empty">There are no upcoming public events right now. Check back soon.</div>}
+      {past.length > 0 && (
+        <section className="ev-month" aria-label="Past events">
+          <h2 className="ev-month-head"><span>Past events</span><Link href="/memories" className="ev-month-n link">Photos in Memories</Link></h2>
+          <ol className="event-list">{past.map((e) => <li key={e.id}><EventRow e={e} /></li>)}</ol>
+        </section>
+      )}
     </div>
   </>;
 }

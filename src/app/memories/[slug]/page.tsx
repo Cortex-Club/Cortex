@@ -9,7 +9,9 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const m = await getMemory((await params).slug);
-  return { title: m ? `${m.title} · Memories` : "Memories" };
+  return m
+    ? { title: `${m.title} · Memories`, description: `${m.photos.length} ${m.photos.length === 1 ? "photo" : "photos"} from ${m.title}, a CORTEX ${m.category.toLowerCase()} held on ${m.date} at Dronacharya College of Engineering.` }
+    : { title: "Memories" };
 }
 
 /** One event's album: every photo, in a masonry of columns; each opens full size. */
@@ -18,7 +20,7 @@ export default async function MemoryPage({ params }: { params: Promise<{ slug: s
   if (!m) notFound();
   return (
     <>
-      <PageHead kind="events" eyebrow={`${m.category} · ${m.date}`} title={m.title}
+      <PageHead kind="events" crumbs={[["Memories", "/memories"]]} eyebrow={`${m.category} · ${m.date}`} title={m.title}
         actions={<Link href={`/events/${m.slug}`} className="btn">About the event</Link>}>
         {m.photos.length} {m.photos.length === 1 ? "photo" : "photos"}. <Link href="/memories" className="link">All memories</Link>
       </PageHead>
