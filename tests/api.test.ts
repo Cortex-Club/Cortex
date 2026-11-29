@@ -206,6 +206,27 @@ d("CORTEX API", () => {
     });
   });
 
+  describe("public cache", () => {
+    it("shows an admin edit on the cached homepage straight away", async () => {
+      const row = await db.siteSetting.findUnique({ where: { key: "contact" } });
+      const original = { email: "", location: "", github: "", x: "", ...(row ? JSON.parse(row.value) : {}) };
+      const home = async () => (await fetch(`${BASE}/`)).text(); // no cookie: the anonymous, cached render
+      await home(); // make sure the cache is filled first
+      const mark = `Cache check ${uniq()}`;
+      const direct = `Direct write ${uniq()}`;
+      try {
+        expect((await admin.put("/api/admin/site/contact", { ...original, location: mark })).status).toBe(200);
+        expect(await home()).toContain(mark);
+        // A write that skips the API is not seen until the entry expires, which shows the page really is cached.
+        await db.siteSetting.update({ where: { key: "contact" }, data: { value: JSON.stringify({ ...original, location: direct }) } });
+        expect(await home()).not.toContain(direct);
+      } finally {
+        expect((await admin.put("/api/admin/site/contact", original)).status).toBe(200);
+      }
+      expect(await home()).not.toContain(mark);
+    });
+  });
+
   describe("membership workflow", () => {
     it("keeps membership applications closed until the admin opens them", async () => {
       const closed = await admin.put("/api/admin/site/join", { ...DEFAULT_JOIN, applicationsOpen: false });

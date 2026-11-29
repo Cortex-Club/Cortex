@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getSetting } from "@/server/site";
+import { cachedSetting } from "@/server/public-data";
 import { CookieSettingsButton } from "@/components/site/cookie-consent";
 import { MazeC } from "@/components/brand/logo";
 import { FooterMark } from "./footer-mark";
@@ -10,7 +10,7 @@ const COLUMNS = [
 ] as const;
 
 export async function SiteFooter() {
-  const c = await getSetting("contact");
+  const c = await cachedSetting("contact");
   return (
     <footer className="site-footer" id="contact" data-scene="quiet">
       <div className="container">
