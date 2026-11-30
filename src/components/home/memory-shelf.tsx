@@ -6,8 +6,8 @@ import { gsap, useGSAP, reducedMotion } from "../motion/gsap";
 import type { Memory } from "@/server/memories";
 
 /**
- * Event memories as a cinematic photo strip: one tall photo per event, an oxblood duotone at rest. On hover the
- * photo comes back into colour and eases in, a few more frames from the album rise in, and the title lifts. While the
+ * Event memories as a cinematic photo strip: one tall photo per event in its own colours, slightly dimmed at rest. On
+ * hover the photo brightens and eases in, a few more frames from the album rise in, and the title lifts. While the
  * page scrolls each photo drifts inside its frame (GSAP parallax). `row` is one horizontal, snapping strip; `grid`
  * wraps (the /memories page).
  */
