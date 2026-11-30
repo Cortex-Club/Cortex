@@ -14,10 +14,11 @@ export const ORG = {
   "@type": "Organization",
   "@id": abs("/#org"),
   name: "CORTEX",
-  alternateName: "CORTEX AI-Focused Society",
+  // "CORTEX" alone is shared by many organisations; these tie the name to this society for search and AI answers.
+  alternateName: ["CORTEX DCE", "CORTEX AI-Focused Society", "CORTEX, Dronacharya College of Engineering"],
   url: abs("/"),
-  logo: abs("/icon.svg"),
-  sameAs: ["https://www.instagram.com/thecortex.dce/"],
+  logo: abs("/icon.png"), // Google wants a raster logo for Organization
+  sameAs: ["https://www.instagram.com/thecortex.dce/", "https://www.linkedin.com/company/the-cortexdce/"],
   description: "A college-wide community at Dronacharya College of Engineering, Gurugram, for students interested in artificial intelligence, software, data and technology.",
   parentOrganization: { "@type": "CollegeOrUniversity", name: "Dronacharya College of Engineering", address: { "@type": "PostalAddress", addressLocality: "Gurugram", addressRegion: "Haryana", addressCountry: "IN" } },
 };

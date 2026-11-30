@@ -41,12 +41,12 @@ describe("utils", () => {
   it("uses a safe canonical URL when APP_URL is invalid", () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("APP_URL", "not a URL");
-    expect(appUrl()).toBe("https://cortex-club-website.vercel.app");
+    expect(appUrl()).toBe("https://www.cortexdce.club");
     vi.stubEnv("APP_URL", "http://example.com");
-    expect(appUrl()).toBe("https://cortex-club-website.vercel.app");
+    expect(appUrl()).toBe("https://www.cortexdce.club");
     vi.stubEnv("APP_URL", "http://localhost:3000");
     vi.stubEnv("VERCEL", "1");
-    expect(appUrl()).toBe("https://cortex-club-website.vercel.app");
+    expect(appUrl()).toBe("https://www.cortexdce.club");
     vi.stubEnv("VERCEL", "");
     expect(appUrl()).toBe("http://localhost:3000"); // a local production build (e2e)
   });

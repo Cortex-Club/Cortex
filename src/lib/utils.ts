@@ -1,6 +1,6 @@
 export function appUrl() {
   const production = process.env.NODE_ENV === "production";
-  const fallback = production ? "https://cortex-club-website.vercel.app" : "http://localhost:3000";
+  const fallback = production ? "https://www.cortexdce.club" : "http://localhost:3000";
   try {
     const configured = process.env.APP_URL?.trim();
     if (!configured) return fallback;
