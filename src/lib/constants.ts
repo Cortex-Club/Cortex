@@ -66,7 +66,9 @@ export const DEFAULT_DIVISION_SECTION = {
 export const DEFAULT_CONTACT = {
   email: "",
   location: "Dronacharya College of Engineering · Gurugram University",
-  github: "",
+  instagram: "https://www.instagram.com/thecortex.dce/",
+  linkedin: "https://www.linkedin.com/company/the-cortexdce/",
+  github: "https://github.com/Cortex-Club",
   x: "",
 };
 

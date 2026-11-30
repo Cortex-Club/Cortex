@@ -82,7 +82,7 @@ export default async function Website() {
       <section className="card" aria-labelledby="ct">
         <h2 id="ct">Contact &amp; social links (footer)</h2>
         <AutoForm columns url="/api/admin/site/contact" method="PUT" submitLabel="Save contact" initial={contact}
-          fields={[{ name: "email", label: "Contact email", type: "email" }, { name: "location", label: "Location" }, { name: "github", label: "GitHub URL", type: "url" }, { name: "x", label: "X URL", type: "url" }]} />
+          fields={[{ name: "email", label: "Contact email", type: "email" }, { name: "location", label: "Location" }, { name: "instagram", label: "Instagram URL", type: "url" }, { name: "linkedin", label: "LinkedIn URL", type: "url" }, { name: "github", label: "GitHub URL", type: "url" }, { name: "x", label: "X URL", type: "url" }]} />
       </section>
     </div>
   );
