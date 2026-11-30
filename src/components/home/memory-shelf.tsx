@@ -6,10 +6,11 @@ import { gsap, useGSAP, reducedMotion } from "../motion/gsap";
 import type { Memory } from "@/server/memories";
 
 /**
- * Event memories as a cinematic photo strip: one tall photo per event in its own colours, slightly dimmed at rest. On
+ * Event memories as a photo strip: one tall photo per event in its own colours, slightly dimmed at rest. On
  * hover the photo brightens and eases in, a few more frames from the album rise in, and the title lifts. While the
  * page scrolls each photo drifts inside its frame (GSAP parallax). `row` is one horizontal, snapping strip; `grid`
- * wraps (the /memories page).
+ * wraps (the /memories page). On phones both become a list of landscape rows (cover left, details right), so
+ * several events fit on one screen.
  */
 export function MemoryShelf({ memories, layout = "row" }: { memories: Memory[]; layout?: "row" | "grid" }) {
   const root = useRef<HTMLUListElement>(null);
@@ -45,5 +46,38 @@ export function MemoryShelf({ memories, layout = "row" }: { memories: Memory[]; 
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * The newest album, given the room it deserves on the homepage: the cover on the left, the event and a mosaic of
+ * the next frames on the right. The last mosaic tile carries the "+N" count of photos not shown.
+ */
+export function MemoryFeature({ memory: m }: { memory: Memory }) {
+  const tiles = m.photos.filter((p) => p !== m.cover).slice(0, 4);
+  const more = m.photos.length - 1 - tiles.length;
+  return (
+    <Link href={`/memories/${m.slug}`} className="mf" aria-label={`${m.title}, ${m.date}: open the album of ${m.photos.length} photos`}>
+      <span className="mf-cover" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={m.cover} alt="" loading="lazy" />
+      </span>
+      <span className="mf-body">
+        <span className="mf-meta"><span>{m.category}</span><span>{m.date}</span></span>
+        <span className="mf-title">{m.title}</span>
+        {tiles.length > 0 && (
+          <span className="mf-mosaic" aria-hidden="true">
+            {tiles.map((p, k) => (
+              <span key={p} className="mf-tile">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p} alt="" loading="lazy" />
+                {k === tiles.length - 1 && more > 0 && <span className="mf-more">+{more}</span>}
+              </span>
+            ))}
+          </span>
+        )}
+        <span className="mf-cta">Open album · {m.photos.length} {m.photos.length === 1 ? "photo" : "photos"} <span aria-hidden="true">→</span></span>
+      </span>
+    </Link>
   );
 }
