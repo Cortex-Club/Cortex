@@ -209,7 +209,7 @@ d("CORTEX API", () => {
   describe("public cache", () => {
     it("shows an admin edit on the cached homepage straight away", async () => {
       const row = await db.siteSetting.findUnique({ where: { key: "contact" } });
-      const original = { email: "", location: "", github: "", x: "", ...(row ? JSON.parse(row.value) : {}) };
+      const original = { email: "", location: "", instagram: "", linkedin: "", github: "", x: "", ...(row ? JSON.parse(row.value) : {}) };
       const home = async () => (await fetch(`${BASE}/`)).text(); // no cookie: the anonymous, cached render
       await home(); // make sure the cache is filled first
       const mark = `Cache check ${uniq()}`;

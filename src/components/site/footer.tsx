@@ -29,8 +29,8 @@ export async function SiteFooter() {
             <h2 className="footer-heading">Contact</h2>
             <ul>
               {c.email && <li><a href={`mailto:${c.email}`}>{c.email}</a></li>}
-              {c.github && <li><a href={c.github} rel="noopener noreferrer" target="_blank">GitHub</a></li>}
-              {c.x && <li><a href={c.x} rel="noopener noreferrer" target="_blank">X</a></li>}
+              {([["Instagram", c.instagram], ["LinkedIn", c.linkedin], ["GitHub", c.github], ["X", c.x]] as const).map(([label, href]) =>
+                href ? <li key={label}><a href={href} rel="noopener noreferrer me" target="_blank">{label}</a></li> : null)}
               <li className="muted">{c.location}</li>
             </ul>
           </div>
