@@ -13,7 +13,8 @@ import { Tagline } from "@/components/home/tagline";
 import { Divisions } from "@/components/home/divisions";
 import { TeamCarousel } from "@/components/home/team-carousel";
 import { Statement } from "@/components/home/statement";
-import { MemoryShelf } from "@/components/home/memory-shelf";
+import { MemoryFeature, MemoryShelf } from "@/components/home/memory-shelf";
+import { MemorySlider } from "@/components/home/memory-slider";
 import { Reveal, SplitTitle } from "@/components/motion/reveal";
 import { EventRow } from "@/components/ui/event-row";
 import { SiteFooter } from "@/components/site/footer";
@@ -125,7 +126,11 @@ export default async function Home() {
               <Link href="/memories" className="link">All memories <ArrowRight size={14} /></Link>
             </div>
           </div>
-          <MemoryShelf memories={memories} />
+          <div className="mem-desk">
+            <div className="container"><MemoryFeature memory={memories[0]} /></div>
+            {memories.length > 1 && <MemoryShelf memories={memories.slice(1)} />}
+          </div>
+          <div className="mem-phone"><MemorySlider memories={memories} /></div>
         </section>
       )}
 
