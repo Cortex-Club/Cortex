@@ -24,7 +24,10 @@ export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),
   title: { default: "CORTEX · AI Society at Dronacharya College of Engineering", template: "%s · CORTEX" },
   description: "A college-wide community at Dronacharya College of Engineering for students interested in artificial intelligence, software, data and technology.",
-  openGraph: { title: "CORTEX · Beyond the obvious.", description: "A college-wide community for students curious about AI, software, data and technology.", type: "website", siteName: "CORTEX", locale: "en_IN" },
+  // No title/description here: they would override every page's own, so each page's <title> and description are used.
+  openGraph: { type: "website", siteName: "CORTEX", locale: "en_IN" },
+  // No twitter-image file: X falls back to the og:image; this makes it the large card.
+  twitter: { card: "summary_large_image" },
   // "./" resolves to each page's own path without the query string, so filtered or tracked URLs
   // (?page=2, ?utm_source=…) are not indexed as duplicates.
   alternates: { canonical: "./" },
