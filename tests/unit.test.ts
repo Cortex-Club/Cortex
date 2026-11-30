@@ -478,3 +478,17 @@ describe("uploaded photo metadata", () => {
     await expect(stripMetadata(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]), "png")).rejects.toMatchObject({ status: 415 });
   });
 });
+
+describe("IndexNow", () => {
+  it("submits only sitemap entries modified since the cutoff, skipping ones without a date", async () => {
+    const { changedSince } = await import("@/lib/indexnow");
+    const now = Date.now();
+    const urls = changedSince([
+      { url: "a", lastModified: new Date(now - 1000) },
+      { url: "b", lastModified: new Date(now - 10 * 60_000) },
+      { url: "c" },
+      { url: "d", lastModified: new Date(now - 1000).toISOString() },
+    ], now - 2 * 60_000);
+    expect(urls).toEqual(["a", "d"]);
+  });
+});

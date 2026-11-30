@@ -6,6 +6,8 @@ import { db } from "@/lib/db";
 import { z } from "zod";
 import { rateLimit } from "@/lib/rate-limit";
 import { clearPublicCache } from "@/lib/public-cache";
+import { submitRecentChanges } from "@/lib/indexnow";
+import { after } from "next/server";
 import { body, clientIp, errorHandler, loadViewer, originGuard, ok, type Ctx, type Env } from "./core";
 import { auth } from "./routes/auth";
 import { me } from "./routes/me";
@@ -33,6 +35,9 @@ app.use("*", async (c, next) => {
   await next();
   if (["GET", "HEAD", "OPTIONS"].includes(c.req.method) || c.res.status >= 400 || NO_CLEAR.test(c.req.path)) return;
   clearPublicCache();
+  // Ping search engines after the response, so it never slows or fails a write. Production only (and after() needs a
+  // Next request scope, which tests calling app.request() do not have).
+  if (process.env.VERCEL_ENV === "production") after(() => submitRecentChanges().catch((e) => console.error("IndexNow", e)));
 });
 app.onError(errorHandler);
 app.notFound((c) => c.json({ error: "Not found." }, 404));
