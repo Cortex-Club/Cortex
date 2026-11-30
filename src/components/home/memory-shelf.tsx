@@ -9,10 +9,10 @@ import type { Memory } from "@/server/memories";
  * Event memories as a photo strip: one tall photo per event in its own colours, slightly dimmed at rest. On
  * hover the photo brightens and eases in, a few more frames from the album rise in, and the title lifts. While the
  * page scrolls each photo drifts inside its frame (GSAP parallax). `row` is one horizontal, snapping strip; `grid`
- * wraps (the /memories page). On phones both become a list of landscape rows (cover left, details right), so
- * several events fit on one screen.
+ * wraps (the /memories page); `slide` is the phone slider (see MemorySlider). On phones every layout uses landscape
+ * cards (cover left, details right).
  */
-export function MemoryShelf({ memories, layout = "row" }: { memories: Memory[]; layout?: "row" | "grid" }) {
+export function MemoryShelf({ memories, layout = "row" }: { memories: Memory[]; layout?: "row" | "grid" | "slide" }) {
   const root = useRef<HTMLUListElement>(null);
 
   useGSAP(() => {

@@ -573,8 +573,28 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
 .mf:hover .mf-cta span { transform: translateX(4px); }
 .memories .container + .ps { margin-top: clamp(14px, 1.6vw, 22px); }
 
-/* Phones: every album becomes a compact landscape row (cover left, details right), so several fit on a screen. */
+/* The homepage shows the feature + strip on wider screens and a one-card slider on phones. */
+.mem-phone { display: none; }
+.ps-slide { display: flex; gap: 32px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; padding: 0 16px;
+  scroll-padding-inline: 16px; scrollbar-width: none; }
+.ps-slide::-webkit-scrollbar { display: none; }
+.ps-slide .ps-item { flex: 0 0 100%; scroll-snap-align: start; }
+.mslide-bar { display: flex; align-items: center; gap: 10px; padding: 14px 16px 0; }
+.mslide-dots { display: flex; gap: 6px; flex: 1; }
+.mslide-dots i { width: 6px; height: 6px; border-radius: 999px; background: var(--line-strong); transition: width .4s var(--ease-out-expo), background .3s; }
+.mslide-dots i.on { width: 20px; background: var(--fg); }
+.mslide-count { font: 500 0.72rem/1 var(--font-mono); letter-spacing: 0.12em; color: var(--muted); }
+.mslide-btn { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; border: 1px solid var(--line-strong);
+  background: transparent; color: var(--fg); cursor: pointer; transition: background .3s, opacity .3s; }
+.mslide-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--fg) 8%, transparent); }
+.mslide-btn:disabled { opacity: .35; cursor: default; }
+.mslide-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Phones: every album becomes a compact landscape card (cover left, details right). */
 @media (max-width: 640px) {
+  .mem-desk { display: none; }
+  .mem-phone { display: block; }
+  .ps-slide .ps-card { grid-template-columns: 132px 1fr; min-height: 177px; }
   .ps-row { flex-direction: column; overflow: visible; scroll-snap-type: none; padding: 0 16px; gap: 10px; }
   .ps-row .ps-item { width: auto; }
   .ps-grid { grid-template-columns: 1fr; gap: 10px; }
