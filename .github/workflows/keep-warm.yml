@@ -1,0 +1,31 @@
+name: Keep site warm
+
+# Vercel stops idle function instances; the next visitor then waits ~2-4 s for one to start (a cold start). One
+# light request every 5 minutes keeps an instance running, so real visitors get the warm ~0.4 s response.
+# Load: 2 GET requests per run, the same pages any visitor opens (anonymous, served from the shared data cache).
+# GitHub may delay scheduled runs by a few minutes, and pauses schedules after 60 days without repo activity.
+# A failed run (site down or erroring) emails the repo owner, so this doubles as a basic uptime alert.
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: keep-warm
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping pages
+        run: |
+          for path in / /events; do
+            curl --fail --silent --show-error --output /dev/null --max-time 30 --retry 2 --retry-delay 5 \
+              --user-agent "cortex-keep-warm (GitHub Actions)" \
+              --write-out "$path %{http_code} %{time_starttransfer}s\n" "https://www.cortexdce.club$path"
+          done
