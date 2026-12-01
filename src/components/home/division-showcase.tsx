@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "@phosphor-icons/react";
 import { gsap, useGSAP, reducedMotion } from "../motion/gsap";
+import { DivisionLogos } from "./division-logos";
 
 export type ShowcaseDivision = { id: string; slug: string; name: string; tagline: string | null; description: string | null };
 
@@ -86,6 +87,7 @@ export function DivisionShowcase({ divisions }: { divisions: ShowcaseDivision[] 
           <article key={d.id} className={`dck-card${active === i ? " on" : ""}`} style={{ ["--i" as string]: i, zIndex: i + 1 }}
             onClick={(e) => { if (!(e.target as HTMLElement).closest("a")) setActive(active === i ? null : i); }}>
             <Num i={i} className="dck-num" />
+            <DivisionLogos slug={d.slug} name={d.name} />
             <div className="dck-body">
               {d.tagline && <p className="dck-tag">{d.tagline}</p>}
               <h3 className="dck-name">
