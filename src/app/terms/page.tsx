@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHead } from "@/components/ui/page-head";
-import { SiteFooter } from "@/components/site/footer";
 
 export const metadata: Metadata = {
   title: "Terms & conditions",
@@ -22,6 +21,5 @@ export default function TermsPage() {
       <section><h2>Content and availability</h2><p>Learning materials and community posts are provided for general educational and informational use; they are not professional advice. CORTEX may change, suspend or remove site features or content to maintain the service, comply with obligations or protect the community. External sites are operated independently and are not controlled by CORTEX.</p></section>
       <section><h2>Questions</h2><p>For questions about these terms or a request concerning your account or content, contact <a className="link" href="mailto:thecortex.aiml26@gmail.com">the CORTEX team</a>.</p><p><Link className="link" href="/privacy">Read the Privacy policy</Link>.</p></section>
     </article>
-    <SiteFooter />
   </>;
 }

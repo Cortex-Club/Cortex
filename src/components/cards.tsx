@@ -22,7 +22,7 @@ export function PostCard({ post }: { post: PostCardData }) {
       <div className="meta post-card-by">
         <Avatar name={post.author.name} src={post.author.avatarUrl} />
         <Link href={`/members/${post.author.slug}`}>{post.author.name}</Link>
-        <span>· {post.comments} {post.comments === 1 ? "response" : "responses"}</span>
+        {post.comments > 0 && <span>· {post.comments} {post.comments === 1 ? "response" : "responses"}</span>}
       </div>
     </article>
   );
@@ -61,7 +61,7 @@ export function ProblemCard({ p }: { p: ProblemCardData }) {
           p.interested ? `${p.interested} interested` : null,
           p.teams ? `${p.teams} ${p.teams === 1 ? "team" : "teams"}` : null,
           p.deadline ? `due ${fmtDate(p.deadline)}` : null,
-        ].filter(Boolean).join(" · ") || (p.stage === "open" ? "No team yet" : null)}
+        ].filter(Boolean).join(" · ") || (p.stage === "open" ? "Open for teams" : null)}
       </div>
     </article>
   );

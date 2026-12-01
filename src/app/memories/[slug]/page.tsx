@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMemory } from "@/server/memories";
 import { PageHead } from "@/components/ui/page-head";
-import { SiteFooter } from "@/components/site/footer";
 import { AlbumGallery } from "@/components/site/album-gallery";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +27,6 @@ export default async function MemoryPage({ params }: { params: Promise<{ slug: s
       <div className="container" style={{ paddingBottom: 80 }}>
         <AlbumGallery photos={m.photos} title={m.title} />
       </div>
-      <SiteFooter />
     </>
   );
 }

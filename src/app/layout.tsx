@@ -1,3 +1,5 @@
+import { SiteFooter } from "@/components/site/footer";
+import { FooterGate } from "@/components/site/footer-gate";
 import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
 import { Bricolage_Grotesque, Geist, JetBrains_Mono } from "next/font/google";
@@ -63,6 +65,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {latest?.pinned && latest.id !== closed && <NoticeBar key={latest.id} id={latest.id} title={latest.title} body={latest.body} />}
         <SiteHeader />
         <main id="main">{children}</main>
+        <FooterGate><SiteFooter /></FooterGate>
         <JsonLd data={{ "@graph": [ORG, { "@type": "WebSite", "@id": abs("/#site"), name: "CORTEX", url: abs("/"), publisher: { "@id": ORG["@id"] }, inLanguage: "en-IN" }] }} />
         <CookieConsent analyticsId={process.env.GOOGLE_ANALYTICS_ID ?? ""} nonce={nonce} />
         <SiteAnalytics />

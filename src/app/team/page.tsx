@@ -7,7 +7,6 @@ import { Empty } from "@/components/ui/misc";
 import { isPlaceholder } from "@/lib/constants";
 import { titleRank } from "@/lib/leadership";
 import { PageHead } from "@/components/ui/page-head";
-import { SiteFooter } from "@/components/site/footer";
 
 export const metadata: Metadata = { title: "Team", description: "The people who run CORTEX, year by year: society leadership, division leads and team members." };
 export const dynamic = "force-dynamic";
@@ -49,7 +48,6 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
           </section>
         )}
       </div>
-      <SiteFooter />
     </>
   );
 }

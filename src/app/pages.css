@@ -488,7 +488,7 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
 }
 
 /* ── Generated covers (posts without an image): a quiet tone field picked by seed, the category set once in mono. ── */
-.cover-gen { place-items: end start; padding: 18px 20px; isolation: isolate;
+.cover-gen { display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 10px; padding: 22px 24px; isolation: isolate;
   background: linear-gradient(140deg, color-mix(in srgb, var(--tone) 42%, var(--bg-2)) 0%, color-mix(in srgb, var(--tone) 12%, var(--bg-2)) 55%, var(--bg-2) 100%); }
 .cover-gen[data-p="0"] { --tone: var(--oxblood); }
 .cover-gen[data-p="1"] { --tone: #2c323b; } /* slate */
@@ -496,6 +496,10 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
 .cover-gen[data-p="3"] { --tone: color-mix(in srgb, var(--oxblood) 45%, #23262c); }
 .cover-gen::after { content: ""; position: absolute; inset: 12px; z-index: -1; border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); border-radius: 3px; }
 .cover-label { font: 500 0.68rem/1.2 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: color-mix(in srgb, var(--fg) 78%, transparent); }
+/* The CORTEX mark, large and faint, bleeding off the right edge. */
+.cover-mark { position: absolute; right: -8%; top: 50%; height: 135%; width: auto; transform: translateY(-50%); z-index: -1;
+  color: color-mix(in srgb, var(--fg) 7%, transparent); transition: transform 1.2s var(--ease-out-expo); }
+.card:hover .cover-mark { transform: translateY(-50%) rotate(-6deg); }
 .card:hover .cover-gen { filter: brightness(1.08); transition: filter .4s; }
 
 /* ── Member directory: profile cards (red is kept for office bearers only) ── */

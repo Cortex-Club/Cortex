@@ -81,20 +81,16 @@ export function Hero({ kicker, title, highlight, intro, cta, members, divisions,
         <dl className="hero-stats">
           <div><dt>Members</dt><dd>{members}</dd></div>
           <div><dt>Divisions</dt><dd>{divisions}</dd></div>
-          <div className="hero-next">
+          {nextEvent && <div className="hero-next">
             <dt>Next event</dt>
             <dd>
-              {nextEvent ? (
                 <Link href={`/events/${nextEvent.slug}`} className="hero-next-link">
                   <time dateTime={nextEvent.startsAt}>{day.format(new Date(nextEvent.startsAt))}</time>
                   <span>{nextEvent.title}</span>
                   <ArrowUpRight size={16} aria-hidden="true" />
                 </Link>
-              ) : (
-                <span className="hero-next-none">Announced soon</span>
-              )}
             </dd>
-          </div>
+          </div>}
         </dl>
       </div>
     </section>

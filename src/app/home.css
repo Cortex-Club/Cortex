@@ -61,7 +61,6 @@
 .hero-next-link svg { flex: none; transition: transform .4s var(--ease-out-expo); }
 .hero-next-link:hover { color: var(--accent); }
 .hero-next-link:hover svg { transform: translate(2px, -2px); }
-.hero-next-none { color: var(--muted); }
 @media (max-width: 767px) {
   .hero-title { font-size: clamp(3.4rem, 15vw, 5rem); }
   /* Two equal, full-width buttons stacked: no ragged pair. */
@@ -185,8 +184,6 @@
 .event-seats { color: var(--muted); } .event-seats.low { color: var(--accent); }
 .event-arrow { color: var(--muted); transition: transform .5s var(--ease-out-expo), color .3s; }
 .event-row:hover .event-arrow { color: var(--accent); transform: translate(3px, -3px); }
-.empty-cal { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; padding: 40px; border: 1px dashed var(--line-strong); border-radius: var(--r-2); }
-.empty-cal p { margin: 0; max-width: 56ch; color: var(--muted); }
 @media (max-width: 767px) { .event-row { grid-template-columns: 72px 1fr; gap: 16px; } .event-date b { font-size: 2.6rem; } .event-when, .event-arrow { display: none; } }
 
 /* ── Team: pinned half wheel under the title that opens into the coverflow row (--m: 0 wheel, 1 row) ── */
@@ -331,3 +328,5 @@
 }
 /* No runway on phones or with reduced motion: the section keeps its natural height even if it was collapsed earlier. */
 @media (max-width: 767px), (prefers-reduced-motion: reduce) { .team-track[data-done] { height: auto; } }
+/* Touch screens swipe the ring; the arrows would only sit over the faces. */
+@media (hover: none) and (max-width: 640px) { .cf-nav { display: none; } }
