@@ -290,32 +290,22 @@
 .dck-card { position: absolute; top: 0; bottom: 0; left: calc(var(--i) * (100% - var(--w)) / (var(--n) - 1)); width: var(--w);
   display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding: clamp(24px, 2.6vw, 36px); overflow: hidden; cursor: pointer;
   border: 1px solid var(--line-strong); border-radius: 20px; transform-origin: 50% 100%;
-  background: radial-gradient(90% 60% at 100% 0%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 70%),
-    radial-gradient(70% 50% at 0% 100%, color-mix(in srgb, var(--fg) 5%, transparent), transparent 70%),
-    linear-gradient(160deg, color-mix(in srgb, var(--fg) 6%, var(--bg)), var(--bg-2) 70%);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--fg) 10%, transparent), -28px 0 60px -24px rgb(0 0 0 / .75); transition: translate .5s var(--ease-out-expo), border-color .4s; }
+  background: linear-gradient(160deg, color-mix(in srgb, var(--fg) 7%, var(--bg)), var(--bg-2) 70%);
+  box-shadow: -28px 0 60px -24px rgb(0 0 0 / .75); transition: translate .5s var(--ease-out-expo), border-color .4s; }
 .dck-card:not(.on):hover { translate: 0 -8px; border-color: color-mix(in srgb, var(--accent) 45%, var(--line-strong)); }
 .dck-card.on { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
 .dck-num { font-size: clamp(7rem, 12vw, 11rem); }
 /* Tool and format logos: two slow strips running opposite ways, faded at both edges; brighter on the open card. */
-.dlg { display: grid; gap: 10px; margin: 0 calc(-1 * clamp(24px, 2.6vw, 36px));
+.dlg { display: grid; gap: 12px; margin: 0 calc(-1 * clamp(24px, 2.6vw, 36px));
   mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
-.dlg-row { display: flex; gap: 10px; width: max-content; margin: 0; padding: 0; list-style: none; animation: dlg 38s linear infinite; }
+.dlg-row { display: flex; gap: 12px; width: max-content; margin: 0; padding: 0; list-style: none; animation: dlg 38s linear infinite; }
 .dlg-row.rev { animation-direction: reverse; animation-duration: 46s; }
-.dlg-row li { display: inline-flex; align-items: center; gap: 10px; flex: none; height: 46px; padding: 0 18px 0 6px; border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--fg) 9%, transparent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--fg) 6%, var(--bg-2)), var(--bg-2));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--fg) 7%, transparent), 0 10px 24px -14px rgb(0 0 0 / .8);
-  font: 500 0.68rem/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap;
-  color: color-mix(in srgb, var(--fg) 46%, transparent); transition: color .5s, border-color .5s; }
-/* The mark sits in its own round, tinted with its brand colour. */
-.dlg-ico { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; color: var(--c, var(--fg));
-  background: color-mix(in srgb, var(--c, var(--fg)) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c, var(--fg)) 22%, transparent);
-  filter: saturate(.55) brightness(.85); transition: filter .5s; }
-.dlg-ico svg { width: 17px; height: 17px; }
-.dck-card:hover .dlg-row li, .dck-card.on .dlg-row li { color: color-mix(in srgb, var(--fg) 80%, transparent); border-color: color-mix(in srgb, var(--fg) 16%, transparent); }
-.dck-card:hover .dlg-ico, .dck-card.on .dlg-ico { filter: none; }
-@keyframes dlg { to { transform: translateX(calc(-50% - 5px)); } }
+.dlg-row li { display: grid; place-items: center; flex: none; width: 54px; height: 54px; border-radius: 14px;
+  border: 1px solid var(--line); background: color-mix(in srgb, var(--fg) 4%, transparent); color: color-mix(in srgb, var(--fg) 38%, transparent);
+  transition: color .5s, border-color .5s, background .5s; }
+.dlg-row svg { width: 24px; height: 24px; }
+.dck-card:hover .dlg-row li, .dck-card.on .dlg-row li { color: color-mix(in srgb, var(--fg) 82%, transparent); border-color: var(--line-strong); }
+@keyframes dlg { to { transform: translateX(calc(-50% - 6px)); } }
 @media (prefers-reduced-motion: reduce) { .dlg-row { animation: none; } }
 .dck-body { display: flex; flex-direction: column; gap: 12px; }
 /* Until a card comes forward, keep its words inside the strip the next card leaves visible. */
