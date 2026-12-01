@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { initials } from "@/lib/utils";
+import { MazeC } from "@/components/brand/logo";
 export { FilterForm } from "./filter-form";
 
 export function Avatar({ name, src, size }: { name: string; src?: string | null; size?: "md" | "lg" | "xl" }) {
@@ -25,6 +26,7 @@ export function Cover({ src, alt = "", label, seed = "" }: { src?: string | null
   return (
     <div className="cover cover-gen" data-p={h % 4} aria-hidden="true">
       {label && <span className="cover-label">{label}</span>}
+      <MazeC className="cover-mark" />
     </div>
   );
 }

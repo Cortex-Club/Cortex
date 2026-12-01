@@ -34,7 +34,6 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
         <h2 className="sr-only">Resources</h2>
         {res.items.length ? <div className="grid c3">{res.items.map((r) => <ResourceCard key={r.id} r={r} viewer={viewer} />)}</div> : <Empty>Nothing matches those filters. <Link href="/research" className="link">Reset</Link></Empty>}
         <Pagination page={res.page} pages={res.pages} base="/research" params={{ q: sp.q, topic: sp.topic, difficulty: sp.difficulty, tag: sp.tag }} />
-        <p className="small muted" style={{ marginTop: 32 }}>Resources are curated manually by CORTEX administrators. The data model records a source and external id so automated discovery can be added later without redesign.</p>
       </div>
     </>
   );

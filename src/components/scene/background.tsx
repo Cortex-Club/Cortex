@@ -12,19 +12,19 @@ import { ScrollTrigger } from "../motion/gsap";
  * Scrolling moves both (ink drifts, stars parallax), and crossing into a section eases the mix to its preset.
  */
 
-// [ink, warp, unused (was the grid floor), nodes]
+// [ink, warp, unused (was the grid floor), nodes]. Stars kept faint everywhere; the red ink is strongest in the hero.
 const SCENES = {
-  hero: [1.0, 0.9, 0.0, 0.25],
-  tagline: [0.35, 1.5, 0.0, 0.7],
-  about: [0.45, 0.6, 0.0, 0.95],
-  divisions: [0.22, 0.4, 1.0, 0.3],
-  events: [0.65, 0.8, 0.45, 0.2],
-  team: [0.3, 0.5, 0.0, 0.55],
-  explore: [0.45, 0.7, 0.3, 0.6],
-  join: [1.15, 1.2, 0.6, 0.15],
-  page: [0.42, 0.6, 0.35, 0.35],
-  quiet: [0.16, 0.35, 0.12, 0.14],
-  app: [0.95, 0.85, 0.0, 0.6], // dashboard and admin: red smoke rising from the bottom-right corner behind the glass (uCorner), particles
+  hero: [1.0, 0.9, 0.0, 0.1],
+  tagline: [0.35, 1.5, 0.0, 0.15],
+  about: [0.4, 0.6, 0.0, 0.15],
+  divisions: [0.22, 0.4, 1.0, 0.1],
+  events: [0.5, 0.8, 0.45, 0.1],
+  team: [0.3, 0.5, 0.0, 0.15],
+  explore: [0.35, 0.7, 0.3, 0.15],
+  join: [0.9, 1.2, 0.6, 0.1],
+  page: [0.25, 0.6, 0.35, 0.1],
+  quiet: [0.12, 0.35, 0.12, 0.08],
+  app: [0.95, 0.85, 0.0, 0.2], // dashboard and admin: red smoke rising from the bottom-right corner behind the glass (uCorner), particles
 } as const satisfies Record<string, readonly [number, number, number, number]>;
 export type SceneName = keyof typeof SCENES;
 

@@ -1,5 +1,5 @@
 /* Site chrome: backdrop, opening sequence, header, menus, footer, wordmark. Layers (z-index):
-   0 backdrop · 1 content · 40 header · 45 mobile menu · 60 dialogs/cookie · 70 grain · 90 loader. */
+   0 backdrop · 1 content · 40 header · 45 mobile menu · 60 dialogs/cookie · 90 loader. */
 
 /* The footer always starts below the fold, so content streaming in after the loading skeleton pushes it down
    off-screen instead of visibly (that jump scored 0.39 layout shift, "poor"). Less the header above it, or every short
@@ -21,8 +21,8 @@
 .loader { display: none; }
 html[data-loader="1"] { overflow: hidden; }
 html[data-loader="1"] .loader { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; color: var(--ld-ink); cursor: pointer;
-  --ld-bg: #09090a; --ld-ink: #ecebe7; --ld-muted: #8f8e89; --ld-accent: #ef2b47; --ld-track: rgb(255 255 255 / 0.08); }
-:root[data-theme="light"] .loader { --ld-bg: #eeede9; --ld-ink: #111113; --ld-muted: #6b6a66; --ld-accent: #c8102e; --ld-track: rgb(0 0 0 / 0.08); }
+  --ld-bg: #09090a; --ld-ink: #ecebe7; --ld-muted: #8f8e89; --ld-accent: #ef2b47; }
+:root[data-theme="light"] .loader { --ld-bg: #eeede9; --ld-ink: #111113; --ld-muted: #6b6a66; --ld-accent: #c8102e; }
 .ld-top, .ld-bottom { position: absolute; left: 0; right: 0; height: 50.5%; background: var(--ld-bg); }
 .ld-top { top: 0; }
 .ld-bottom { bottom: 0; }
@@ -40,10 +40,6 @@ html[data-loader="1"] .loader { position: fixed; inset: 0; z-index: 90; display:
 .ld-tag span { display: inline-block; }
 .ld-meta { position: absolute; bottom: 36px; font: 400 0.72rem/1.5 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ld-muted); }
 .ld-meta-l { left: clamp(16px, 4vw, 40px); }
-.ld-meta-r { right: clamp(16px, 4vw, 40px); }
-.ld-count { font: 500 clamp(2rem, 5vw, 3.6rem)/1 var(--font-mono); color: var(--ld-ink); letter-spacing: -0.04em; }
-.ld-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--ld-track); }
-.ld-bar i { display: block; height: 100%; background: var(--ld-accent); transform: scaleX(0); transform-origin: left; }
 /* Starting frame of the sequence, painted before any JS runs, so the wordmark never flashes in fully formed first. */
 .ld-c { clip-path: circle(0% at 50% 50%); transform: rotate(-40deg); }
 .ld-rest span, .ld-tag span { transform: translateY(110%); }
@@ -53,9 +49,9 @@ html[data-loader="1"] .loader { position: fixed; inset: 0; z-index: 90; display:
 /* Site notice: a fixed label, a line that runs across (pauses on hover or focus), and a close button. */
 :root:has(.announce) { --notice-h: 38px; }
 .announce { position: relative; z-index: 41; display: flex; align-items: center; gap: 14px; padding: 0 4px 0 16px; height: 38px; font-size: 0.84rem;
-  background: var(--accent-fill); color: var(--accent-fg); overflow: hidden; }
+  background: var(--bg-2); color: var(--fg); border-bottom: 1px solid var(--line); overflow: hidden; }
 .announce b { flex: none; display: inline-flex; align-items: center; gap: 8px; font: 600 0.7rem/1 var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; }
-.announce b::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: announce-pulse 1.8s ease-in-out infinite; }
+.announce b::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: announce-pulse 1.8s ease-in-out infinite; }
 .announce-track { flex: 1; min-width: 0; overflow: hidden;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 40px), transparent);
           mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 40px), transparent); }
@@ -63,9 +59,9 @@ html[data-loader="1"] .loader { position: fixed; inset: 0; z-index: 90; display:
 .announce:hover .announce-run, .announce:focus-within .announce-run { animation-play-state: paused; }
 .announce-item { display: inline-flex; align-items: baseline; gap: 10px; padding-right: 72px; white-space: nowrap; }
 .announce-item strong { font-weight: 600; }
-.announce-item > span { opacity: 0.88; }
+.announce-item > span { color: var(--muted); }
 .announce-close { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; transition: background-color .2s; }
-.announce-close:hover { background: rgb(255 255 255 / 0.16); }
+.announce-close:hover { background: color-mix(in srgb, var(--fg) 10%, transparent); }
 .announce-close:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
 @keyframes announce-run { to { transform: translateX(-50%); } }
 @keyframes announce-pulse { 50% { opacity: 0.35; } }
@@ -165,5 +161,3 @@ html.menu-open { overflow: hidden; }
 .brand-logo { display: block; height: 16px; width: auto; color: var(--fg); } /* vector logo: letters follow the theme */
 @media (max-width: 560px) { .brand-logo { height: 14px; } }
 
-/* Dashboard and admin: no film grain, so the crisp particles stay clean (scene/background.tsx). */
-:root:has(.app-shell) .grain { display: none; }

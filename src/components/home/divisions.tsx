@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ArrowUpRight, Cpu, Cube, Code } from "@phosphor-icons/react/dist/ssr";
 import { isPlaceholder } from "@/lib/constants";
 import { Reveal, SplitTitle } from "../motion/reveal";
-import { SpotGrid } from "./spot-grid";
 
 type Division = { id: string; slug: string; name: string; tagline: string | null; description: string | null; _count: { profiles: number; roadmaps: number } };
 const ICONS = [Cpu, Cube, Code];
@@ -20,7 +19,7 @@ export function Divisions({ title, blurb, divisions }: { title: string; blurb: s
           <SplitTitle id="div-h" text={title} />
           {!isPlaceholder(blurb) && <Reveal><p className="muted">{blurb}</p></Reveal>}
         </div>
-        <SpotGrid className="div-grid">
+        <div className="div-grid">
           {divisions.map((d, i) => {
             const Icon = ICONS[i % ICONS.length];
             const facts = [
@@ -52,7 +51,7 @@ export function Divisions({ title, blurb, divisions }: { title: string; blurb: s
               </Reveal>
             );
           })}
-        </SpotGrid>
+        </div>
       </div>
     </section>
   );

@@ -21,10 +21,10 @@ const Letter = ({ k, w }: { k: string; w: number }) => (
 );
 
 /**
- * Opening sequence (~2.3s): on every full load of the homepage, elsewhere once per visit (never on in-site navigation). Hidden on the server; the inline bootstrap in the root layout
- * sets html[data-loader="1"] before first paint when it should play. A counter runs to 100 while the
- * labyrinth C opens like an iris, the rest of the wordmark rises, the tagline arrives, then the panel
- * splits and the page underneath takes over. Any key or click skips it.
+ * Opening sequence (~1.9s), once per visit (never on in-site navigation or a refresh). Hidden on the server; the inline
+ * bootstrap in the root layout sets html[data-loader="1"] before first paint when it should play. The labyrinth C opens
+ * like an iris, the rest of the wordmark rises, the tagline arrives, then the panel splits and the page underneath
+ * takes over. Any key or click skips it.
  */
 export function Loader() {
   const root = useRef<HTMLDivElement>(null);
@@ -51,22 +51,17 @@ export function Loader() {
       if (cancelled || !root.current) return;
       const skip = () => tl.progress(1);
       const q = gsap.utils.selector(root);
-      const count = { v: 0 };
-      const out = q(".ld-count")[0] as HTMLElement;
       let tl!: gsap.core.Timeline;
       const ctx = gsap.context(() => {
         tl = gsap.timeline({ defaults: { ease: "expo.out" }, onComplete: done });
-        // Same choreography as before at about two thirds of the length (3.4s -> 2.3s).
-        tl.to(count, { v: 100, duration: 1.35, ease: "power2.inOut", onUpdate: () => { out.textContent = String(Math.round(count.v)).padStart(3, "0"); } }, 0)
-          .to(q(".ld-bar i"), { scaleX: 1, duration: 1.35, ease: "power2.inOut" }, 0)
-          .fromTo(q(".ld-c"), { clipPath: "circle(0% at 50% 50%)", rotate: -40 }, { clipPath: "circle(75% at 50% 50%)", rotate: 0, duration: 0.9 }, 0.08)
-          .fromTo(q(".ld-rest span"), { y: 0, yPercent: 110 }, { y: 0, yPercent: 0, duration: 0.75, stagger: 0.045 }, 0.3)
-          .fromTo(q(".ld-tag span"), { y: 0, yPercent: 110, opacity: 0 }, { y: 0, yPercent: 0, opacity: 1, duration: 0.65, stagger: 0.06 }, 0.65)
+        tl.fromTo(q(".ld-c"), { clipPath: "circle(0% at 50% 50%)", rotate: -40 }, { clipPath: "circle(75% at 50% 50%)", rotate: 0, duration: 0.9 }, 0.08)
+          .fromTo(q(".ld-rest span"), { y: 0, yPercent: 110 }, { y: 0, yPercent: 0, duration: 0.7, stagger: 0.045 }, 0.2)
+          .fromTo(q(".ld-tag span"), { y: 0, yPercent: 110, opacity: 0 }, { y: 0, yPercent: 0, opacity: 1, duration: 0.55, stagger: 0.06 }, 0.45)
           .to(q(".ld-meta"), { opacity: 1, duration: 0.45 }, 0.12)
-          .to(q(".ld-inner"), { yPercent: -18, opacity: 0, duration: 0.5, ease: "power3.in" }, 1.45)
-          .to(q(".ld-top"), { yPercent: -100, duration: 0.75, ease: "expo.inOut" }, 1.6)
-          .to(q(".ld-bottom"), { yPercent: 100, duration: 0.75, ease: "expo.inOut" }, 1.6)
-          .call(announce, undefined, 1.75);
+          .to(q(".ld-inner"), { yPercent: -18, opacity: 0, duration: 0.45, ease: "power3.in" }, 1.1)
+          .to(q(".ld-top"), { yPercent: -100, duration: 0.7, ease: "expo.inOut" }, 1.2)
+          .to(q(".ld-bottom"), { yPercent: 100, duration: 0.7, ease: "expo.inOut" }, 1.2)
+          .call(announce, undefined, 1.35);
       }, root);
       window.addEventListener("keydown", skip, { once: true });
       root.current.addEventListener("click", skip, { once: true });
@@ -89,8 +84,6 @@ export function Loader() {
         <p className="ld-tag"><span>Beyond</span> <span>the</span> <span className="accent">obvious.</span></p>
       </div>
       <div className="ld-meta ld-meta-l">AI-focused society<br />Dronacharya College of Engineering</div>
-      <div className="ld-meta ld-meta-r"><span className="ld-count">000</span></div>
-      <div className="ld-bar"><i /></div>
     </div>
   );
 }

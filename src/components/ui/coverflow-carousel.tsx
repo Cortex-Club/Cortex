@@ -373,10 +373,10 @@ export function CoverflowCarousel({
 
         {showNavigation && (
           <>
-            <button type="button" aria-label="Previous slide" onClick={() => nudge(-1)} className="icon-btn absolute left-3 top-1/2 z-[200] -translate-y-1/2 bg-bg/70 backdrop-blur">
+            <button type="button" aria-label="Previous slide" onClick={() => nudge(-1)} className="cf-nav icon-btn absolute left-3 top-1/2 z-[200] -translate-y-1/2 bg-bg/70 backdrop-blur">
               <CaretLeft size={18} />
             </button>
-            <button type="button" aria-label="Next slide" onClick={() => nudge(1)} className="icon-btn absolute right-3 top-1/2 z-[200] -translate-y-1/2 bg-bg/70 backdrop-blur">
+            <button type="button" aria-label="Next slide" onClick={() => nudge(1)} className="cf-nav icon-btn absolute right-3 top-1/2 z-[200] -translate-y-1/2 bg-bg/70 backdrop-blur">
               <CaretRight size={18} />
             </button>
           </>

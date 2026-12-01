@@ -9,7 +9,6 @@ import { AutoForm, type FieldDef } from "@/components/ui/auto-form";
 import { fmtDate } from "@/components/ui/misc";
 import { PageHead } from "@/components/ui/page-head";
 import { JsonLd } from "@/components/seo/json-ld";
-import { SiteFooter } from "@/components/site/footer";
 
 // Shown on the page and as FAQPage structured data: answer engines quote questions and answers like these directly.
 // Each answer must stay true to the rest of this page; edit both together.
@@ -81,13 +80,13 @@ export default async function JoinPage() {
               <div className="card stack"><h2 style={{ fontSize: "1.1rem" }}>Verify your email first</h2><p className="muted">{join.applicationsOpen ? "A verified email is required to apply for this audition round." : "Verify your email now so your account is ready when the next membership window opens."}</p><Link href="/verify-email" className="btn primary">Verify email</Link></div>
             )}
             {v?.emailVerified && v.membership === "approved" && (
-              <div className="card stack"><h2 style={{ fontSize: "1.1rem" }}>You are a CORTEX Community member 🎉</h2><p className="muted">Approved {app?.decidedAt ? fmtDate(app.decidedAt) : ""}. Head to your dashboard to write, propose challenges or build a team.</p><Link href="/dashboard" className="btn primary">Open dashboard</Link></div>
+              <div className="card stack"><h2 style={{ fontSize: "1.1rem" }}>You’re a CORTEX Community member</h2><p className="muted">Approved {app?.decidedAt ? fmtDate(app.decidedAt) : ""}. Head to your dashboard to write, propose challenges or build a team.</p><Link href="/dashboard" className="btn primary">Open dashboard</Link></div>
             )}
             {v?.emailVerified && v.membership === "pending" && (
               <div className="card stack"><span className="chip solid" style={{ alignSelf: "start" }}>In selection</span><h2 style={{ fontSize: "1.1rem" }}>Your application is in</h2><p className="muted">Submitted {app ? fmtDate(app.createdAt) : ""}. CORTEX will contact you about audition arrangements and the selection outcome.</p></div>
             )}
             {v?.emailVerified && (v.membership === "none" || v.membership === "rejected") && !join.applicationsOpen && (
-              <div className="card stack admissions-closed"><span className="chip" style={{ alignSelf: "start" }}>Applications closed</span><h2 style={{ fontSize: "1.1rem" }}>When applications open</h2><p className="muted">A new window opens after a session ends, as current third-year members move into fourth year, or when a Community position becomes vacant. Selection includes auditions. The Apply Now button will appear when the next window is open.</p><Link href="/members" className="btn">Explore the community</Link></div>
+              <div className="card stack admissions-closed"><span className="chip" style={{ alignSelf: "start" }}>Applications closed</span><h2 style={{ fontSize: "1.1rem" }}>When applications open</h2><p className="muted">We open a new round after each session, or when a seat opens up. The application form appears here when it does.</p><Link href="/members" className="btn">Explore the community</Link></div>
             )}
             {v?.emailVerified && join.applicationsOpen && (v.membership === "none" || v.membership === "rejected") && (
               <div className="card">
@@ -109,7 +108,7 @@ export default async function JoinPage() {
         <section className="join-steps" aria-labelledby="steps">
           <div className="join-steps-head">
             <h2 id="steps">How selection works</h2>
-            <p className="muted">Applications open after a session ends, when current third-year members move into fourth year, or when a Community position becomes vacant. Selection includes auditions. An account or application alone does not make someone a Community member.</p>
+            <p className="muted">Membership is by audition. An account on its own doesn’t make you a member, but it’s all you need to read, learn and join events.</p>
           </div>
           <ol className="join-path">{join.process.map((b, i) => <li key={b}><span className="join-path-n">{String(i + 1).padStart(2, "0")}</span><span>{b}</span></li>)}</ol>
         </section>
@@ -125,7 +124,6 @@ export default async function JoinPage() {
           <JsonLd data={{ "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }} />
         </section>
       </div>
-      <SiteFooter />
     </>
   );
 }
