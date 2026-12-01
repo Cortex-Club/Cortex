@@ -313,3 +313,30 @@
 @media (max-width: 767px), (prefers-reduced-motion: reduce) { .team-track[data-done] { height: auto; } }
 /* Touch screens swipe the ring; the arrows would only sit over the faces. */
 @media (hover: none) and (max-width: 640px) { .cf-nav { display: none; } }
+
+/* Divisions on phones: one at a time beside a line that fills with the scroll (division-story.tsx pins and drives it). */
+.div-phone { display: none; }
+.dvs { position: relative; padding-left: 34px; }
+.dvs-rail { position: absolute; left: 6px; top: 10px; bottom: 10px; width: 1px; background: var(--line-strong); }
+.dvs-fill { position: absolute; inset: 0; background: var(--accent); transform-origin: 50% 0; transform: scaleY(1); }
+.dvs-dot { position: absolute; left: -5px; width: 11px; height: 11px; margin-top: -5px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--bg); }
+.dvs-dot.on { background: var(--accent); border-color: var(--accent); }
+.dvs-count { display: none; margin: 0 0 18px; font: 500 0.7rem/1 var(--font-mono); letter-spacing: 0.16em; color: var(--muted); }
+.dvs-count b { color: var(--fg); font-weight: 500; }
+.dvs-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 40px; }
+.dvs-item { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.dvs-num { font: 500 0.7rem/1 var(--font-mono); letter-spacing: 0.16em; color: var(--accent); }
+.dvs-name { margin: 0; font: 700 clamp(2.4rem, 12vw, 3.2rem)/0.95 var(--font-display); letter-spacing: -0.05em; text-wrap: balance; }
+.dvs-tag { margin: 0; font: 500 0.68rem/1.5 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.dvs-desc { margin: 0; max-width: 36ch; color: var(--muted); line-height: 1.6; }
+.dvs-go { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; padding-bottom: 4px; border-bottom: 1px solid var(--line-strong); font-size: 0.9rem; color: var(--fg); }
+/* Live (GSAP running): the divisions share one spot and swap; the stage is tall enough for the longest. */
+.dvs.is-live .dvs-count { display: block; }
+.dvs.is-live .dvs-num { display: none; }
+.dvs.is-live .dvs-list { display: grid; gap: 0; }
+.dvs.is-live .dvs-item { grid-area: 1 / 1; }
+.dvs.is-live .dvs-rail { top: 0; bottom: 0; }
+@media (max-width: 640px) {
+  .divisions .div-grid { display: none; }
+  .div-phone { display: block; }
+}

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight, Cpu, Cube, Code } from "@phosphor-icons/react/dist/ssr";
 import { isPlaceholder } from "@/lib/constants";
 import { Reveal, SplitTitle } from "../motion/reveal";
+import { DivisionStory } from "./division-story";
 
 type Division = { id: string; slug: string; name: string; tagline: string | null; description: string | null; _count: { profiles: number; roadmaps: number } };
 const ICONS = [Cpu, Cube, Code];
@@ -51,6 +52,11 @@ export function Divisions({ title, blurb, divisions }: { title: string; blurb: s
               </Reveal>
             );
           })}
+        </div>
+        {/* Phones: the divisions one at a time on a scroll-driven line (division-story.tsx). */}
+        <div className="div-phone">
+          <DivisionStory divisions={divisions.map((d) => ({ id: d.id, slug: d.slug, name: d.name,
+            tagline: isPlaceholder(d.tagline) ? null : d.tagline, description: isPlaceholder(d.description) ? null : d.description }))} />
         </div>
       </div>
     </section>
