@@ -286,13 +286,15 @@
 :is(.dck-num, .dsl-num) .f { position: absolute; inset: 0; color: var(--accent); clip-path: inset(100% 0 0 0); }
 
 /* Wider screens: a fanned stack, each card overlapping the one before; the chosen one comes forward. */
-.dck { --w: 46%; position: relative; height: clamp(440px, 40vw, 560px); }
+.dck { --w: 46%; --card: #e7e5df; --card-line: rgb(17 17 19 / .16); position: relative; height: clamp(440px, 40vw, 560px); }
+/* Warm neutral sheets: the site's --bg-2 leans slightly blue, which shows on surfaces this large. */
+:root[data-theme="dark"] .dck { --card: #141413; --card-line: rgb(236 235 231 / .13); }
 .dck-card { position: absolute; top: 0; bottom: 0; left: calc(var(--i) * (100% - var(--w)) / (var(--n) - 1)); width: var(--w);
   display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding: clamp(24px, 2.6vw, 36px); overflow: hidden; cursor: pointer;
-  border: 1px solid var(--line-strong); border-radius: 2px; transform-origin: 50% 100%; background: var(--bg-2);
+  border: 1px solid var(--card-line); border-radius: 8px; transform-origin: 50% 100%; background: var(--card);
   box-shadow: -18px 0 32px -18px rgb(0 0 0 / .9); transition: border-color .4s; }
-/* Square sheets, like stacked prints: no glow, no lift on hover. */
-.dck-card:not(.on):hover { border-color: color-mix(in srgb, var(--fg) 40%, transparent); }
+/* Plain sheets, like stacked prints: no glow, no lift on hover. */
+.dck-card:not(.on):hover { border-color: color-mix(in srgb, var(--fg) 30%, transparent); }
 .dck-card.on { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
 .dck-num { font-size: clamp(7rem, 12vw, 11rem); }
 /* Tool and format logos: two slow strips running opposite ways, faded at both edges; brighter on the open card. */
