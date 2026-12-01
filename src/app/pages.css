@@ -568,7 +568,6 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
 @media (max-width: 640px) {
   .mem-desk { display: none; }
   .mem-phone { display: block; }
-  .ps-slide .ps-card { grid-template-columns: 132px 1fr; min-height: 177px; }
   .ps-row { flex-direction: column; overflow: visible; scroll-snap-type: none; padding: 0 16px; gap: 10px; }
   .ps-row .ps-item { width: auto; }
   .ps-grid { grid-template-columns: 1fr; gap: 10px; }
@@ -583,6 +582,17 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
   .ps-thumbs { order: 3; height: auto; }
   .ps-thumbs img { width: 34px; height: 26px; margin-top: 0; opacity: 1; transform: none; }
   .ps-img { filter: none; }
+  /* The homepage slider: one full-bleed landscape photo with the details laid over it, like the desktop cards. */
+  .ps-slide .ps-card { display: block; aspect-ratio: 4 / 3; padding: 0; color: #fff; background: var(--bg-2); }
+  .ps-slide .ps-frame { position: absolute; inset: 0; z-index: -2; aspect-ratio: auto; border-radius: 0; }
+  .ps-slide .ps-img { filter: brightness(.85); }
+  .ps-slide .ps-card::after { display: block; }
+  .ps-slide .ps-top { position: absolute; left: 16px; right: 16px; top: 14px; justify-content: space-between; color: rgb(255 255 255 / .8); }
+  .ps-slide .ps-bottom { position: absolute; left: 16px; right: 16px; bottom: 16px; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px 12px; }
+  .ps-slide .ps-title { grid-column: 1; font-size: 1.45rem; }
+  .ps-slide .ps-count { grid-column: 1; color: rgb(255 255 255 / .75); }
+  .ps-slide .ps-thumbs { grid-column: 2; grid-row: 1 / span 2; align-self: end; }
+  .ps-slide .ps-thumbs img { width: 38px; height: 38px; border-color: rgb(255 255 255 / .35); }
 }
 
 /* An event album: a masonry of photos; each opens in the viewer below. */
