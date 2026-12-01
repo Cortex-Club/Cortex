@@ -31,9 +31,9 @@ const Tile = ({ m }: { m: Mark }) => (
 );
 
 const Row = ({ marks, rev }: { marks: Mark[]; rev?: boolean }) => (
-  // Two copies side by side; the strip slides by one copy's width, so the loop has no seam.
+  // Four copies: the strip slides by half its length (two copies, wider than any card), so the loop has no seam or gap.
   <ul className={`dlg-row${rev ? " rev" : ""}`}>
-    {[...marks, ...marks].map((m, k) => <Tile key={k} m={m} />)}
+    {[...marks, ...marks, ...marks, ...marks].map((m, k) => <Tile key={k} m={m} />)}
   </ul>
 );
 
