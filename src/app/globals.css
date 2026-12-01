@@ -95,12 +95,6 @@
   td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 }
 
-/* Grain: fixed, non-interactive, on its own layer. No mix-blend-mode: blending a full-screen layer over the live
-   WebGL backdrop re-composites the whole screen every frame (p95 frame 24ms -> 18ms while scrolling without it). */
-.grain { position: fixed; inset: 0; z-index: 70; pointer-events: none; opacity: 0.035;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-:root[data-theme="light"] .grain { opacity: 0.05; }
-
 /* ─────────────── Shared component vocabulary ───────────────
    These class names are also used by the shared client components (forms, editors,
    discussion, roster…), so restyling them here restyles those components too. */

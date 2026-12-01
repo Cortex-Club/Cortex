@@ -39,13 +39,12 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#09090a" };
 
 // Runs before first paint, on every full page load (not on in-site navigation): theme (dark by default) and whether the
-// opening sequence plays: on every load or refresh of the homepage, and on other pages only for the first page of a
-// visit (a deep link still gets the intro once; refreshing or opening a second link does not wait behind it again).
+// opening sequence plays: only on the first page of a visit (refreshing or opening a second link never waits behind it again).
 const bootstrap = `(function(){try{var d=document.documentElement,t=null;try{t=localStorage.getItem('cortex-theme')}catch(e){}
 if(t!=='light'&&t!=='dark'){t='dark'}d.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='dark'?'#09090a':'#eeede9';
 var rm=matchMedia('(prefers-reduced-motion: reduce)').matches,skip=/^\\/(admin|dashboard|welcome|lead|verify-email|reset-password)/.test(location.pathname);
 var seen=false;try{seen=sessionStorage.getItem('cortex-v2-loader')==='1'}catch(e){}
-if(!rm&&!skip&&(location.pathname==='/'||!seen)){d.setAttribute('data-loader','1')}}catch(e){}})();`;
+if(!rm&&!skip&&!seen){d.setAttribute('data-loader','1')}}catch(e){}})();`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [latest] = await cachedAnnouncements(1).catch(() => []);
@@ -59,7 +58,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <Loader />
         <SceneMount />
-        <div className="grain" aria-hidden="true" />
         <SmoothScroll />
         <a className="skip-link" href="#main">Skip to content</a>
         {latest?.pinned && latest.id !== closed && <NoticeBar key={latest.id} id={latest.id} title={latest.title} body={latest.body} />}

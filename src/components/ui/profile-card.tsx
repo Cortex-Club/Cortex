@@ -66,8 +66,7 @@ export function ProfileCard({ data, flipped, onFlip }: {
             </div>
             <button type="button" className="icon-btn" aria-label="Flip back"><ArrowUUpLeft size={16} /></button>
           </div>
-          <p className="pc-label">About</p>
-          <p className="pc-bio">{data.bio || "Their profile story is on its way."}</p>
+          {data.bio && <><p className="pc-label">About</p><p className="pc-bio">{data.bio}</p></>}
           {!!data.interests?.length && (
             <div className="pc-chips">{data.interests.slice(0, 4).map((t) => <span key={t} className="chip on">{t}</span>)}</div>
           )}
@@ -75,9 +74,7 @@ export function ProfileCard({ data, flipped, onFlip }: {
             {socials.map(({ href, label, Icon }) => (
               <a key={label} className="icon-btn" href={href} target="_blank" rel="noopener noreferrer nofollow" aria-label={label}><Icon size={16} /></a>
             ))}
-            {data.profileHref
-              ? <Link className="btn sm primary" href={data.profileHref}>Visit profile <ArrowUpRight size={14} /></Link>
-              : <span className="pc-meta">No public profile yet</span>}
+            {data.profileHref && <Link className="btn sm primary" href={data.profileHref}>Visit profile <ArrowUpRight size={14} /></Link>}
           </div>
         </div>
       </div>
