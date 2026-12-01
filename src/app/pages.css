@@ -444,7 +444,7 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
 .rm-title { margin: 4px 0 0; font-size: clamp(1.2rem, 1.6vw, 1.4rem); line-height: 1.15; letter-spacing: -0.02em; }
 .rm-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; } /* the whole card is the link */
 .rm-link:focus-visible { outline: none; } .rm-card:has(.rm-link:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-.rm-desc { margin: 0; font-size: 0.9rem; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rm-desc { margin: 0; font-size: 0.9rem; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .rm-route { position: relative; display: flex; justify-content: space-between; align-items: center; margin: 10px 2px 2px; }
 .rm-route::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: linear-gradient(90deg, var(--accent) var(--fill), var(--line-strong) var(--fill)); }
 .rm-route i { position: relative; width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--bg); }
@@ -587,16 +587,19 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
   .ps-thumbs img { width: 34px; height: 26px; margin-top: 0; opacity: 1; transform: none; }
   .ps-img { filter: none; }
   /* The homepage slider: one full-bleed landscape photo with the details laid over it, like the desktop cards. */
-  .ps-slide .ps-card { display: block; aspect-ratio: 4 / 3; padding: 0; color: #fff; background: var(--bg-2); }
+  /* Text sizes follow the card's own width (cqi), so they keep the same proportion to the photo on any phone. */
+  .ps-slide .ps-card { display: block; aspect-ratio: 4 / 3; padding: 0; color: #fff; background: var(--bg-2); container-type: inline-size; }
   .ps-slide .ps-frame { position: absolute; inset: 0; z-index: -2; aspect-ratio: auto; border-radius: 0; }
   .ps-slide .ps-img { filter: brightness(.85); }
   .ps-slide .ps-card::after { display: block; }
-  .ps-slide .ps-top { position: absolute; left: 16px; right: 16px; top: 14px; justify-content: space-between; color: rgb(255 255 255 / .8); }
-  .ps-slide .ps-bottom { position: absolute; left: 16px; right: 16px; bottom: 16px; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px 12px; }
-  .ps-slide .ps-title { grid-column: 1; font-size: 1.45rem; }
-  .ps-slide .ps-count { grid-column: 1; color: rgb(255 255 255 / .75); }
+  .ps-slide .ps-top { position: absolute; left: 4.5cqi; right: 4.5cqi; top: 4cqi; justify-content: space-between; color: rgb(255 255 255 / .8);
+    font-size: clamp(0.56rem, 2.6cqi, 0.66rem); }
+  .ps-slide .ps-bottom { position: absolute; left: 4.5cqi; right: 4.5cqi; bottom: 4.5cqi; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 1.8cqi 3cqi; }
+  .ps-slide .ps-title { grid-column: 1; font-size: clamp(0.95rem, 5.4cqi, 1.3rem); line-height: 1.1;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .ps-slide .ps-count { grid-column: 1; color: rgb(255 255 255 / .75); font-size: clamp(0.58rem, 2.7cqi, 0.7rem); }
   .ps-slide .ps-thumbs { grid-column: 2; grid-row: 1 / span 2; align-self: end; }
-  .ps-slide .ps-thumbs img { width: 38px; height: 38px; border-color: rgb(255 255 255 / .35); }
+  .ps-slide .ps-thumbs img { width: clamp(26px, 9.5cqi, 38px); height: clamp(26px, 9.5cqi, 38px); border-color: rgb(255 255 255 / .35); }
 }
 
 /* An event album: a masonry of photos; each opens in the viewer below. */
@@ -649,7 +652,7 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
 .seats-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); }
 .seats-role { font: 600 clamp(1.1rem, 1.8vw, 1.45rem)/1.2 var(--font-display); letter-spacing: -0.02em; }
 .seats-div { font: 500 0.7rem/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.mem-bio { margin: 6px 0 0; font-size: 0.9rem; color: color-mix(in srgb, var(--fg) 86%, transparent); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mem-bio { margin: 6px 0 0; font-size: 0.9rem; color: color-mix(in srgb, var(--fg) 86%, transparent); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .mem-skills { margin: auto 0 0; padding-top: 10px; border-top: 1px dashed var(--line); font: 400 0.74rem/1.4 var(--font-mono); color: var(--muted); }
 .mem-interests { position: relative; z-index: 1; } /* above the card-wide link so the chips stay clickable */
 
