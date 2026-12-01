@@ -116,40 +116,6 @@
 .div-intro { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px 48px; margin-bottom: clamp(32px, 5vw, 56px); }
 .div-intro h2 { margin: 0; }
 .div-intro p { margin: 0; max-width: 46ch; }
-.div-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
-.div-panel { position: relative; isolation: isolate; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-2);
-  background: color-mix(in srgb, var(--surface) 88%, transparent); transition: border-color .4s, transform .7s var(--ease-out-expo); }
-/* The top edge: a red hairline that draws across on hover. */
-.div-panel::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; transition: transform .8s var(--ease-out-expo); }
-.div-panel:hover { border-color: var(--line-strong); transform: translateY(-6px); }
-.div-panel:hover::after { transform: scaleX(1); }
-.div-link { display: flex; flex-direction: column; height: 100%; color: var(--fg); }
-.div-link:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-/* The plate: the division's mark drawn large, with corner ticks like a technical drawing. */
-.div-plate { position: relative; display: grid; place-items: center; height: clamp(190px, 17vw, 240px); margin: 10px; border-radius: 4px;
-  border: 1px solid var(--line); overflow: hidden;
-  background: color-mix(in srgb, var(--bg) 55%, transparent); }
-.tk { position: absolute; width: 12px; height: 12px; border: 0 solid var(--line-strong); z-index: 1; }
-.tk.tl { top: 10px; left: 10px; border-top-width: 1px; border-left-width: 1px; }
-.tk.tr { top: 10px; right: 10px; border-top-width: 1px; border-right-width: 1px; }
-.tk.bl { bottom: 10px; left: 10px; border-bottom-width: 1px; border-left-width: 1px; }
-.tk.br { bottom: 10px; right: 10px; border-bottom-width: 1px; border-right-width: 1px; }
-.div-plate-k { position: absolute; top: 14px; left: 30px; z-index: 1; font: 500 0.62rem/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
-.div-art { position: relative; z-index: 1; color: color-mix(in srgb, var(--fg) 82%, transparent); transition: color .5s, transform .9s var(--ease-out-expo); }
-.div-panel:hover .div-art { color: var(--accent); transform: scale(1.06) rotate(-4deg); }
-.div-body { display: flex; flex-direction: column; gap: 12px; flex: 1; padding: clamp(18px, 2vw, 24px) clamp(22px, 2.6vw, 30px) clamp(22px, 2.6vw, 30px); }
-.div-body h3 { margin: 0; font-size: clamp(1.9rem, 2.8vw, 2.6rem); line-height: 1; letter-spacing: -0.04em; text-wrap: balance; }
-.div-tagline { font: 500 0.74rem/1.4 var(--font-mono); letter-spacing: 0.06em; color: var(--accent); }
-.div-desc { color: var(--muted); line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.div-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-top: auto; padding-top: 18px; border-top: 1px solid var(--line); }
-.div-facts { display: flex; gap: 22px; }
-.div-facts span { display: flex; flex-direction: column; gap: 6px; font: 500 0.66rem/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.div-facts b { font: 700 1.9rem/1 var(--font-display); letter-spacing: -0.04em; color: var(--fg); text-transform: none; }
-.div-go { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 0.88rem; color: var(--muted); transition: color .3s; }
-.div-go svg { transition: transform .5s var(--ease-out-expo); }
-.div-panel:hover .div-go { color: var(--fg); }
-.div-panel:hover .div-go svg { transform: translate(3px, -3px); }
-@media (prefers-reduced-motion: reduce) { .div-panel, .div-panel:hover, .div-panel:hover .div-art { transform: none; } }
 
 /* ── Coverflow caption (team ring) ── */
 .div-caption { max-width: 560px; margin: 8px auto 0; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -313,3 +279,64 @@
 @media (max-width: 767px), (prefers-reduced-motion: reduce) { .team-track[data-done] { height: auto; } }
 /* Touch screens swipe the ring; the arrows would only sit over the faces. */
 @media (hover: none) and (max-width: 640px) { .cf-nav { display: none; } }
+
+/* ── Divisions (division-showcase.tsx). The big number is an outline with a solid red copy GSAP reveals from below. ── */
+.dck-num, .dsl-num { position: relative; display: block; font-family: var(--font-display); font-weight: 800; letter-spacing: -0.07em; line-height: .78; }
+:is(.dck-num, .dsl-num) .o { display: block; color: transparent; -webkit-text-stroke: 1.5px color-mix(in srgb, var(--fg) 34%, transparent); }
+:is(.dck-num, .dsl-num) .f { position: absolute; inset: 0; color: var(--accent); clip-path: inset(100% 0 0 0); }
+
+/* Wider screens: a fanned stack, each card overlapping the one before; the chosen one comes forward. */
+.dck { --w: 46%; --card: #e7e5df; --card-line: rgb(17 17 19 / .16); position: relative; height: clamp(440px, 40vw, 560px); }
+/* Warm neutral sheets: the site's --bg-2 leans slightly blue, which shows on surfaces this large. */
+:root[data-theme="dark"] .dck { --card: #141413; --card-line: rgb(236 235 231 / .13); }
+.dck-card { position: absolute; top: 0; bottom: 0; left: calc(var(--i) * (100% - var(--w)) / (var(--n) - 1)); width: var(--w);
+  display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding: clamp(24px, 2.6vw, 36px); overflow: hidden; cursor: pointer;
+  border: 1px solid var(--card-line); border-radius: 8px; transform-origin: 50% 100%; background: var(--card);
+  box-shadow: -18px 0 32px -18px rgb(0 0 0 / .9); transition: border-color .4s; }
+/* Plain sheets, like stacked prints: no glow, no lift on hover. */
+.dck-card:not(.on):hover { border-color: color-mix(in srgb, var(--fg) 30%, transparent); }
+.dck-card.on { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.dck-num { font-size: clamp(7rem, 12vw, 11rem); }
+/* Tool and format logos: two slow strips running opposite ways, faded at both edges; brighter on the open card. */
+.dlg { display: grid; margin: 0 calc(-1 * clamp(24px, 2.6vw, 36px)); border-block: 1px solid var(--line);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.dlg-row { display: flex; width: max-content; margin: 0; padding: 0; list-style: none; animation: dlg 38s linear infinite; }
+.dlg-row.rev { animation-direction: reverse; animation-duration: 46s; }
+/* Bare marks in a ruled band, split by hairlines: no tiles. */
+.dlg-row + .dlg-row { border-top: 1px solid var(--line); }
+.dlg-row li { display: grid; place-items: center; flex: none; width: 72px; height: 58px; border-right: 1px solid var(--line);
+  color: color-mix(in srgb, var(--fg) 34%, transparent); transition: color .5s; }
+.dlg-row svg { width: 22px; height: 22px; }
+.dck-card:hover .dlg-row li, .dck-card.on .dlg-row li { color: color-mix(in srgb, var(--fg) 85%, transparent); }
+@keyframes dlg { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .dlg-row { animation: none; } }
+.dck-body { display: flex; flex-direction: column; gap: 12px; }
+/* Until a card comes forward, keep its words inside the strip the next card leaves visible. */
+.dck-card:not(.on, :last-child) .dck-body { max-width: 52%; }
+.dck-tag { margin: 0; font: 500 0.68rem/1.4 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.dck-name { margin: 0; font: 700 clamp(1.8rem, 2.8vw, 2.6rem)/1 var(--font-display); letter-spacing: -0.045em; }
+.dck-name button { all: unset; cursor: pointer; }
+.dck-name button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+.dck-more { height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.dck-desc { margin: 4px 0 0; max-width: 44ch; color: var(--muted); line-height: 1.6; }
+.dck-go, .dsl-go { display: inline-flex; align-items: center; gap: 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line-strong); font-size: 0.92rem; color: var(--fg); }
+.dck-go:hover, .dsl-go:hover { border-color: var(--accent); }
+.dsl { display: none; }
+
+/* Phones: the section pins and the track slides sideways (GSAP); without it, a swipeable row. */
+@media (max-width: 640px) {
+  .dck { display: none; }
+  .dsl { display: block; width: 100vw; margin-left: calc(50% - 50vw); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .dsl::-webkit-scrollbar { display: none; }
+  .dsl.is-live { overflow: hidden; scroll-snap-type: none; }
+  .dsl-track { display: flex; width: max-content; }
+  .dsl-panel { flex: none; width: 100vw; padding: 0 16px; scroll-snap-align: start; display: grid; gap: 18px; align-content: start; }
+  .dsl-num { font-size: clamp(9rem, 46vw, 14rem); }
+  .dsl-info { display: grid; gap: 10px; justify-items: start; }
+  .dsl-tag { margin: 0; font: 500 0.66rem/1.4 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+  .dsl-name { margin: 0; font: 700 clamp(2rem, 9vw, 2.6rem)/0.98 var(--font-display); letter-spacing: -0.05em; }
+  .dsl-desc { margin: 0; color: var(--muted); line-height: 1.6; }
+  .dsl-bar { height: 2px; margin: 26px 16px 0; background: var(--line); }
+  .dsl-bar i { display: block; height: 100%; background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); }
+  .dsl:not(.is-live) .dsl-num .f { clip-path: none; }
+}

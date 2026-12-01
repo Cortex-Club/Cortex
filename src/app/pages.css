@@ -444,7 +444,7 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
 .rm-title { margin: 4px 0 0; font-size: clamp(1.2rem, 1.6vw, 1.4rem); line-height: 1.15; letter-spacing: -0.02em; }
 .rm-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; } /* the whole card is the link */
 .rm-link:focus-visible { outline: none; } .rm-card:has(.rm-link:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-.rm-desc { margin: 0; font-size: 0.9rem; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rm-desc { margin: 0; font-size: 0.9rem; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .rm-route { position: relative; display: flex; justify-content: space-between; align-items: center; margin: 10px 2px 2px; }
 .rm-route::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: linear-gradient(90deg, var(--accent) var(--fill), var(--line-strong) var(--fill)); }
 .rm-route i { position: relative; width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--bg); }
@@ -587,36 +587,43 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
   .ps-thumbs img { width: 34px; height: 26px; margin-top: 0; opacity: 1; transform: none; }
   .ps-img { filter: none; }
   /* The homepage slider: one full-bleed landscape photo with the details laid over it, like the desktop cards. */
-  .ps-slide .ps-card { display: block; aspect-ratio: 4 / 3; padding: 0; color: #fff; background: var(--bg-2); }
+  /* Text sizes follow the card's own width (cqi), so they keep the same proportion to the photo on any phone. */
+  .ps-slide .ps-card { display: block; aspect-ratio: 4 / 3; padding: 0; color: #fff; background: var(--bg-2); container-type: inline-size; }
   .ps-slide .ps-frame { position: absolute; inset: 0; z-index: -2; aspect-ratio: auto; border-radius: 0; }
   .ps-slide .ps-img { filter: brightness(.85); }
   .ps-slide .ps-card::after { display: block; }
-  .ps-slide .ps-top { position: absolute; left: 16px; right: 16px; top: 14px; justify-content: space-between; color: rgb(255 255 255 / .8); }
-  .ps-slide .ps-bottom { position: absolute; left: 16px; right: 16px; bottom: 16px; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px 12px; }
-  .ps-slide .ps-title { grid-column: 1; font-size: 1.45rem; }
-  .ps-slide .ps-count { grid-column: 1; color: rgb(255 255 255 / .75); }
+  .ps-slide .ps-top { position: absolute; left: 4.5cqi; right: 4.5cqi; top: 4cqi; justify-content: space-between; color: rgb(255 255 255 / .8);
+    font-size: clamp(0.56rem, 2.6cqi, 0.66rem); }
+  .ps-slide .ps-bottom { position: absolute; left: 4.5cqi; right: 4.5cqi; bottom: 4.5cqi; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 1.8cqi 3cqi; }
+  .ps-slide .ps-title { grid-column: 1; font-size: clamp(0.95rem, 5.4cqi, 1.3rem); line-height: 1.1;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .ps-slide .ps-count { grid-column: 1; color: rgb(255 255 255 / .75); font-size: clamp(0.58rem, 2.7cqi, 0.7rem); }
   .ps-slide .ps-thumbs { grid-column: 2; grid-row: 1 / span 2; align-self: end; }
-  .ps-slide .ps-thumbs img { width: 38px; height: 38px; border-color: rgb(255 255 255 / .35); }
+  .ps-slide .ps-thumbs img { width: clamp(26px, 9.5cqi, 38px); height: clamp(26px, 9.5cqi, 38px); border-color: rgb(255 255 255 / .35); }
 }
 
 /* An event album: a masonry of photos; each opens in the viewer below. */
 .alb { columns: 3 260px; column-gap: 10px; }
 .alb-photo { position: relative; display: block; width: 100%; margin: 0 0 10px; padding: 0; border: 0; border-radius: var(--r-2); overflow: hidden;
   background: var(--bg-2); cursor: zoom-in; break-inside: avoid; scroll-margin-top: calc(var(--header-h) + 20px); }
-.alb-photo img { display: block; width: 100%; height: auto; transition: transform 1s var(--ease-out-expo); }
+.alb-photo img { display: block; width: 100%; height: auto; } /* hover and tap scale, and the flight into the viewer: album-gallery.tsx */
 .alb-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 60%, rgb(0 0 0 / .5)); opacity: 0; transition: opacity .4s; }
 .alb-n { position: absolute; left: 12px; bottom: 10px; z-index: 1; font: 500 0.68rem/1 var(--font-mono); letter-spacing: 0.14em; color: #fff;
   opacity: 0; transform: translateY(4px); transition: opacity .4s, transform .6s var(--ease-out-expo); }
-.alb-photo:hover img { transform: scale(1.03); }
 .alb-photo:hover::after, .alb-photo:hover .alb-n { opacity: 1; transform: none; }
 .alb-photo:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 640px) { .alb { columns: 2; column-gap: 6px; } .alb-photo { margin-bottom: 6px; border-radius: 8px; } }
 
 /* Full-screen photo viewer (native <dialog>). */
 .lbx { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
-  background: #060607; color: #fff; overscroll-behavior: contain; }
-.lbx::backdrop { background: rgb(0 0 0 / .6); }
-.lbx[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); animation: lbx-in .35s var(--ease-out-expo); }
+  background: transparent; color: #fff; overscroll-behavior: contain; overflow: hidden; }
+.lbx::backdrop { background: transparent; } /* the backdrop is .lbx-bg, so it can fade with the photo's flight */
+.lbx[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.lbx-in { display: contents; }
+.lbx-bg { position: fixed; inset: 0; background: rgb(6 6 7 / .88); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
+.lbx-bar, .lbx-stage { position: relative; }
+.lbx-navs { position: fixed; inset: 0; pointer-events: none; }
+.lbx-navs .lbx-nav { pointer-events: auto; }
 .lbx-bar { display: flex; align-items: center; gap: 10px; padding: 14px clamp(14px, 3vw, 28px); }
 .lbx-count { font: 500 0.78rem/1 var(--font-mono); letter-spacing: 0.14em; }
 .lbx-count i { font-style: normal; opacity: .45; margin: 0 4px; }
@@ -626,12 +633,12 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
 .lbx-btn:hover, .lbx-nav:hover { background: rgb(255 255 255 / .14); border-color: rgb(255 255 255 / .35); }
 .lbx-btn:focus-visible, .lbx-nav:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .lbx-stage { margin: 0; min-height: 0; display: grid; place-items: center; padding: 0 clamp(12px, 8vw, 110px) clamp(16px, 3vw, 32px); }
-.lbx-stage img { max-width: 100%; max-height: calc(100dvh - 120px); object-fit: contain; border-radius: 6px; user-select: none; animation: lbx-img .45s var(--ease-out-expo); }
+.lbx-stage img { max-width: 100%; max-height: calc(100dvh - 120px); object-fit: contain; border-radius: 10px; user-select: none; cursor: grab; touch-action: none;
+  box-shadow: 0 30px 80px -20px rgb(0 0 0 / .7); will-change: transform; }
+.lbx-stage img:active { cursor: grabbing; }
 .lbx-nav { position: absolute; top: 50%; width: 48px; height: 48px; transform: translateY(-50%); }
 .lbx-nav.prev { left: clamp(10px, 2vw, 28px); }
 .lbx-nav.next { right: clamp(10px, 2vw, 28px); }
-@keyframes lbx-in { from { opacity: 0; } }
-@keyframes lbx-img { from { opacity: 0; transform: scale(.985); } }
 @media (max-width: 640px) {
   .lbx-title { display: none; }
   .lbx-count { flex: 1; }
@@ -641,7 +648,6 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
   .lbx-nav.prev { left: calc(50% - 58px); }
   .lbx-nav.next { right: calc(50% - 58px); }
 }
-@media (prefers-reduced-motion: reduce) { .lbx[open], .lbx-stage img { animation: none; } }
 /* One album: masonry of columns, each photo opens full size. */
 /* /team: roles still to be filled, as a ruled list under the cards. */
 .seats { margin-top: clamp(48px, 7vw, 88px); }
@@ -649,7 +655,7 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
 .seats-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); }
 .seats-role { font: 600 clamp(1.1rem, 1.8vw, 1.45rem)/1.2 var(--font-display); letter-spacing: -0.02em; }
 .seats-div { font: 500 0.7rem/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.mem-bio { margin: 6px 0 0; font-size: 0.9rem; color: color-mix(in srgb, var(--fg) 86%, transparent); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mem-bio { margin: 6px 0 0; font-size: 0.9rem; color: color-mix(in srgb, var(--fg) 86%, transparent); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .mem-skills { margin: auto 0 0; padding-top: 10px; border-top: 1px dashed var(--line); font: 400 0.74rem/1.4 var(--font-mono); color: var(--muted); }
 .mem-interests { position: relative; z-index: 1; } /* above the card-wide link so the chips stay clickable */
 
