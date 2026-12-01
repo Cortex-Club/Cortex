@@ -606,20 +606,24 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
 .alb { columns: 3 260px; column-gap: 10px; }
 .alb-photo { position: relative; display: block; width: 100%; margin: 0 0 10px; padding: 0; border: 0; border-radius: var(--r-2); overflow: hidden;
   background: var(--bg-2); cursor: zoom-in; break-inside: avoid; scroll-margin-top: calc(var(--header-h) + 20px); }
-.alb-photo img { display: block; width: 100%; height: auto; transition: transform 1s var(--ease-out-expo); }
+.alb-photo img { display: block; width: 100%; height: auto; } /* hover and tap scale, and the flight into the viewer: album-gallery.tsx */
 .alb-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 60%, rgb(0 0 0 / .5)); opacity: 0; transition: opacity .4s; }
 .alb-n { position: absolute; left: 12px; bottom: 10px; z-index: 1; font: 500 0.68rem/1 var(--font-mono); letter-spacing: 0.14em; color: #fff;
   opacity: 0; transform: translateY(4px); transition: opacity .4s, transform .6s var(--ease-out-expo); }
-.alb-photo:hover img { transform: scale(1.03); }
 .alb-photo:hover::after, .alb-photo:hover .alb-n { opacity: 1; transform: none; }
 .alb-photo:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 640px) { .alb { columns: 2; column-gap: 6px; } .alb-photo { margin-bottom: 6px; border-radius: 8px; } }
 
 /* Full-screen photo viewer (native <dialog>). */
 .lbx { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
-  background: #060607; color: #fff; overscroll-behavior: contain; }
-.lbx::backdrop { background: rgb(0 0 0 / .6); }
-.lbx[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); animation: lbx-in .35s var(--ease-out-expo); }
+  background: transparent; color: #fff; overscroll-behavior: contain; overflow: hidden; }
+.lbx::backdrop { background: transparent; } /* the backdrop is .lbx-bg, so it can fade with the photo's flight */
+.lbx[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.lbx-in { display: contents; }
+.lbx-bg { position: fixed; inset: 0; background: rgb(6 6 7 / .88); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
+.lbx-bar, .lbx-stage { position: relative; }
+.lbx-navs { position: fixed; inset: 0; pointer-events: none; }
+.lbx-navs .lbx-nav { pointer-events: auto; }
 .lbx-bar { display: flex; align-items: center; gap: 10px; padding: 14px clamp(14px, 3vw, 28px); }
 .lbx-count { font: 500 0.78rem/1 var(--font-mono); letter-spacing: 0.14em; }
 .lbx-count i { font-style: normal; opacity: .45; margin: 0 4px; }
@@ -629,12 +633,12 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
 .lbx-btn:hover, .lbx-nav:hover { background: rgb(255 255 255 / .14); border-color: rgb(255 255 255 / .35); }
 .lbx-btn:focus-visible, .lbx-nav:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .lbx-stage { margin: 0; min-height: 0; display: grid; place-items: center; padding: 0 clamp(12px, 8vw, 110px) clamp(16px, 3vw, 32px); }
-.lbx-stage img { max-width: 100%; max-height: calc(100dvh - 120px); object-fit: contain; border-radius: 6px; user-select: none; animation: lbx-img .45s var(--ease-out-expo); }
+.lbx-stage img { max-width: 100%; max-height: calc(100dvh - 120px); object-fit: contain; border-radius: 10px; user-select: none; cursor: grab; touch-action: none;
+  box-shadow: 0 30px 80px -20px rgb(0 0 0 / .7); will-change: transform; }
+.lbx-stage img:active { cursor: grabbing; }
 .lbx-nav { position: absolute; top: 50%; width: 48px; height: 48px; transform: translateY(-50%); }
 .lbx-nav.prev { left: clamp(10px, 2vw, 28px); }
 .lbx-nav.next { right: clamp(10px, 2vw, 28px); }
-@keyframes lbx-in { from { opacity: 0; } }
-@keyframes lbx-img { from { opacity: 0; transform: scale(.985); } }
 @media (max-width: 640px) {
   .lbx-title { display: none; }
   .lbx-count { flex: 1; }
@@ -644,7 +648,6 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
   .lbx-nav.prev { left: calc(50% - 58px); }
   .lbx-nav.next { right: calc(50% - 58px); }
 }
-@media (prefers-reduced-motion: reduce) { .lbx[open], .lbx-stage img { animation: none; } }
 /* One album: masonry of columns, each photo opens full size. */
 /* /team: roles still to be filled, as a ruled list under the cards. */
 .seats { margin-top: clamp(48px, 7vw, 88px); }
