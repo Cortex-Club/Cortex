@@ -39,7 +39,7 @@ test("apply through /join, get approved, write as a member", async ({ page, brow
   await admin.close();
 
   await page.reload();
-  await expect(page.getByText("You are a CORTEX Community member")).toBeVisible();
+  await expect(page.getByText("You’re a CORTEX Community member")).toBeVisible();
   await page.goto("/insights/write");
   await expect(page).toHaveURL(/\/insights\/write/);
 });
