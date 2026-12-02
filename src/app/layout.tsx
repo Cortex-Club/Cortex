@@ -24,7 +24,7 @@ const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", 
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),
-  title: { default: "CORTEX · AI Society at Dronacharya College of Engineering", template: "%s · CORTEX" },
+  title: { default: "CORTEX · Cortex Club DCE, AI Society at Dronacharya College", template: "%s · CORTEX DCE" },
   description: "CORTEX (The Cortex, Cortex Club) is the student AI society at Dronacharya College of Engineering (DCE), Gurugram, for AI, software, data and technology.",
   // No title/description here: they would override every page's own, so each page's <title> and description are used.
   openGraph: { type: "website", siteName: "CORTEX", locale: "en_IN" },

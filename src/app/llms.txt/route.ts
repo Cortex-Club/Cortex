@@ -35,7 +35,7 @@ export async function GET() {
       line("/members", "Members", "the member directory"),
       line("/team", "Team", "the people who run CORTEX and their roles"),
       line("/memories", "Memories", "photo albums from past events"),
-      line("/brand", "Brand and identity", "official name, other names, links and logo"),
+      line("/brand", "Brand", "the CORTEX logo and wordmark"),
     ]),
     ...section("Upcoming events", events.map((e) => line(`/events/${e.slug}`, e.title, e.summary))),
     ...section("Learning roadmaps", roadmaps.map((r) => line(`/learn/${r.slug}`, r.title, r.description))),
