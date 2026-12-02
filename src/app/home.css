@@ -330,6 +330,10 @@
   .dsl::-webkit-scrollbar { display: none; }
   .dsl.is-live { overflow: hidden; scroll-snap-type: none; }
   .dsl-track { display: flex; width: max-content; }
+  /* The section is pinned while it slides, so it fills the screen and centres its content below the header,
+     instead of pinning at its own height with an empty band underneath. */
+  .divisions { min-height: 100svh; display: flex; flex-direction: column; justify-content: center;
+    padding: calc(var(--header-h) + 12px) 0 24px; }
   .dsl-panel { flex: none; width: 100vw; padding: 0 16px; scroll-snap-align: start; display: grid; gap: 18px; align-content: start; }
   .dsl-num { font-size: clamp(9rem, 46vw, 14rem); }
   .dsl-info { display: grid; gap: 10px; justify-items: start; }
