@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { OTHER_NAMES, PROFILES } from "@/components/seo/json-ld";
 import { appUrl } from "@/lib/utils";
 
 // https://llmstxt.org — a plain-Markdown map of the site for AI crawlers and answer engines.
@@ -18,8 +19,11 @@ export async function GET() {
     "",
     "> CORTEX is a college-wide AI-focused society at Dronacharya College of Engineering, Gurugram, India, for students interested in artificial intelligence, software, data and technology.",
     "",
+    `Also known as: ${OTHER_NAMES.join(", ")}. All of these names mean this one society. It is not related to other companies or products named Cortex.`,
+    "",
     "Anyone can create a free Learner account to follow learning roadmaps, use research resources, solve challenges and register for events. Community membership is a separate, selective pathway with auditions; applications open between sessions or when a position becomes vacant.",
     "",
+    ...section("Official profiles", [`- [Website](${base})`, ...PROFILES.map((p) => `- [${p.label}](${p.url})`)]),
     ...section("Main pages", [
       line("/join", "Join CORTEX", "who can join, how membership auditions work, FAQ"),
       line("/events", "Events", "talks, workshops and society sessions"),
@@ -29,6 +33,9 @@ export async function GET() {
       line("/insights", "Insights", "technical articles by members on AI, machine learning and systems"),
       line("/teams", "Teams", "project teams, what they are building and open roles"),
       line("/members", "Members", "the member directory"),
+      line("/team", "Team", "the people who run CORTEX and their roles"),
+      line("/memories", "Memories", "photo albums from past events"),
+      line("/brand", "Brand and identity", "official name, other names, links and logo"),
     ]),
     ...section("Upcoming events", events.map((e) => line(`/events/${e.slug}`, e.title, e.summary))),
     ...section("Learning roadmaps", roadmaps.map((r) => line(`/learn/${r.slug}`, r.title, r.description))),

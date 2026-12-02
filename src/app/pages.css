@@ -1222,3 +1222,15 @@ details[open]::details-content { block-size: auto; }
 .author-bio .label-mono { margin: 0 0 4px; }
 .author-bio-name { font: 700 1.05rem/1.3 var(--font-display); color: var(--fg); }
 .author-bio p.small { margin: 6px 0 0; }
+
+/* Brand page: the society's ID card (names and links come from seo/json-ld.tsx). */
+.idc { max-width: 720px; margin-bottom: 40px; padding: clamp(20px, 4vw, 36px); border: 1px solid var(--line-strong); border-top: 3px solid var(--accent); border-radius: 8px; background: color-mix(in srgb, var(--fg) 4%, var(--bg)); }
+.idc-top { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 0.85rem; }
+.idc-mark { width: 44px; height: auto; color: var(--fg); }
+.idc h2 { margin: 24px 0 6px; font: 800 clamp(2.2rem, 6vw, 3.4rem)/1 var(--font-display); letter-spacing: -0.04em; }
+.idc dl { margin: 24px 0 0; }
+.idc dl > div { display: grid; grid-template-columns: 150px 1fr; gap: 4px 20px; padding: 12px 0; border-top: 1px solid var(--line); }
+.idc dt { color: var(--muted); }
+.idc dd { margin: 0; overflow-wrap: anywhere; }
+.idc-links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+@media (max-width: 560px) { .idc dl > div { grid-template-columns: 1fr; } }
