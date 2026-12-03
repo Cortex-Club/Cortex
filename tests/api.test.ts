@@ -1171,6 +1171,7 @@ d("CORTEX API", () => {
       const text = await r.text();
       expect(text.startsWith("# CORTEX")).toBe(true);
       expect(text).toContain("/join");
+      expect(text).toContain("Cortex Club DCE");
     });
   });
 

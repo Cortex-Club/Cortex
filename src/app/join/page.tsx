@@ -8,12 +8,13 @@ import { getSetting } from "@/server/site";
 import { AutoForm, type FieldDef } from "@/components/ui/auto-form";
 import { fmtDate } from "@/components/ui/misc";
 import { PageHead } from "@/components/ui/page-head";
-import { JsonLd } from "@/components/seo/json-ld";
+import { JsonLd, OTHER_NAMES, abs } from "@/components/seo/json-ld";
 
 // Shown on the page and as FAQPage structured data: answer engines quote questions and answers like these directly.
 // Each answer must stay true to the rest of this page; edit both together.
 const FAQ: [string, string][] = [
   ["What is CORTEX?", "CORTEX is a college-wide AI-focused society at Dronacharya College of Engineering, Gurugram, for students interested in artificial intelligence, software, data and technology. It runs events, a Learning Hub of roadmaps, research resources, coding challenges and student teams."],
+  ["Is CORTEX the same as Cortex Club or Cortex DCE?", `Yes. ${OTHER_NAMES.slice(0, -1).join(", ")} and ${OTHER_NAMES.at(-1)} all refer to CORTEX, the student AI society at Dronacharya College of Engineering (DCE), Gurugram. The official website is ${new URL(abs("/")).host}.`],
   ["Who can join CORTEX?", "Students from every branch and year who are interested in AI, software, data or technology are welcome to learn with CORTEX. Anyone can create a free Learner account to explore roadmaps, resources, challenges and events."],
   ["What is the difference between an account and Community membership?", "A Learner account lets you learn, save resources and register for events. Community membership is a separate, selective pathway with auditions; members can publish articles, suggest challenges and create teams. An account or an application alone does not make someone a Community member."],
   ["When do membership applications open?", "A new application window opens after a session ends, when current third-year members move into fourth year, or when a Community position becomes vacant. The Apply button appears on this page while a window is open."],

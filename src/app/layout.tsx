@@ -12,7 +12,7 @@ import { SiteHeader } from "@/components/site/header";
 import { Loader } from "@/components/site/loader";
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
 import { SceneMount } from "@/components/scene/scene-mount";
-import { JsonLd, ORG, abs } from "@/components/seo/json-ld";
+import { JsonLd, ORG, OTHER_NAMES, abs } from "@/components/seo/json-ld";
 import "./globals.css";
 import "./site.css";
 import "./home.css";
@@ -24,8 +24,8 @@ const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", 
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),
-  title: { default: "CORTEX · AI Society at Dronacharya College of Engineering", template: "%s · CORTEX" },
-  description: "A college-wide community at Dronacharya College of Engineering for students interested in artificial intelligence, software, data and technology.",
+  title: { default: "CORTEX · Cortex Club DCE, AI Society at Dronacharya College", template: "%s · CORTEX DCE" },
+  description: "CORTEX (The Cortex, Cortex Club) is the student AI society at Dronacharya College of Engineering (DCE), Gurugram, for AI, software, data and technology.",
   // No title/description here: they would override every page's own, so each page's <title> and description are used.
   openGraph: { type: "website", siteName: "CORTEX", locale: "en_IN" },
   // No twitter-image file: X falls back to the og:image; this makes it the large card.
@@ -64,7 +64,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <SiteHeader />
         <main id="main">{children}</main>
         <FooterGate><SiteFooter /></FooterGate>
-        <JsonLd data={{ "@graph": [ORG, { "@type": "WebSite", "@id": abs("/#site"), name: "CORTEX", url: abs("/"), publisher: { "@id": ORG["@id"] }, inLanguage: "en-IN" }] }} />
+        <JsonLd data={{ "@graph": [ORG, { "@type": "WebSite", "@id": abs("/#site"), name: "CORTEX", alternateName: OTHER_NAMES, url: abs("/"), publisher: { "@id": ORG["@id"] }, inLanguage: "en-IN" }] }} />
         <CookieConsent analyticsId={process.env.GOOGLE_ANALYTICS_ID ?? ""} nonce={nonce} />
         <SiteAnalytics />
       </body>
