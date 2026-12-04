@@ -10,6 +10,7 @@ export type AuditAction =
   | "auth.2fa_disable"
   | "auth.2fa_recovery_codes"
   | "user.2fa_reset"
+  | "user.verify_email"
   | "user.suspend"
   | "user.profile_edit"
   | "user.restore"

@@ -67,7 +67,7 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
             {p.division && <li><span className="muted">Division</span>{p.division.name}</li>}
             {p.branch && <li><span className="muted">Branch</span>{p.branch}</li>}
             {p.academicYear && <li><span className="muted">Year</span>{p.academicYear}</li>}
-            <li><span className="muted">Joined</span>{a.joined.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</li>
+            <li><span className="muted">Joined</span>{a.joined.toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "Asia/Kolkata" })}</li>
           </ul>
 
           {(p.githubUrl || p.xUrl || p.linkedinUrl) && (

@@ -85,6 +85,23 @@ admin.post("/users/:id/status", async (c) => {
   return ok(c);
 });
 
+// For someone whose verification email never arrived. The admin vouches that the person owns this inbox: once
+// verified, signing in with Google/GitHub no longer drops the password, so never do this for an account you can't place.
+// Top administrators only, like 2FA reset: it switches off the anti-squatting reset in auth.ts.
+admin.post("/users/:id/verify-email", async (c) => {
+  const v = need(c, "role.assign");
+  const id = c.req.param("id");
+  if (id === v.id) throw new HttpError(409, "Verify your own email from the link we send you.");
+  const target = await db.user.findUnique({ where: { id } });
+  if (!target) throw new HttpError(404, "User not found.");
+  if (target.accountStatus === "deleted") throw new HttpError(409, "This account was deleted by its owner.");
+  if (target.emailVerifiedAt) throw new HttpError(409, "This email is already verified.");
+  await outranks(v, id);
+  await db.user.update({ where: { id }, data: { emailVerifiedAt: new Date() } });
+  await audit(v.id, "user.verify_email", { type: "user", id }, { email: target.email });
+  return ok(c);
+});
+
 // For someone who lost both their phone and recovery codes. Their password is still needed to sign in, and
 // their sessions end so the next sign-in goes through the password again. Top administrators only.
 admin.post("/users/:id/2fa/reset", async (c) => {

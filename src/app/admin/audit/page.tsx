@@ -26,7 +26,7 @@ export default async function Audit({ searchParams }: { searchParams: Promise<{ 
       <div className="table-wrap"><table className="table"><thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th></tr></thead><tbody>
         {rows.map((r) => (
           <tr key={r.id}>
-            <td className="small" style={{ whiteSpace: "nowrap" }}>{r.createdAt.toLocaleString("en-GB")}</td>
+            <td className="small" style={{ whiteSpace: "nowrap" }}>{r.createdAt.toLocaleString("en-GB", { timeZone: "Asia/Kolkata" })}</td>
             <td>{r.actorId ? actors.get(r.actorId) ?? r.actorId.slice(0, 8) : "system"}</td>
             <td className="mono">{r.action}</td>
             <td className="small muted">{r.targetType} {r.targetId?.slice(0, 10)}</td>

@@ -1082,6 +1082,18 @@ d("CORTEX API", () => {
       expect((await c.post("/api/me/2fa/setup", { password: PASSWORD })).status).toBe(403);
     });
 
+    it("lets an admin verify an email whose link never arrived, so it can take a title", async () => {
+      const c = new Client();
+      const email = `noinbox-${uniq()}@test.cortex`;
+      expect((await c.post("/api/auth/register", { name: "No Inbox", email, password: PASSWORD })).status).toBe(200);
+      const id = (await c.get("/api/auth/me")).data.user.id as string;
+      expect((await c.post(`/api/admin/users/${id}/verify-email`)).status).toBe(403);
+      expect((await admin.post(`/api/admin/users/${id}/verify-email`)).status).toBe(200);
+      expect((await db.user.findUniqueOrThrow({ where: { id } })).emailVerifiedAt).not.toBeNull();
+      expect((await admin.post(`/api/admin/users/${id}/verify-email`)).status).toBe(409);
+      expect(await db.auditLog.count({ where: { targetId: id, action: "user.verify_email" } })).toBe(1);
+    });
+
     it("lets a top administrator reset someone's 2FA, and no one else", async () => {
       const u = await registerVerified("Lost Phone");
       const setup = await u.c.post("/api/me/2fa/setup", { password: PASSWORD });
