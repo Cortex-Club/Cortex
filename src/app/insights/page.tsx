@@ -37,7 +37,7 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
         Technical writing from CORTEX Community members. Anyone can read; Learners can ask questions and reply.
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
-        <FilterForm action="/insights">
+        <FilterForm action="/insights" active={!!(sp.q || sp.category || sp.tag)}>
           <div className="field grow"><label htmlFor="q">Search</label><input id="q" className="input" name="q" defaultValue={sp.q} placeholder="Search titles and content" /></div>
           <div className="field">
             <label htmlFor="category">Category</label>

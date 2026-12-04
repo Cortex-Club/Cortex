@@ -125,14 +125,14 @@ admin.post("/users/:id/roles", async (c) => {
   // would outlive the officer role an admin later revokes.
   if (d.action === "grant" && id === v.id && rolePerms.some((p) => (STAFF_PERMISSIONS as string[]).includes(p))) throw new HttpError(409, "A role with admin permissions must be assigned to another account.");
   if (d.action === "grant" && (editable || title)) {
-    if (!target.emailVerifiedAt || target.accountStatus !== "active") throw new HttpError(409, "Only verified, active accounts can receive this role.");
+    if (target.accountStatus !== "active") throw new HttpError(409, "Only active accounts can receive this role.");
     if (id === v.id && title) throw new HttpError(409, "A title is public: ask another admin to give it to you.");
   }
   const isDivisionLead = (DIVISION_LEAD_ROLE_KEYS as readonly string[]).includes(d.role);
   const isPrivileged = (ADMIN_ROLE_KEYS as readonly string[]).includes(d.role);
-  if (d.action === "grant" && isPrivileged && id === v.id) throw new HttpError(409, "Administrator access must be given to another verified account.");
+  if (d.action === "grant" && isPrivileged && id === v.id) throw new HttpError(409, "Administrator access must be given to another account.");
   if (isPrivileged || isDivisionLead || d.role === "event_registrations") {
-    if (!target.emailVerifiedAt || target.accountStatus !== "active") throw new HttpError(409, "Only verified, active accounts can receive an officer role.");
+    if (target.accountStatus !== "active") throw new HttpError(409, "Only active accounts can receive an officer role.");
   }
   if (isDivisionLead) {
     if (!d.divisionId || !(await db.division.findUnique({ where: { id: d.divisionId } }))) throw new HttpError(422, "Choose a division for the lead role.");

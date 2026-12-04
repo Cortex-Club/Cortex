@@ -53,7 +53,7 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
             <div className="grid c3">{mine.map((r) => <RoadmapCard key={r.id} r={r} />)}</div>
           </section>
         )}
-        <FilterForm action="/learn">
+        <FilterForm action="/learn" active={!!(sp.q || sp.topic || sp.level)}>
           <div className="field grow"><label htmlFor="q">Search</label><input id="q" className="input" name="q" defaultValue={sp.q} placeholder="Python, transformers, statistics…" /></div>
           <div className="field"><label htmlFor="level">Level</label>
             <select id="level" name="level" className="input" defaultValue={sp.level ?? ""}><option value="">Any level</option>{DIFFICULTY.map((d) => <option key={d} value={d}>{d[0].toUpperCase() + d.slice(1)}</option>)}</select></div>

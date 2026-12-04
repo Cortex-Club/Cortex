@@ -30,7 +30,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
     <>
       <PageHead kind="members" eyebrow="People" title="Community directory">Public profiles of CORTEX Community members. Contact details appear only to approved Community members, and only when the profile owner chooses to share them.</PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
-        <FilterForm action="/members">
+        <FilterForm action="/members" active={!!(sp.q || sp.skill || sp.scope === "all" || sp.division || sp.branch || sp.year || sp.interest)}>
           <div className="field grow"><label htmlFor="q">Name</label><input id="q" className="input" name="q" defaultValue={sp.q} placeholder="Search by name" /></div>
           <div className="field"><label htmlFor="skill">Skills or interests</label><input id="skill" className="input" name="skill" defaultValue={sp.skill} placeholder="e.g. AI, DSA, PyTorch" /></div>
           <div className="field"><label htmlFor="scope">Show</label><select id="scope" name="scope" className="input" defaultValue={sp.scope ?? "members"}><option value="members">Community members</option><option value="all">Everyone with a public profile</option></select></div>

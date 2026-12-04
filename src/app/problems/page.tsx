@@ -23,7 +23,7 @@ export default async function ProblemsPage({ searchParams }: { searchParams: Pro
         Real problems worth solving, proposed by members and approved by the society. Read them freely; members can express interest, form teams and submit work.
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
-        <FilterForm action="/problems">
+        <FilterForm action="/problems" active={!!(sp.q || sp.difficulty || sp.stage)}>
           <div className="field grow"><label htmlFor="q">Search</label><input id="q" className="input" name="q" defaultValue={sp.q} placeholder="Topic, concept or skill" /></div>
           <div className="field"><label htmlFor="difficulty">Difficulty</label>
             <select id="difficulty" name="difficulty" className="input" defaultValue={sp.difficulty ?? ""}><option value="">Any</option>{DIFFICULTY.map((d) => <option key={d} value={d}>{d[0].toUpperCase() + d.slice(1)}</option>)}</select></div>

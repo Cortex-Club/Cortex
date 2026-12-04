@@ -19,7 +19,7 @@ export default async function Audit({ searchParams }: { searchParams: Promise<{ 
     <div className="stack">
       <h1 className="admin-title">Audit log</h1>
       <p className="muted small">Every role change, membership decision, moderation action and content-management change is recorded here. Entries cannot be edited.</p>
-      <FilterForm action="/admin/audit">
+      <FilterForm action="/admin/audit" active={!!sp.action}>
         <div className="field grow"><label htmlFor="action">Action starts with</label>
           <select id="action" name="action" className="input" defaultValue={sp.action ?? ""}><option value="">All</option>{["role", "membership", "user", "post", "comment", "report", "resource", "roadmap", "problem", "team", "site", "announcement", "leadership", "division", "taxonomy"].map((a) => <option key={a}>{a}</option>)}</select></div>
       </FilterForm>
