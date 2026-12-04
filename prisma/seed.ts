@@ -162,19 +162,6 @@ async function seedContent(adminId: string) {
       await db.postRevision.create({ data: { postId: post.id, title: p.title, content: p.content, editorId: adminId } });
     }
   }
-  if ((await db.problem.count()) === 0) {
-    await db.problem.create({
-      data: {
-        slug: "find-label-noise-in-a-small-image-dataset", title: "Find label noise in a small image dataset", approval: "approved", difficulty: "intermediate", suggestedById: adminId,
-        description: "Real datasets contain mislabeled examples. Given a small public image-classification dataset, build a method that ranks training examples by how likely their label is wrong, and show that removing the top-ranked examples improves test accuracy.",
-        whyMatters: "Label noise silently caps model quality, and cleaning data is often cheaper than collecting more.",
-        expectedOutcome: "A notebook or repository with the method, an evaluation against injected noise, and a short write-up of what worked and what did not.",
-        concepts: list(["Loss-based filtering", "Cross-validation", "Confidence calibration"]), skills: list(["Python", "PyTorch or scikit-learn", "Experiment design"]),
-        resources: "Search for 'confident learning' and 'noisy labels' surveys; start from a small dataset such as CIFAR-10 subsets.",
-        direction: "Start with out-of-fold predicted probabilities, then compare against a loss-ranking baseline.",
-      },
-    });
-  }
 }
 
 async function main() {

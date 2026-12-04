@@ -152,11 +152,6 @@ export async function getDiscussion(postId: string, viewer: Viewer | null): Prom
   return { nodes: roots, total: rows.length };
 }
 
-export async function categoriesWithCounts() {
-  const cats = await db.category.findMany({ orderBy: { sortOrder: "asc" }, include: { _count: { select: { posts: { where: { status: "published" } } } } } });
-  return cats.map((c) => ({ id: c.id, slug: c.slug, name: c.name, count: c._count.posts }));
-}
-
 export async function popularTags(take = 14) {
   const tags = await db.tag.findMany({ include: { _count: { select: { posts: { where: { post: { status: "published" } } } } } } });
   return tags

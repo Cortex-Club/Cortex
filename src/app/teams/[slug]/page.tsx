@@ -28,7 +28,6 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
         <div className="grid" style={{ gridTemplateColumns: "minmax(0,1fr) 340px", gap: 40, alignItems: "start" }}>
           <div className="stack">
             {t.objective && <section><h2 className="label-head">Objective</h2><p style={{ whiteSpace: "pre-wrap" }}>{t.objective}</p></section>}
-            {t.problem && <section><h2 className="label-head">Challenge</h2><Link className="link" href={`/problems/${t.problem.slug}`}>{t.problem.title}</Link></section>}
             <section>
               <h2 className="label-head">Members · {t.members.length}/{t.maxSize}</h2>
               <div className="grid c2">

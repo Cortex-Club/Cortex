@@ -26,7 +26,7 @@ export default async function WritePage() {
   }
   return (
     <>
-      <PageHead eyebrow="CORTEX Insights" title="New article" />
+      <PageHead eyebrow="CORTEX Articles" title="New article" />
       <div className="container" style={{ paddingBottom: 80 }}>
         <PostEditor initial={{ title: "", content: "", excerpt: "", coverUrl: null, categoryId: null, tags: [], references: [], status: "draft" }} />
       </div>

@@ -111,7 +111,7 @@ export default async function Home() {
         <section className="section memories" id="memories" aria-labelledby="mem-h">
           <div className="container">
             <div className="section-top">
-              <SplitTitle id="mem-h" text="Moments we kept" />
+              <SplitTitle id="mem-h" text="Memories" />
               <Link href="/memories" className="link">All memories <ArrowRight size={14} /></Link>
             </div>
           </div>
@@ -135,7 +135,7 @@ export default async function Home() {
                   {post?.coverUrl ? <Image src={post.coverUrl} alt="" fill sizes="(max-width: 768px) 100vw, 55vw" /> : (
                     // No cover: the article's own opening, set as a pull quote on a dark plate.
                     <span className="bento-quote" aria-hidden="true">
-                      <span className="bq-head"><span>{post?.category?.name ?? "Insights"}</span>{post?.publishedAt && <span>{fmtDate(post.publishedAt)}</span>}</span>
+                      <span className="bq-head"><span>{post?.category?.name ?? "Articles"}</span>{post?.publishedAt && <span>{fmtDate(post.publishedAt)}</span>}</span>
                       <span className="bq-mark">&ldquo;</span>
                       <span className="bq-text"><span>{lead(post?.excerpt ?? "Technical articles from members, with questions and answers in the open.")}</span></span>
                       {post && <span className="bq-by"><Avatar name={post.author.name} src={post.author.avatarUrl} />{post.author.name}{post.comments > 0 && <><i>·</i>{post.comments} {post.comments === 1 ? "response" : "responses"}</>}</span>}
@@ -143,7 +143,7 @@ export default async function Home() {
                   )}
                 </div>
                 <div className="bento-copy">
-                  <span className="label-mono">Insights</span>
+                  <span className="label-mono">Articles</span>
                   <h3>{post?.title ?? "Writing from members"}</h3>
                   <span className="bento-go">Read the article <ArrowUpRight size={14} /></span>
                 </div>

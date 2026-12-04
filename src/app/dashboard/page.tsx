@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { STAGE_LABEL, roleLabel } from "@/lib/constants";
+import { roleLabel } from "@/lib/constants";
 import { profileCompletion } from "@/server/profiles";
 import { getSetting } from "@/server/site";
 import { fmtDate, Avatar } from "@/components/ui/misc";
@@ -21,7 +21,7 @@ export default async function Dashboard() {
   if (!v) redirect("/login?next=/dashboard");
 
   const member = v.isMember;
-  const [profile, myComments, bookmarks, saves, progressCount, savedProblems, eventRegistrations, invitations, join] = await Promise.all([
+  const [profile, myComments, bookmarks, saves, progressCount, eventRegistrations, invitations, join] = await Promise.all([
     db.profile.findUniqueOrThrow({ where: { userId: v.id } }),
     db.comment.findMany({ where: { authorId: v.id, status: { not: "removed" } }, orderBy: { createdAt: "desc" }, take: 4, include: { post: { select: { title: true, slug: true } } } }),
     db.resourceBookmark.findMany({ where: { userId: v.id }, orderBy: { createdAt: "desc" }, take: 5, include: { resource: true } }),
@@ -37,7 +37,6 @@ export default async function Dashboard() {
       },
     }),
     db.topicProgress.findMany({ where: { userId: v.id, topic: { archivedAt: null } }, select: { topic: { select: { stage: { select: { roadmapId: true } } } } } }),
-    db.problemSave.findMany({ where: { userId: v.id }, include: { problem: { select: { title: true, slug: true, stage: true } } }, orderBy: { createdAt: "desc" }, take: 5 }),
     db.eventRegistration.findMany({ where: { userId: v.id, status: { not: "cancelled" }, event: { startsAt: { gte: new Date() } } }, orderBy: { event: { startsAt: "asc" } }, take: 5, include: { event: { select: { title: true, slug: true, startsAt: true, timezone: true } } } }),
     member ? db.teamRequest.count({ where: { status: "pending", OR: [{ userId: v.id, type: "invite" }, { team: { members: { some: { userId: v.id, role: "lead" } } }, type: "request" }] } }) : Promise.resolve(0),
     member ? Promise.resolve(null) : getSetting("join"),
@@ -62,7 +61,7 @@ export default async function Dashboard() {
     ...needsFromTiles(tiles),
   ];
   // Personal figures, only the ones above zero.
-  const figures = ([[saves.length, "roadmap saved", "roadmaps saved"], [progressCount.length, "topic done", "topics done"], [eventRegistrations.length, "event ahead", "events ahead"], [bookmarks.length + savedProblems.length, "saved item", "saved items"]] as const)
+  const figures = ([[saves.length, "roadmap saved", "roadmaps saved"], [progressCount.length, "topic done", "topics done"], [eventRegistrations.length, "event ahead", "events ahead"], [bookmarks.length, "saved item", "saved items"]] as const)
     .filter(([n]) => n > 0).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`);
 
   // Where this person stands with Community membership (nothing once they are a member).
@@ -136,7 +135,7 @@ export default async function Dashboard() {
           ) : <p className="small muted">Nothing coming up. <Link href="/events" className="link">Browse events</Link>.</p>}
         </Panel>
 
-        <Panel id="qa" title="Recent activity" action={<Link href="/insights" className="link small">Insights →</Link>}>
+        <Panel id="qa" title="Recent activity" action={<Link href="/insights" className="link small">Articles →</Link>}>
           {myComments.length === 0 ? <p className="small muted">You have not joined a discussion yet. Open an <Link href="/insights" className="link">article</Link> and ask a question.</p> : (
             <ul className="list-rows">
               {myComments.map((c) => (
@@ -150,10 +149,9 @@ export default async function Dashboard() {
         </Panel>
 
         <Panel id="saved" title="Saved" action={<Link href="/research" className="link small">Research Radar →</Link>}>
-          {bookmarks.length + savedProblems.length === 0 ? <p className="small muted">Nothing saved yet. Save papers from the <Link href="/research" className="link">Radar</Link> or challenges from the <Link href="/problems" className="link">Problem Lab</Link>.</p> : (
+          {bookmarks.length === 0 ? <p className="small muted">Nothing saved yet. Save papers from the <Link href="/research" className="link">Radar</Link>.</p> : (
             <ul className="list-rows">
               {bookmarks.map((b) => <li key={b.resourceId} className="list-row"><a href={b.resource.url} target="_blank" rel="noopener noreferrer" className="link">{b.resource.title} ↗</a><span className="small muted">Research</span></li>)}
-              {savedProblems.map((b) => <li key={b.problemId} className="list-row"><Link href={`/problems/${b.problem.slug}`} className="link">{b.problem.title}</Link><span className="small muted">{STAGE_LABEL[b.problem.stage]}</span></li>)}
             </ul>
           )}
         </Panel>

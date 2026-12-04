@@ -48,7 +48,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
         </div>
       )}
       <div style={{ maxWidth: 780, margin: "0 auto" }}>
-        <Breadcrumbs trail={[["Insights", "/insights"], ...(post.category ? [[post.category.name, `/insights?category=${post.category.slug}`] as [string, string]] : [])]} />
+        <Breadcrumbs trail={[["Articles", "/insights"]]} />
         <div className="meta row" style={{ gap: 10, color: "var(--muted)", fontSize: "0.82rem" }}>
           {post.category && <Link href={`/insights?category=${post.category.slug}`} className="chip on">{post.category.name}</Link>}
           <span>{fmtDate(post.publishedAt ?? post.updatedAt)}</span>

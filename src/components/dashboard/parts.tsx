@@ -57,7 +57,6 @@ const s = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many
 const URGENT_TEXT: Record<string, (n: number) => string> = {
   "Pending applications": (n) => `${s(n, "membership application is", "membership applications are")} waiting for review`,
   "Open reports": (n) => `${s(n, "report needs", "reports need")} moderation`,
-  "Challenges awaiting approval": (n) => `${s(n, "Problem Lab challenge is", "Problem Lab challenges are")} waiting for approval`,
   "Failed emails": (n) => `${s(n, "email", "emails")} failed to send`,
 };
 

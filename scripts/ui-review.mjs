@@ -14,7 +14,7 @@ const [label = "current", only = ""] = process.argv.slice(2);
 const out = new URL(`../test-results/review/${label}/`, import.meta.url);
 fs.mkdirSync(out, { recursive: true });
 
-const PUBLIC = ["/", "/events", "/insights", "/learn", "/research", "/problems", "/teams", "/members", "/team", "/join", "/login", "/register", "/privacy", "/members/test-member"];
+const PUBLIC = ["/", "/events", "/insights", "/learn", "/research", "/teams", "/members", "/team", "/join", "/login", "/register", "/privacy", "/members/test-member"];
 const SIGNED_IN = ["/dashboard", "/dashboard/articles", "/dashboard/teams", "/dashboard/settings/profile", "/dashboard/settings/account", "/dashboard/settings/data", "/members/test-member", "/insights/write"];
 const ADMIN = ["/admin", "/admin/users", "/admin/settings", "/admin/website", "/admin/leadership", "/admin/applications", "/admin/events", "/admin/moderation", "/admin/emails", "/admin/audit"];
 const WIDTHS = (process.env.REVIEW_WIDTHS ?? "375x812,768x1024,1366x900").split(",").map((s) => s.split("x").map(Number));

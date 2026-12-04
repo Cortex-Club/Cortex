@@ -23,10 +23,6 @@ export async function exportAccount(userId: string) {
       resourceSaves: { select: { resource: { select: { title: true, url: true } }, createdAt: true } },
       roadmapSaves: { select: { roadmap: { select: { title: true, slug: true } }, goal: true, targetDate: true, createdAt: true } },
       topicProgress: { select: { topic: { select: { title: true } }, completedAt: true } },
-      problemsSuggest: { select: { slug: true, title: true, description: true, approval: true, createdAt: true } },
-      problemInterest: { select: { problem: { select: { title: true } }, createdAt: true } },
-      problemSaves: { select: { problem: { select: { title: true } }, createdAt: true } },
-      submissions: { select: { problem: { select: { title: true } }, repoUrl: true, demoUrl: true, summary: true, status: true, createdAt: true } },
       teamMemberships: { select: { team: { select: { name: true, slug: true } }, role: true, joinedAt: true } },
       teamRequests: { select: { team: { select: { name: true } }, type: true, status: true, message: true, createdAt: true } },
       reports: { select: { targetType: true, targetId: true, reason: true, details: true, status: true, createdAt: true } },
@@ -50,7 +46,7 @@ export async function exportAccount(userId: string) {
 }
 
 /**
- * "Delete my account". Articles, comments, challenges, teams and events stay, credited to "Deleted member", because
+ * "Delete my account". Articles, comments, teams and events stay, credited to "Deleted member", because
  * other people's replies and work hang off them; everything personal is erased and the login is destroyed.
  * The User row stays only as that anonymous author.
  */
@@ -78,8 +74,6 @@ export async function deleteAccount(userId: string) {
     db.resourceBookmark.deleteMany({ where: { userId } }),
     db.roadmapSave.deleteMany({ where: { userId } }),
     db.topicProgress.deleteMany({ where: { userId } }),
-    db.problemInterest.deleteMany({ where: { userId } }),
-    db.problemSave.deleteMany({ where: { userId } }),
     db.teamMember.deleteMany({ where: { userId } }),
     db.teamRequest.deleteMany({ where: { userId } }),
     db.chapterMember.deleteMany({ where: { userId } }),

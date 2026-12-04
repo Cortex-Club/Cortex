@@ -17,7 +17,7 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
   if (!p || p.authorId !== v.id || !v.perms.has("blog.create")) notFound();
   return (
     <>
-      <PageHead eyebrow="CORTEX Insights" title="Edit article" />
+      <PageHead eyebrow="CORTEX Articles" title="Edit article" />
       <div className="container" style={{ paddingBottom: 80 }}>
         <PostEditor
           initial={{ id: p.id, slug: p.slug, title: p.title, content: p.content, excerpt: p.excerpt ?? "", coverUrl: p.coverUrl, categoryId: p.categoryId, tags: p.tags.map((t) => t.tag.name), references: parseJson(p.references, []), status: p.status }}

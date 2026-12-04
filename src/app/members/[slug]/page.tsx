@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarCheck, ChatsCircle, GithubLogo, LinkedinLogo, Path, PencilLine, Trophy, UsersThree, XLogo } from "@phosphor-icons/react/ssr";
+import { CalendarCheck, GithubLogo, LinkedinLogo, Path, PencilLine, UsersThree, XLogo } from "@phosphor-icons/react/ssr";
 import { getViewer } from "@/lib/auth";
 import { getMember } from "@/server/profiles";
-import { activityGrid, memberActivity, type Badge } from "@/server/member-activity";
+import { memberActivity, type Badge } from "@/server/member-activity";
+import { getGitHubContributions } from "@/server/github-contributions";
 import { Avatar, fmtDate } from "@/components/ui/misc";
 import { PROFILE_INTERESTS } from "@/lib/constants";
 import { RoleBadge, VerifiedTick } from "@/components/ui/role-badge";
@@ -23,8 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return { title: p.name, description: (p.bio || `${p.name}, ${role} at CORTEX, the AI society of Dronacharya College of Engineering.${p.division ? ` ${p.division.name} division.` : ""}`).slice(0, 160), openGraph: { type: "profile" } };
 }
 
-const BADGE_ICON: Record<Badge["icon"], typeof PencilLine> = { pen: PencilLine, chat: ChatsCircle, trophy: Trophy, path: Path, calendar: CalendarCheck, team: UsersThree };
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const BADGE_ICON: Record<Badge["icon"], typeof PencilLine> = { pen: PencilLine, path: Path, calendar: CalendarCheck, team: UsersThree };
 
 export default async function MemberPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -33,11 +33,10 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
   if (!m) notFound();
   const p = m.profile;
   const isOwner = viewer?.slug === p.slug;
-  const a = (await memberActivity(slug, isOwner))!; // learning progress and events count only for the owner
+  const [a, github] = await Promise.all([memberActivity(slug, isOwner), getGitHubContributions(p.githubUrl)]);
+  if (!a) notFound();
   const canSeeContact = !!viewer?.isMember;
-  const cells = activityGrid(a.days);
-  // Month labels: the column where each month's first Sunday falls.
-  const months = cells.flatMap((c, i) => (i % 7 === 0 && Number(c.date.slice(8)) <= 7 ? [{ col: i / 7, label: MONTHS[Number(c.date.slice(5, 7)) - 1] }] : []));
+  const months = github?.days.flatMap((day, i) => day.date.slice(8) === "01" ? [{ col: Math.floor(i / 7), label: new Date(`${day.date}T00:00:00Z`).toLocaleString("en-US", { month: "short", timeZone: "UTC" }) }] : []) ?? [];
 
   return (
     <div className="profile">
@@ -105,23 +104,23 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
         <div className="profile-main">
           <div className="tiles">
             <div className="tile"><b>{a.counts.articles}</b><span>Articles</span></div>
-            <div className="tile"><b>{a.counts.answers}</b><span>Answers</span></div>
-            {isOwner ? <div className="tile"><b>{a.counts.topics}</b><span>Topics completed</span></div> : <div className="tile"><b>{a.counts.solved}</b><span>Solutions</span></div>}
+            {isOwner && <div className="tile"><b>{a.counts.topics}</b><span>Topics completed</span></div>}
             <div className="tile"><b>{a.counts.teams}</b><span>Teams</span></div>
           </div>
 
-          <section className="profile-section" aria-labelledby="act-h">
-            <h2 id="act-h">{a.total} {a.total === 1 ? "contribution" : "contributions"} in the last year</h2>
-            <div className="heatmap-scroll">
-              <div className="heatmap" role="img" aria-label={`${a.total} contributions in the last year: articles, discussion posts${isOwner ? ", completed topics" : ""} and accepted solutions.`}>
-                <div className="heatmap-months" aria-hidden="true">{months.map((mo) => <span key={`${mo.col}-${mo.label}`} style={{ gridColumn: mo.col + 1 }}>{mo.label}</span>)}</div>
-                <div className="heatmap-cells" aria-hidden="true">
-                  {cells.map((c) => <i key={c.date} data-l={c.level} title={`${c.n || "No"} ${c.n === 1 ? "contribution" : "contributions"} on ${c.date}`} />)}
+          {github && <section className="profile-section" aria-labelledby="gh-h">
+            <div className="section-top"><h2 id="gh-h">{github.total} GitHub contributions</h2><a href={p.githubUrl!} target="_blank" rel="noopener noreferrer nofollow" className="link">@{github.login} <span aria-hidden="true">↗</span></a></div>
+            <div className="github-graph-scroll">
+              <div className="github-graph" role="img" aria-label={`${github.total} GitHub contributions in the last year for ${github.login}`} style={{ ["--weeks" as string]: Math.ceil(github.days.length / 7) }}>
+                <div className="github-months" aria-hidden="true">{months.map((month) => <span key={`${month.col}-${month.label}`} style={{ gridColumn: month.col + 1 }}>{month.label}</span>)}</div>
+                <div className="github-cells" aria-hidden="true">
+                  {github.days.map((day) => <i key={day.date} data-level={day.level} title={`${day.contributions} ${day.contributions === 1 ? "contribution" : "contributions"} on ${day.date}`} />)}
                 </div>
               </div>
             </div>
-            <p className="heatmap-legend small muted" aria-hidden="true">Less {[0, 1, 2, 3, 4].map((l) => <i key={l} data-l={l} />)} More</p>
+            <p className="github-legend small muted" aria-hidden="true">Less {[0, 1, 2, 3, 4].map((level) => <i key={level} data-level={level} />)} More</p>
           </section>
+          }
 
           <section className="profile-section" aria-labelledby="art-h">
             <h2 id="art-h">Articles</h2>

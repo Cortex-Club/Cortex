@@ -3,8 +3,8 @@ import { SplitTitle, Reveal } from "../motion/reveal";
 import type { SceneName } from "../scene/background";
 import { Breadcrumbs } from "../seo/breadcrumbs";
 
-type Kind = "default" | "events" | "teams" | "problems" | "learning" | "research" | "insights" | "members";
-const SCENE: Record<Kind, SceneName> = { default: "page", events: "events", teams: "team", problems: "explore", learning: "divisions", research: "about", insights: "explore", members: "team" };
+type Kind = "default" | "events" | "teams" | "learning" | "research" | "insights" | "members";
+const SCENE: Record<Kind, SceneName> = { default: "page", events: "events", teams: "team", learning: "divisions", research: "about", insights: "explore", members: "team" };
 /**
  * Inner-page header. The title rises word by word and the backdrop switches to the page's scene.
  */

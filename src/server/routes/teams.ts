@@ -21,7 +21,6 @@ const teamSchema = z.object({
   name: z.string().trim().min(3, "Give the team a name.").max(80),
   description: z.string().trim().min(20, "Describe the team (20+ characters).").max(2000),
   objective: z.string().trim().max(1000).optional(),
-  problemId: z.string().nullable().optional(),
   skills: z.array(z.string().trim().min(1).max(40)).max(12).default([]),
   positions: z.number().int().min(0).max(20).default(1),
   maxSize: z.number().int().min(2).max(20).default(5),
@@ -33,12 +32,10 @@ teams.post("/", async (c) => {
   const v = need(c, "team.create");
   await rateLimit(`team:${v.id}`, 5, 3600_000);
   const d = await body(c, teamSchema);
-  if (d.problemId && !(await db.problem.findFirst({ where: { id: d.problemId, approval: "approved" } }))) throw new HttpError(422, "That challenge does not exist.", { problemId: "Choose an approved challenge." });
   const slug = await uniqueSlug(d.name, async (s) => !!(await db.team.findUnique({ where: { slug: s } })));
   const t = await db.team.create({
-    data: { slug, name: d.name, description: d.description, objective: d.objective, problemId: d.problemId ?? null, skills: toList(d.skills), positions: Math.min(d.positions, d.maxSize - 1), maxSize: d.maxSize, repoUrl: d.repoUrl, demoUrl: d.demoUrl, creatorId: v.id, members: { create: { userId: v.id, role: "lead" } } },
+    data: { slug, name: d.name, description: d.description, objective: d.objective, skills: toList(d.skills), positions: Math.min(d.positions, d.maxSize - 1), maxSize: d.maxSize, repoUrl: d.repoUrl, demoUrl: d.demoUrl, creatorId: v.id, members: { create: { userId: v.id, role: "lead" } } },
   });
-  if (d.problemId) await db.problem.updateMany({ where: { id: d.problemId, stage: { in: ["open", "interested"] } }, data: { stage: "in_progress" } });
   return ok(c, { id: t.id, slug: t.slug });
 });
 
@@ -57,10 +54,8 @@ teams.patch("/:id", async (c) => {
   const v = need(c, "team.collaborate");
   const team = await leadOf(c.req.param("id"), v);
   const d = await body(c, teamSchema.partial().extend({ status: z.enum(TEAM_STATUS).optional() }));
-  const { skills, problemId, ...rest } = d;
-  // Same rule as creating a team: only an approved challenge can be linked.
-  if (problemId && !(await db.problem.findFirst({ where: { id: problemId, approval: "approved" } }))) throw new HttpError(422, "That challenge does not exist.", { problemId: "Choose an approved challenge." });
-  await db.team.update({ where: { id: team.id }, data: { ...rest, ...(skills ? { skills: toList(skills) } : {}), ...(problemId !== undefined ? { problemId } : {}) } });
+  const { skills, ...rest } = d;
+  await db.team.update({ where: { id: team.id }, data: { ...rest, ...(skills ? { skills: toList(skills) } : {}) } });
   if (d.status && d.status !== team.status) {
     const url = `${appUrl()}/teams/${team.slug}`;
     for (const m of team.members) if (m.userId !== v.id) void notifyUser(m.userId, "teams", "teamUpdate", (u) => ({ name: u.name, team: team.name, update: `Project status changed to “${d.status}”.`, url }), `team-status:${team.id}:${d.status}:${m.userId}`);

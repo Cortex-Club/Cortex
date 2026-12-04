@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { STAGE_LABEL } from "@/lib/constants";
 import { Act } from "@/components/ui/act";
 import { Panel } from "@/components/dashboard/parts";
 
@@ -14,11 +13,9 @@ export default async function MyTeams() {
   const v = await getViewer();
   if (!v) redirect("/login?next=/dashboard/teams");
   if (!v.isMember) notFound();
-  const [teams, requests, problems, interests] = await Promise.all([
+  const [teams, requests] = await Promise.all([
     db.teamMember.findMany({ where: { userId: v.id }, include: { team: { include: { _count: { select: { members: true } } } } } }),
     db.teamRequest.findMany({ where: { status: "pending", OR: [{ userId: v.id }, { team: { members: { some: { userId: v.id, role: "lead" } } }, type: "request" }] }, include: { team: { select: { name: true, slug: true } }, user: { select: { profile: { select: { displayName: true } } } } } }),
-    db.problem.findMany({ where: { suggestedById: v.id }, orderBy: { createdAt: "desc" }, select: { id: true, slug: true, title: true, approval: true } }),
-    db.problemInterest.findMany({ where: { userId: v.id }, include: { problem: { select: { title: true, slug: true, stage: true } } }, orderBy: { createdAt: "desc" }, take: 10 }),
   ]);
   const invitations = requests.filter((r) => r.type === "invite" && r.userId === v.id);
   const incoming = requests.filter((r) => r.type === "request" && r.userId !== v.id);
@@ -26,7 +23,7 @@ export default async function MyTeams() {
   return (
     <div className="dash">
       <header className="set-head row between">
-        <div><h1>My teams</h1><p className="muted">Teams you are in, requests waiting on you, and challenges you follow.</p></div>
+        <div><h1>My teams</h1><p className="muted">Teams you are in and requests waiting on you.</p></div>
         <Link href="/teams/new" className="btn sm primary">Create a team</Link>
       </header>
 
@@ -58,18 +55,6 @@ export default async function MyTeams() {
         )}
       </Panel>
 
-      <div className="dash-grid">
-        <Panel id="mc" title="Challenges I suggested" action={<Link href="/problems/suggest" className="link small">Suggest →</Link>}>
-          {problems.length === 0 ? <p className="small muted">None yet.</p> : (
-            <ul className="list-rows">{problems.map((p) => <li key={p.id} className="list-row"><Link href={`/problems/${p.slug}`} className="link">{p.title}</Link><span className={`chip ${p.approval === "approved" ? "on" : ""}`}>{p.approval}</span></li>)}</ul>
-          )}
-        </Panel>
-        <Panel id="mi" title="Challenges I want to work on" action={<Link href="/problems" className="link small">Problem Lab →</Link>}>
-          {interests.length === 0 ? <p className="small muted">You have not marked any challenge yet.</p> : (
-            <ul className="list-rows">{interests.map((i) => <li key={i.problemId} className="list-row"><Link href={`/problems/${i.problem.slug}`} className="link">{i.problem.title}</Link><span className="small muted">{STAGE_LABEL[i.problem.stage]}</span></li>)}</ul>
-          )}
-        </Panel>
-      </div>
     </div>
   );
 }

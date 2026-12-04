@@ -15,7 +15,6 @@ import { membership } from "./routes/membership";
 import { posts, comments, reports } from "./routes/posts";
 import { resources, adminResources } from "./routes/resources";
 import { roadmaps } from "./routes/roadmaps";
-import { problems, adminProblems } from "./routes/problems";
 import { teams, teamRequests, adminTeams } from "./routes/teams";
 import { admin } from "./routes/admin";
 import { adminEvents, events } from "./routes/events";
@@ -75,7 +74,6 @@ app.route("/comments", comments);
 app.route("/reports", reports);
 app.route("/resources", resources);
 app.route("/roadmaps", roadmaps);
-app.route("/problems", problems);
 app.route("/teams", teams);
 app.route("/team-requests", teamRequests);
 app.route("/events", events);
@@ -98,7 +96,6 @@ app.get("/categories", async (c) => c.json({ items: await db.category.findMany({
 // Administration — each route performs its own permission check.
 app.route("/admin", admin);
 app.route("/admin/resources", adminResources);
-app.route("/admin/problems", adminProblems);
 app.route("/admin/teams", adminTeams);
 app.route("/admin/events", adminEvents);
 
