@@ -14,10 +14,16 @@ export function ChapterManager({ initialChapters, accounts }: { initialChapters:
   const [chapters, setChapters] = useState(initialChapters);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [role, setRole] = useState<"associate" | "team_lead">("associate");
   const [chapterId, setChapterId] = useState(initialChapters.find((c) => c.status === "active")?.id ?? "");
+
+  function clearFieldError(key: string) {
+    setError("");
+    setFieldErrors((current) => { const next = { ...current }; delete next[key]; return next; });
+  }
 
   async function reload() {
     const next = await api<{ items: Chapter[] }>("/api/admin/chapters");
@@ -27,23 +33,29 @@ export function ChapterManager({ initialChapters, accounts }: { initialChapters:
   }
 
   async function createChapter(formData: FormData) {
-    setBusy(true); setError("");
+    setBusy(true); setError(""); setFieldErrors({});
     try {
       await api("/api/admin/chapters", { body: { name: formData.get("name"), batch: formData.get("batch"), description: formData.get("description") } });
       await reload();
       (document.getElementById("chapter-create-form") as HTMLFormElement | null)?.reset();
-    } catch (e) { setError(e instanceof ApiError ? e.message : "Could not create this chapter."); }
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Could not create this chapter.");
+      setFieldErrors(e instanceof ApiError ? e.fields ?? {} : {});
+    }
     finally { setBusy(false); }
   }
 
   async function addMembers(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!chapterId || !selected.length) return;
-    setBusy(true); setError("");
+    setBusy(true); setError(""); setFieldErrors({});
     try {
       await api(`/api/admin/chapters/${chapterId}/members`, { body: { userIds: selected, role } });
       await reload();
-    } catch (e) { setError(e instanceof ApiError ? e.message : "Could not add these community members."); }
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Could not add these community members.");
+      setFieldErrors(e instanceof ApiError ? e.fields ?? {} : {});
+    }
     finally { setBusy(false); }
   }
 
@@ -75,9 +87,9 @@ export function ChapterManager({ initialChapters, accounts }: { initialChapters:
       <section className="card stack" aria-labelledby="chapter-create-heading">
         <div><span className="eyebrow">New cohort</span><h2 id="chapter-create-heading" style={{ fontSize: "1.1rem", margin: "4px 0 6px" }}>Create a chapter / batch</h2><p className="small muted">A chapter is a named CORTEX community cohort. Add verified existing accounts as associates or chapter team leads; old chapter rosters remain archived for reference.</p></div>
         <form id="chapter-create-form" action={createChapter} className="grid c2">
-          <div className="field"><label htmlFor="chapter-name">Chapter name</label><input id="chapter-name" name="name" className="input" placeholder="CORTEX Community" minLength={2} maxLength={80} required /></div>
-          <div className="field"><label htmlFor="chapter-batch">Batch / academic year</label><input id="chapter-batch" name="batch" className="input" placeholder="2026–27" minLength={2} maxLength={80} required /></div>
-          <div className="field" style={{ gridColumn: "1 / -1" }}><label htmlFor="chapter-description">Description (optional)</label><textarea id="chapter-description" name="description" className="input" rows={2} maxLength={1000} placeholder="A short note about this cohort" /></div>
+          <div className="field"><label htmlFor="chapter-name">Chapter name</label><input id="chapter-name" name="name" className="input" placeholder="CORTEX Community" minLength={2} maxLength={80} required onChange={() => clearFieldError("name")} aria-invalid={!!fieldErrors.name} aria-describedby={fieldErrors.name ? "chapter-name-error" : undefined} />{fieldErrors.name && <span id="chapter-name-error" className="err" role="status">{fieldErrors.name}</span>}</div>
+          <div className="field"><label htmlFor="chapter-batch">Batch / academic year</label><input id="chapter-batch" name="batch" className="input" placeholder="2026–27" minLength={2} maxLength={80} required onChange={() => clearFieldError("batch")} aria-invalid={!!fieldErrors.batch} aria-describedby={fieldErrors.batch ? "chapter-batch-error" : undefined} />{fieldErrors.batch && <span id="chapter-batch-error" className="err" role="status">{fieldErrors.batch}</span>}</div>
+          <div className="field" style={{ gridColumn: "1 / -1" }}><label htmlFor="chapter-description">Description (optional)</label><textarea id="chapter-description" name="description" className="input" rows={2} maxLength={1000} placeholder="A short note about this cohort" onChange={() => clearFieldError("description")} aria-invalid={!!fieldErrors.description} aria-describedby={fieldErrors.description ? "chapter-description-error" : undefined} />{fieldErrors.description && <span id="chapter-description-error" className="err" role="status">{fieldErrors.description}</span>}</div>
           <div><button className="btn primary" type="submit" disabled={busy}>{busy ? "Saving…" : "Create chapter"}</button></div>
         </form>
       </section>
@@ -88,18 +100,19 @@ export function ChapterManager({ initialChapters, accounts }: { initialChapters:
         <div><span className="eyebrow">Community roster</span><h2 id="chapter-add-heading" style={{ fontSize: "1.1rem", margin: "4px 0 6px" }}>Add people to a chapter</h2><p className="small muted">Only verified, active accounts can be added. Learners added as associates receive Community member access. Team Lead here is a chapter appointment; division-scoped lead permissions remain managed under Users &amp; roles.</p></div>
         {!chapters.some((c) => c.status === "active") ? <p className="small muted">Create an active chapter first.</p> : <form className="stack" onSubmit={addMembers}>
           <div className="grid c2">
-            <div className="field"><label htmlFor="target-chapter">Chapter / batch</label><select id="target-chapter" className="input" value={chapterId} onChange={(e) => { setChapterId(e.target.value); setSelected([]); }}><option value="">Choose a chapter</option>{chapters.filter((c) => c.status === "active").map((c) => <option key={c.id} value={c.id}>{c.name} · {c.batch}</option>)}</select></div>
-            <div className="field"><label htmlFor="chapter-role">Chapter role</label><select id="chapter-role" className="input" value={role} onChange={(e) => setRole(e.target.value as typeof role)}><option value="associate">Associate</option><option value="team_lead">Team Lead</option></select></div>
+            <div className="field"><label htmlFor="target-chapter">Chapter / batch</label><select id="target-chapter" className="input" value={chapterId} onChange={(e) => { setChapterId(e.target.value); setSelected([]); clearFieldError("chapterId"); }} aria-invalid={!!fieldErrors.chapterId} aria-describedby={fieldErrors.chapterId ? "chapter-target-error" : undefined}><option value="">Choose a chapter</option>{chapters.filter((c) => c.status === "active").map((c) => <option key={c.id} value={c.id}>{c.name} · {c.batch}</option>)}</select>{fieldErrors.chapterId && <span id="chapter-target-error" className="err" role="status">{fieldErrors.chapterId}</span>}</div>
+            <div className="field"><label htmlFor="chapter-role">Chapter role</label><select id="chapter-role" className="input" value={role} onChange={(e) => { setRole(e.target.value as typeof role); clearFieldError("role"); }} aria-invalid={!!fieldErrors.role} aria-describedby={fieldErrors.role ? "chapter-role-error" : undefined}><option value="associate">Associate</option><option value="team_lead">Team Lead</option></select>{fieldErrors.role && <span id="chapter-role-error" className="err" role="status">{fieldErrors.role}</span>}</div>
           </div>
           <div className="field"><label htmlFor="chapter-search">Find a learner or community member</label><input id="chapter-search" className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name or email" /></div>
-          <div className="chapter-account-list" role="group" aria-label="Available accounts">
+          <div className="chapter-account-list" role="group" aria-label="Available accounts" aria-invalid={!!fieldErrors.userIds} aria-describedby={fieldErrors.userIds ? "chapter-members-error" : undefined}>
             {!available.length && <span className="small muted">No matching verified accounts in the current list.</span>}
             {available.slice(0, 80).map((account) => {
               const checked = selected.includes(account.id);
-              return <label className="chapter-account" key={account.id}><input type="checkbox" checked={checked} onChange={(e) => setSelected((items) => e.target.checked ? [...items, account.id] : items.filter((id) => id !== account.id))} /><span><b>{account.name}</b><small>{[account.email, account.membershipStatus === "approved" ? "Community member" : "Learner"].filter(Boolean).join(" · ")}</small></span></label>;
+              return <label className="chapter-account" key={account.id}><input type="checkbox" checked={checked} aria-invalid={!!fieldErrors.userIds} aria-describedby={fieldErrors.userIds ? "chapter-members-error" : undefined} onChange={(e) => { setSelected((items) => e.target.checked ? [...items, account.id] : items.filter((id) => id !== account.id)); clearFieldError("userIds"); }} /><span><b>{account.name}</b><small>{[account.email, account.membershipStatus === "approved" ? "Community member" : "Learner"].filter(Boolean).join(" · ")}</small></span></label>;
             })}
             {available.length > 80 && <span className="small muted">Showing the first 80 matches. Refine the search to find other accounts.</span>}
           </div>
+          {fieldErrors.userIds && <span id="chapter-members-error" className="err" role="status">{fieldErrors.userIds}</span>}
           <div className="row"><button type="submit" className="btn primary" disabled={busy || !activeChapter || !selected.length}>{busy ? "Updating…" : `Add ${selected.length || "selected"} to chapter`}</button><span className="small muted">{selected.length} selected</span></div>
         </form>}
       </section>

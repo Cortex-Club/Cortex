@@ -4,9 +4,8 @@ import { ArrowRight, ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
 import { getViewer } from "@/lib/auth";
 import { listResources } from "@/server/resources";
 import { listRoadmaps } from "@/server/roadmaps";
-import { listProblems } from "@/server/problems";
-import { cachedAnonProblems, cachedAnonResources, cachedAnonRoadmaps, cachedCurrentTeam, cachedDivisions, cachedMemberCount, cachedMemories, cachedPosts, cachedSetting, cachedUpcomingEvents } from "@/server/public-data";
-import { isPlaceholder, STAGE_LABEL } from "@/lib/constants";
+import { cachedAnonResources, cachedAnonRoadmaps, cachedCurrentTeam, cachedDivisions, cachedMemberCount, cachedMemories, cachedPosts, cachedSetting, cachedUpcomingEvents } from "@/server/public-data";
+import { isPlaceholder } from "@/lib/constants";
 import { Avatar, fmtDate } from "@/components/ui/misc";
 import { Hero } from "@/components/home/hero";
 import { Tagline } from "@/components/home/tagline";
@@ -26,7 +25,7 @@ const lead = (s: string) => { const m = s.match(/^.{20,170}?[.!?](?=\s|$)/); ret
 
 export default async function Home() {
   const viewer = await getViewer();
-  const [hero, about, join, divisionSection, memorySetting, divisions, { year: teamYear, team }, posts, resources, roadmaps, problems, memberCount, events, memories] = await Promise.all([
+  const [hero, about, join, divisionSection, memorySetting, divisions, { year: teamYear, team }, posts, resources, roadmaps, memberCount, events, memories] = await Promise.all([
     cachedSetting("hero"),
     cachedSetting("about"),
     cachedSetting("join"),
@@ -38,7 +37,6 @@ export default async function Home() {
     // Signed-in visitors see their own progress and access, so only anonymous views come from the shared cache.
     viewer ? listResources({ featured: true, take: 3 }, viewer.id) : cachedAnonResources({ featured: true, take: 3 }),
     viewer ? listRoadmaps(viewer, { take: 3 }) : cachedAnonRoadmaps({ take: 3 }),
-    viewer ? listProblems(viewer, { take: 3 }) : cachedAnonProblems({ take: 3 }),
     cachedMemberCount(),
     cachedUpcomingEvents(4), // a calendar: strictly by date
     cachedMemories(8),
@@ -49,7 +47,6 @@ export default async function Home() {
   const post = posts.items[0];
   const resource = resources.items[0];
   const roadmap = roadmaps[0];
-  const problem = problems.items[0];
   const principles = ([["Mission", about.mission], ["Vision", about.vision], ["Philosophy", about.philosophy]] as const).filter(([, v]) => !isPlaceholder(v));
 
   return (
@@ -171,18 +168,6 @@ export default async function Home() {
                   <p className="bento-figure"><b>{roadmap.stages}</b> stages <b>{roadmap.topics}</b> topics</p>
                 </>}
                 <span className="bento-go">Start learning <ArrowUpRight size={14} /></span>
-              </Link>
-            </Reveal>
-            <Reveal delay={0.15} className="bento-cell bento-problems">
-              <Link href={problem ? `/problems/${problem.slug}` : "/problems"} className="bento-link">
-                <span className="label-mono">Problem Lab</span>
-                <h3>{problem?.title ?? "Challenges worth solving"}</h3>
-                {problem && <>
-                  <span className="bento-prob-meta"><span className="stage-mark" data-stage={problem.stage}>{STAGE_LABEL[problem.stage]}</span><span className="kind">{problem.difficulty}</span></span>
-                  {problem.concepts.length > 0 && <span className="bento-concepts">{problem.concepts.slice(0, 3).map((c) => <span key={c}>{c}</span>)}</span>}
-                  <p className="bento-byline">{[problem.interested ? `${problem.interested} interested` : "", problem.teams ? `${problem.teams} ${problem.teams === 1 ? "team" : "teams"}` : "Open for teams"].filter(Boolean).join(" · ")}</p>
-                </>}
-                <span className="bento-go">Pick a challenge <ArrowUpRight size={14} /></span>
               </Link>
             </Reveal>
           </div>

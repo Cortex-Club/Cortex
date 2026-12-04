@@ -22,7 +22,7 @@ const TOOLS: { label: string; title: string; wrap?: [string, string]; line?: str
   { label: "Link", title: "Link", wrap: ["[", "](https://)"] },
 ];
 
-export function PostEditor({ initial, categories }: { initial: Initial; categories: { id: string; name: string }[] }) {
+export function PostEditor({ initial }: { initial: Initial }) {
   const router = useRouter();
   const area = useRef<HTMLTextAreaElement>(null);
   const [f, setF] = useState({ ...initial, tags: initial.tags.join(", ") });
@@ -32,6 +32,7 @@ export function PostEditor({ initial, categories }: { initial: Initial; categori
   const [busy, setBusy] = useState(false);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => {
     setF((x) => ({ ...x, [k]: v }));
+    setMsg((current) => current?.kind === "err" ? null : current);
     setErrors((current) => {
       const next = { ...current };
       for (const key of Object.keys(next)) if (key === k || key.startsWith(`${String(k)}.`)) delete next[key];
@@ -46,13 +47,16 @@ export function PostEditor({ initial, categories }: { initial: Initial; categori
     return ({ title: "Title", content: "Article body", excerpt: "Summary", coverUrl: "Cover image", categoryId: "Category" } as Record<string, string>)[key] ?? key;
   }
 
+  const tagErrors = Object.entries(errors).filter(([key]) => /^tags(?:\.\d+)?$/.test(key));
+
   function focusField(key: string) {
     const reference = key.match(/^references\.(\d+)\.(title|url)$/);
+    if (key === "categoryId") return; // the category remains stored but is no longer editable here
     const id = reference
       ? `reference-${reference[1]}-${reference[2]}`
       : /^tags(?:\.\d+)?$/.test(key)
         ? "tags"
-        : ({ categoryId: "cat", coverUrl: "cover-field" } as Record<string, string>)[key] ?? key;
+        : ({ coverUrl: "cover-field" } as Record<string, string>)[key] ?? key;
     const container = document.getElementById(id);
     const target = container?.matches("input, textarea, select, button")
       ? container
@@ -176,18 +180,10 @@ export function PostEditor({ initial, categories }: { initial: Initial; categori
         </div>
         <div className="card">
           <div className="field">
-            <label htmlFor="cat">Category</label>
-            <select id="cat" className="input" value={f.categoryId ?? ""} onChange={(e) => set("categoryId", e.target.value || null)} aria-invalid={!!errors.categoryId} aria-describedby={errors.categoryId ? "category-error" : undefined}>
-              <option value="">Uncategorised</option>
-              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-            {errors.categoryId && <span id="category-error" className="err" role="status">{errors.categoryId}</span>}
-          </div>
-          <div className="field">
             <label htmlFor="tags">Tags</label>
-            <input id="tags" className="input" value={f.tags} onChange={(e) => set("tags", e.target.value)} placeholder="transformers, attention" aria-invalid={Object.keys(errors).some((key) => /^tags(?:\.\d+)?$/.test(key))} />
+            <input id="tags" className="input" value={f.tags} onChange={(e) => set("tags", e.target.value)} placeholder="transformers, attention" aria-invalid={tagErrors.length > 0} aria-describedby={tagErrors.length > 0 ? "tags-errors" : undefined} />
             <span className="help">Comma-separated, up to 6.</span>
-            {Object.entries(errors).filter(([key]) => /^tags(?:\.\d+)?$/.test(key)).map(([key, error]) => <span key={key} className="err" role="status">{error}</span>)}
+            {tagErrors.length > 0 && <div id="tags-errors" className="stack" role="status">{tagErrors.map(([key, error]) => <span key={key} className="err">{error}</span>)}</div>}
           </div>
           <div className="field">
             <label htmlFor="excerpt">Summary (optional)</label>

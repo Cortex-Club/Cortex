@@ -189,8 +189,8 @@
 
 /* ── Explore ── */
 .explore-title { margin-bottom: 48px; }
-/* Explore bento: four cells, each the latest real item. Flat surfaces, hairlines, one oxblood wash; cells lift on hover. */
-.bento { display: grid; grid-template-columns: 1.4fr 1fr 1fr; grid-template-rows: repeat(2, minmax(240px, auto)); gap: 16px; }
+/* Explore bento: three live platform features. Flat surfaces, hairlines, one oxblood wash; cells lift on hover. */
+.bento { display: grid; grid-template-columns: 1.4fr 1fr; grid-template-rows: repeat(2, minmax(240px, auto)); gap: 16px; }
 .bento-cell { position: relative; border-radius: var(--r-2); overflow: hidden; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 82%, transparent);
   transition: border-color .4s, transform .6s var(--ease-out-expo); }
 .bento-cell:hover { border-color: var(--line-strong); transform: translateY(-4px); }
@@ -235,15 +235,11 @@
   transition: background .3s calc(var(--k) * 90ms), border-color .3s calc(var(--k) * 90ms); }
 .bento-learn:hover .bento-route::after { transform: scaleX(1); }
 .bento-learn:hover .bento-route i { background: var(--accent); border-color: var(--accent); }
-/* Problems: stage and level, the concepts it touches, then who is on it. */
-.bento-prob-meta { display: flex; align-items: center; gap: 14px; margin-top: 4px; }
-.bento-concepts { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 500 0.72rem/1.4 var(--font-mono); color: color-mix(in srgb, var(--fg) 70%, transparent); }
-.bento-concepts span::before { content: "/ "; color: var(--accent); }
-.bento-research { grid-column: span 2; background: linear-gradient(120deg, color-mix(in srgb, var(--oxblood) 13%, var(--surface)), color-mix(in srgb, var(--surface) 82%, transparent) 65%); }
+.bento-research { background: linear-gradient(120deg, color-mix(in srgb, var(--oxblood) 13%, var(--surface)), color-mix(in srgb, var(--surface) 82%, transparent) 65%); }
 .bento-figure { margin: 0; font: 400 0.8rem var(--font-mono); color: var(--muted); display: flex; gap: 6px 14px; align-items: baseline; flex-wrap: wrap; }
 .bento-figure b { font: 700 2.4rem/1 var(--font-display); letter-spacing: -0.04em; color: var(--fg); margin-right: 4px; }
-@media (max-width: 900px) { .bento { grid-template-columns: 1fr 1fr; } .bento-insights { grid-column: span 2; grid-row: auto; } .bento-research { grid-column: span 2; } }
-@media (max-width: 600px) { .bento { grid-template-columns: 1fr; } .bento-insights, .bento-research { grid-column: auto; } }
+@media (max-width: 900px) { .bento { grid-template-columns: 1fr 1fr; } .bento-insights, .bento-research, .bento-learn { grid-column: span 2; } .bento-insights { grid-row: auto; } }
+@media (max-width: 600px) { .bento { grid-template-columns: 1fr; } .bento-insights, .bento-research, .bento-learn { grid-column: auto; } }
 @media (prefers-reduced-motion: reduce) { .bento-cell:hover { transform: none; } }
 
 /* ── Join ── */

@@ -212,6 +212,31 @@
   .input, .field input:where(:not([type="checkbox"]):not([type="radio"]):not([type="file"])), .field select, .field textarea, select.input, textarea.input {
     width: 100%; min-height: 46px; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--line-strong);
     background: color-mix(in srgb, var(--surface) 70%, transparent); color: var(--fg); font: 400 0.95rem/1.4 var(--font-sans); transition: border-color .2s, box-shadow .2s; }
+  :is(input, select, textarea, [role="combobox"])[aria-invalid="true"],
+  .field:has(.err) :is(input, select, textarea, .input, .cb-box, .choices, .file-picker-button),
+  .cb[data-invalid="true"] .cb-box,
+  .choice-row[aria-invalid="true"], .interest-options[aria-invalid="true"], .welcome-photo[aria-invalid="true"] {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent) !important;
+  }
+  :is(input[type="checkbox"], input[type="radio"])[aria-invalid="true"],
+  .field:has(> .err) .check input {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .choices[aria-invalid="true"] .choice, .choice-row[aria-invalid="true"] .chip,
+  .field:has(.err) .choice {
+    border-color: var(--accent) !important;
+  }
+  .chapter-account-list[aria-invalid="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .photo-editor[aria-invalid="true"] .photo-circle, .photo-editor[aria-invalid="true"] .photo-actions .btn { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .team-entry-photo[aria-invalid="true"] .btn { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  :is(input, select, textarea):user-invalid {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent) !important;
+  }
+  body.no-copy { -webkit-user-select: none; user-select: none; }
+  body.no-copy :is(input, textarea, select, [contenteditable="true"]) { -webkit-user-select: text; user-select: text; }
   textarea.input, .field textarea { min-height: 120px; resize: vertical; }
   .input::placeholder, .field input::placeholder, .field textarea::placeholder { color: color-mix(in srgb, var(--muted) 85%, transparent); }
   .input:focus, .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent); }

@@ -22,7 +22,10 @@ export function WelcomeForm({ initial, questions, next }: { initial: Initial; qu
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const set = <K extends keyof Initial>(k: K, val: Initial[K]) => setV((c) => ({ ...c, [k]: val }));
+  const set = <K extends keyof Initial>(k: K, val: Initial[K]) => {
+    setV((c) => ({ ...c, [k]: val }));
+    setErrors((current) => { const next = { ...current }; delete next[k]; return next; });
+  };
   const canSkip = !questions.some((q) => q.required);
 
   async function submit(skip: boolean) {
@@ -50,7 +53,7 @@ export function WelcomeForm({ initial, questions, next }: { initial: Initial; qu
 
       <section className="welcome-step" aria-labelledby="w-you">
         <h2 id="w-you"><span>01</span> You</h2>
-        <div className="welcome-photo">
+        <div className="welcome-photo" aria-invalid={!!errors.avatarUrl}>
           <span className="label">Profile photo</span>
           <PhotoEditor name={v.displayName} value={v.avatarUrl} onChange={async (url) => {
             // Saved right away, so "Skip for now" keeps the photo too.
@@ -65,20 +68,22 @@ export function WelcomeForm({ initial, questions, next }: { initial: Initial; qu
           <UsernameField value={v.username} onChange={(u) => set("username", u)} current={initial.username} error={errors.username} />
           <div className="field">
             <label htmlFor="f-displayName">Display name <span aria-hidden="true" style={{ color: "var(--accent)" }}>*</span></label>
-            <input id="f-displayName" className="input" required minLength={2} maxLength={80} value={v.displayName} onChange={(e) => set("displayName", e.target.value)} />
+            <input id="f-displayName" className="input" required minLength={2} maxLength={80} value={v.displayName} onChange={(e) => set("displayName", e.target.value)} aria-invalid={!!errors.displayName} />
             {err("displayName")}
           </div>
           <div className="field">
             <label htmlFor="f-branch">Branch</label>
-            <select id="f-branch" className="input" value={v.branch} onChange={(e) => set("branch", e.target.value)}>
+            <select id="f-branch" className="input" value={v.branch} onChange={(e) => set("branch", e.target.value)} aria-invalid={!!errors.branch}>
               <option value="">Select…</option>{BRANCHES.map((b) => <option key={b} value={b}>{b}</option>)}
             </select>
+            {err("branch")}
           </div>
           <div className="field">
             <label htmlFor="f-year">Year</label>
-            <select id="f-year" className="input" value={v.academicYear} onChange={(e) => set("academicYear", e.target.value)}>
+            <select id="f-year" className="input" value={v.academicYear} onChange={(e) => set("academicYear", e.target.value)} aria-invalid={!!errors.academicYear}>
               <option value="">Select…</option>{ACADEMIC_YEARS.map((b) => <option key={b} value={b}>{b}</option>)}
             </select>
+            {err("academicYear")}
           </div>
           <div className="field full">
             <label htmlFor="f-github">GitHub</label>
@@ -96,7 +101,7 @@ export function WelcomeForm({ initial, questions, next }: { initial: Initial; qu
           <input id="f-skills" className="input" placeholder="Python, PyTorch, SQL (comma-separated)" value={v.skills} onChange={(e) => set("skills", e.target.value)} />
           {err("skills")}
         </div>
-        <fieldset className="interest-options" style={{ marginTop: 16 }}>
+        <fieldset className="interest-options" style={{ marginTop: 16 }} aria-invalid={!!errors.interests}>
           <legend className="label" style={{ marginBottom: 10 }}>What are you into?</legend>
           {PROFILE_INTERESTS.map((i) => {
             const on = v.interests.includes(i);
@@ -114,13 +119,16 @@ export function WelcomeForm({ initial, questions, next }: { initial: Initial; qu
             {questions.map((q) => {
               const id = `q-${q.key}`;
               const val = answers[q.key] ?? (q.type === "checkbox" ? [] : "");
-              const on = (x: string | string[]) => setAnswers((a) => ({ ...a, [q.key]: x }));
+              const on = (x: string | string[]) => {
+                setAnswers((a) => ({ ...a, [q.key]: x }));
+                setErrors((current) => { const next = { ...current }; delete next[`answers.${q.key}`]; return next; });
+              };
               const lim = q.type === "number" ? { min: q.min ?? undefined, max: q.max ?? undefined } : { minLength: q.min ?? undefined, maxLength: q.max ?? undefined };
               return (
                 <div key={q.key} className="field">
                   <label htmlFor={id}>{q.label}{q.required && <span aria-hidden="true" style={{ color: "var(--accent)" }}> *</span>}</label>
                   {q.type === "checkbox" && Array.isArray(val) ? (
-                    <div className="choice-row" role="group" aria-labelledby={id}>
+                    <div className="choice-row" role="group" aria-labelledby={id} aria-invalid={!!errors[`answers.${q.key}`]}>
                       <span id={id} hidden>{q.label}</span>
                       {q.options.map((o) => {
                         const picked = val.includes(o);
@@ -128,14 +136,14 @@ export function WelcomeForm({ initial, questions, next }: { initial: Initial; qu
                       })}
                     </div>
                   ) : q.type === "select" || q.type === "radio" ? (
-                    <div className="choice-row" role="radiogroup" aria-labelledby={id}>
+                    <div className="choice-row" role="radiogroup" aria-labelledby={id} aria-invalid={!!errors[`answers.${q.key}`]}>
                       <span id={id} hidden>{q.label}</span>
                       {q.options.map((o) => <button key={o} type="button" role="radio" aria-checked={val === o} className={`chip${val === o ? " solid" : ""}`} onClick={() => on(val === o ? "" : o)}>{o}</button>)}
                     </div>
                   ) : q.type === "textarea" ? (
-                    <textarea id={id} className="input" rows={3} required={q.required} {...lim} value={String(val)} onChange={(e) => on(e.target.value)} />
+                    <textarea id={id} className="input" rows={3} required={q.required} {...lim} value={String(val)} onChange={(e) => on(e.target.value)} aria-invalid={!!errors[`answers.${q.key}`]} />
                   ) : (
-                    <input id={id} className="input" type={INPUT_TYPE[q.type] ?? "text"} required={q.required} {...(q.type === "date" ? {} : lim)} value={String(val)} onChange={(e) => on(e.target.value)} />
+                    <input id={id} className="input" type={INPUT_TYPE[q.type] ?? "text"} required={q.required} {...(q.type === "date" ? {} : lim)} value={String(val)} onChange={(e) => on(e.target.value)} aria-invalid={!!errors[`answers.${q.key}`]} />
                   )}
                   {q.help && <span className="help">{q.help}</span>}
                   {err(`answers.${q.key}`)}

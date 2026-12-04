@@ -1,10 +1,8 @@
 import Link from "next/link";
-import type { Viewer } from "@/lib/auth";
 import { STAGE_LABEL } from "@/lib/constants";
 import type { PostCard as PostCardData } from "@/server/posts";
 import type { ResourceItem } from "@/server/resources";
 import type { ProblemCard as ProblemCardData } from "@/server/problems";
-import { Toggle } from "./ui/act";
 import { Avatar, Cover, DifficultyChip, fmtDate } from "./ui/misc";
 
 export function PostCard({ post }: { post: PostCardData }) {
@@ -28,7 +26,7 @@ export function PostCard({ post }: { post: PostCardData }) {
   );
 }
 
-export function ResourceCard({ r, viewer }: { r: ResourceItem; viewer: Viewer | null }) {
+export function ResourceCard({ r }: { r: ResourceItem }) {
   return (
     <article className="resource-card">
       <p className="res-meta">{[r.topic, r.difficulty.charAt(0).toUpperCase() + r.difficulty.slice(1), r.readMinutes ? `${r.readMinutes} min` : null].filter(Boolean).join(" · ")}</p>
@@ -38,9 +36,6 @@ export function ResourceCard({ r, viewer }: { r: ResourceItem; viewer: Viewer | 
       <p className="res-by">{r.publisher}{r.publishedOn ? ` · ${fmtDate(r.publishedOn)}` : ""}</p>
       <p className="res-sum">{r.summary}</p>
       {r.whyRead && <p className="res-why">{r.whyRead}</p>}
-      <div className="res-foot">
-        <Toggle url={`/api/resources/${r.id}/bookmark`} initial={r.saved} onLabel="Saved" offLabel="Save" field="saved" signInHref={viewer ? undefined : "/login?next=/research"} />
-      </div>
     </article>
   );
 }

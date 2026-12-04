@@ -163,7 +163,19 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
     return () => clearTimeout(t);
   }, [done]);
 
-  const set = (name: string, v: unknown) => { setDone(false); setValues((cur) => { const n = structuredClone(cur); setDeep(n, name, v); return n; }); };
+  const clearFieldErrors = (name: string) => setErrors((current) => {
+    const next = { ...current };
+    for (const key of Object.keys(next)) {
+      if (key === name || key.startsWith(`${name}.`) || name.startsWith(`${key}.`)) delete next[key];
+    }
+    return next;
+  });
+  const set = (name: string, v: unknown) => {
+    setDone(false);
+    setMessage((current) => current?.kind === "err" ? null : current);
+    setValues((cur) => { const n = structuredClone(cur); setDeep(n, name, v); return n; });
+    clearFieldErrors(name);
+  };
 
   async function upload(name: string, file: File) {
     setBusy(true);
@@ -175,6 +187,7 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
         // a gallery: add to the list (functional, so several uploads in a row all land)
         setDone(false);
         setValues((cur) => { const n = structuredClone(cur); const list = getDeep(n, name); setDeep(n, name, [...(Array.isArray(list) ? list : []), r.url]); return n; });
+        clearFieldErrors(name);
       } else set(name, r.url);
     } catch (e) {
       setErrors((x) => ({ ...x, [name]: e instanceof ApiError ? e.message : "Upload failed." }));
@@ -278,6 +291,8 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
                               name={f.name}
                               value={o.value}
                               required={f.type === "radio" && !!f.required}
+                              aria-invalid={err ? true : undefined}
+                              aria-describedby={err ? `${id}-err` : undefined}
                               checked={picked}
                               disabled={full}
                               onChange={(e) => f.type === "radio" ? set(f.name, o.value) : set(f.name, e.target.checked ? [...(Array.isArray(val) ? val : []), o.value] : (val as string[]).filter((x) => x !== o.value))}

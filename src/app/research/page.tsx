@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getViewer } from "@/lib/auth";
 import { DIFFICULTY } from "@/lib/constants";
 import { listResources, resourceTopics } from "@/server/resources";
 import { ResourceCard } from "@/components/cards";
@@ -14,8 +13,7 @@ type SP = { q?: string; topic?: string; difficulty?: string; tag?: string; page?
 
 export default async function ResearchPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
-  const viewer = await getViewer();
-  const [res, topics] = await Promise.all([listResources({ q: sp.q, topic: sp.topic, difficulty: sp.difficulty, tag: sp.tag, page: Number(sp.page) || 1 }, viewer?.id), resourceTopics()]);
+  const [res, topics] = await Promise.all([listResources({ q: sp.q, topic: sp.topic, difficulty: sp.difficulty, tag: sp.tag, page: Number(sp.page) || 1 }), resourceTopics()]);
   return (
     <>
       <PageHead kind="research" eyebrow="Research Radar" title="Research Radar">
@@ -32,7 +30,7 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
         </FilterForm>
         {sp.tag && <p><Link href="/research" className="chip solid">#{sp.tag} ✕</Link></p>}
         <h2 className="sr-only">Resources</h2>
-        {res.items.length ? <div className="grid c3">{res.items.map((r) => <ResourceCard key={r.id} r={r} viewer={viewer} />)}</div> : <Empty>Nothing matches those filters. <Link href="/research" className="link">Reset</Link></Empty>}
+        {res.items.length ? <div className="grid c3">{res.items.map((r) => <ResourceCard key={r.id} r={r} />)}</div> : <Empty>Nothing matches those filters. <Link href="/research" className="link">Reset</Link></Empty>}
         <Pagination page={res.page} pages={res.pages} base="/research" params={{ q: sp.q, topic: sp.topic, difficulty: sp.difficulty, tag: sp.tag }} />
       </div>
     </>
