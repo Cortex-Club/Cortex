@@ -34,10 +34,10 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
       <div className="table-wrap"><table className="table"><thead><tr><th>Created</th><th>To</th><th>Email</th><th>Status</th><th>Tries</th><th>Error</th></tr></thead><tbody>
         {rows.map((r) => (
           <tr key={r.id}>
-            <td className="small" style={{ whiteSpace: "nowrap" }}>{r.createdAt.toLocaleString("en-GB")}</td>
+            <td className="small" style={{ whiteSpace: "nowrap" }}>{r.createdAt.toLocaleString("en-GB", { timeZone: "Asia/Kolkata" })}</td>
             <td className="small" style={{ overflowWrap: "break-word" }}>{r.toEmail}</td>
             <td><span className="mono small">{r.template}</span><br /><span className="small muted">{r.subject}</span></td>
-            <td><span className={`chip ${r.status === "sent" ? "on" : ""}`}>{r.status}</span>{r.sentAt && <div className="small muted">{r.sentAt.toLocaleString("en-GB")}</div>}</td>
+            <td><span className={`chip ${r.status === "sent" ? "on" : ""}`}>{r.status}</span>{r.sentAt && <div className="small muted">{r.sentAt.toLocaleString("en-GB", { timeZone: "Asia/Kolkata" })}</div>}</td>
             <td className="small">{r.attempts}</td>
             <td className="small mono muted" style={{ maxWidth: 300, overflowWrap: "break-word" }}>{r.lastError ?? ""}</td>
           </tr>

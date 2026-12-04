@@ -21,6 +21,7 @@ const VERB: Record<string, string> = {
   "post.feature": "featured an article", "post.remove": "removed an article", "post.restore": "restored an article", "report.resolve": "resolved a report",
   "resource.create": "added a Research Radar entry", "resource.update": "edited a Research Radar entry", "resource.delete": "deleted a Research Radar entry",
   "role.create": "created a role", "role.update": "changed a role", "role.delete": "deleted a role", "user.2fa_reset": "reset someone's two-factor login",
+  "user.verify_email": "verified someone's email",
   "user.profile_edit": "edited a member's profile", "roadmap.create": "created a roadmap", "problem.stage": "moved a Problem Lab challenge",
   "submission.review": "reviewed a submission", "team.moderate": "moderated a team", "taxonomy.change": "changed categories and tags",
   "chapter.create": "added a chapter", "chapter.update": "edited a chapter", "chapter.member.add": "added a chapter member", "chapter.member.remove": "removed a chapter member",

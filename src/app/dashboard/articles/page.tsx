@@ -36,7 +36,7 @@ export default async function MyArticles() {
                   <td><span className={`chip ${p.status === "published" ? "on" : ""}`}>{p.status}</span></td>
                   <td>{p.viewCount}</td>
                   <td>{p._count.comments}</td>
-                  <td className="small muted">{p.updatedAt.toLocaleDateString("en-IN", { dateStyle: "medium" })}</td>
+                  <td className="small muted">{p.updatedAt.toLocaleDateString("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" })}</td>
                   <td>{p.status !== "removed" && <Link href={`/insights/edit/${p.id}`} className="link">Edit</Link>}</td>
                 </tr>
               ))}
