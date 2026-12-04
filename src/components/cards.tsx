@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CaretDown } from "@phosphor-icons/react/ssr";
 import type { PostCard as PostCardData } from "@/server/posts";
 import type { ResourceItem } from "@/server/resources";
 import { Avatar, Cover, DifficultyChip, fmtDate } from "./ui/misc";
@@ -27,27 +28,26 @@ export function PostCard({ post }: { post: PostCardData }) {
 export function ResourceCard({ r }: { r: ResourceItem }) {
   return (
     <article className="resource-card">
-      <p className="res-meta">{[r.topic, r.difficulty.charAt(0).toUpperCase() + r.difficulty.slice(1), r.readMinutes ? `${r.readMinutes} min` : null].filter(Boolean).join(" · ")}</p>
       <h3 className="resource-title">
         <a href={r.url} target="_blank" rel="noopener noreferrer">{r.title}<span className="resource-external" aria-hidden="true">↗</span></a>
       </h3>
-      <p className="res-by">{r.publisher}{r.publishedOn ? ` · ${fmtDate(r.publishedOn)}` : ""}</p>
-      <p className="res-sum">{r.summary}</p>
-      {r.whyRead && <p className="res-why">{r.whyRead}</p>}
+      <details className="res-details">
+        <summary aria-label={`Show details for ${r.title}`} title="Show resource details"><CaretDown size={16} aria-hidden="true" /></summary>
+        <div className="res-details-body">
+          <p className="res-meta">{[r.topic, r.difficulty.charAt(0).toUpperCase() + r.difficulty.slice(1), r.readMinutes ? `${r.readMinutes} min` : null].filter(Boolean).join(" · ")}</p>
+          <p className="res-by">{r.publisher}{r.publishedOn ? ` · ${fmtDate(r.publishedOn)}` : ""}</p>
+          <p className="res-sum">{r.summary}</p>
+          {r.whyRead && <p className="res-why">{r.whyRead}</p>}
+        </div>
+      </details>
     </article>
   );
 }
 
-type RoadmapLite = { slug: string; title: string; description: string; topic: string; difficulty: string; estimatedHours: number | null; stages: number; topics: number; done: number; saved: boolean };
+type RoadmapLite = { slug: string; title: string; description: string; topic: string; difficulty: string; estimatedHours: number | null; stages: number; topics: number };
 
-/**
- * A roadmap as a route: topic, the level meter, then a line of stops (one per stage) that fills
- * with your progress. The whole card is the link.
- */
+/** A read-only roadmap card with its topic, level, and stage counts. */
 export function RoadmapCard({ r }: { r: RoadmapLite }) {
-  const pct = r.topics ? Math.round((r.done / r.topics) * 100) : 0;
-  const started = r.saved || r.done > 0;
-  const stops = Math.max(1, Math.min(r.stages, 8));
   return (
     <article className="rm-card">
       <div className="rm-top">
@@ -56,12 +56,9 @@ export function RoadmapCard({ r }: { r: RoadmapLite }) {
       </div>
       <h3 className="rm-title"><Link href={`/learn/${r.slug}`} className="rm-link">{r.title}</Link></h3>
       <p className="rm-desc">{r.description}</p>
-      <div className="rm-route" aria-hidden="true" style={{ ["--fill" as string]: `${pct}%` }}>
-        {Array.from({ length: stops }, (_, k) => <i key={k} data-on={pct >= ((k + 1) / stops) * 100 ? "" : undefined} />)}
-      </div>
       <div className="rm-foot">
         <span>{r.stages} {r.stages === 1 ? "stage" : "stages"} · {r.topics} {r.topics === 1 ? "topic" : "topics"}{r.estimatedHours ? ` · ~${r.estimatedHours} h` : ""}</span>
-        {started ? <span className="rm-pct" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Your progress">{pct}%</span> : <span className="rm-go" aria-hidden="true">→</span>}
+        <span className="rm-go" aria-hidden="true">→</span>
       </div>
     </article>
   );

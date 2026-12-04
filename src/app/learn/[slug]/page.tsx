@@ -21,9 +21,12 @@ export default async function RoadmapPage({ params }: { params: Promise<{ slug: 
   const viewer = await getViewer();
   const r = await getRoadmap(viewer, slug);
   if (!r) notFound();
-  const topics = r.stages.flatMap((s) => s.topics);
-  const done = topics.filter((t) => t.done).length;
-  const resumeId = r.lastTopicId && topics.find((t) => t.id === r.lastTopicId && !t.done)?.id ? r.lastTopicId : topics.find((t) => !t.done)?.id ?? null;
+  const stages = r.stages.map(({ id, title, description, topics }) => ({
+    id, title, description,
+    topics: topics.map(({ id: topicId, title: topicTitle, description: topicDescription, estimatedMinutes, resources }) => ({
+      id: topicId, title: topicTitle, description: topicDescription, estimatedMinutes, resources,
+    })),
+  }));
   return (
     <>
       {r.status === "published" && <JsonLd data={{
@@ -47,22 +50,11 @@ export default async function RoadmapPage({ params }: { params: Promise<{ slug: 
         <div className="row" style={{ marginBottom: 28 }}>
           <DifficultyChip level={r.difficulty} />
           {r.estimatedHours && <span className="chip">~{r.estimatedHours} hours</span>}
-          <span className="chip">{r.stages.length} stages · {topics.length} topics</span>
+          <span className="chip">{r.stages.length} stages · {stages.reduce((n, stage) => n + stage.topics.length, 0)} topics</span>
           {r.division && <span className="chip">{r.division.name}</span>}
         </div>
         {r.prerequisites && <p className="muted"><b style={{ color: "var(--fg)" }}>Prerequisites:</b> {r.prerequisites}</p>}
-        <RoadmapView
-          roadmapId={r.id}
-          stages={JSON.parse(JSON.stringify(r.stages))}
-          signedIn={!!viewer}
-          canTrack={!!viewer?.perms.has("library.save")}
-          saved={r.saved}
-          goal={r.goal}
-          targetDate={r.targetDate ? new Date(r.targetDate).toISOString().slice(0, 10) : ""}
-          resumeId={resumeId}
-          initialDone={done}
-          published={r.status === "published"}
-        />
+        <RoadmapView stages={JSON.parse(JSON.stringify(stages))} />
       </div>
     </>
   );

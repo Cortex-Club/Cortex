@@ -3,7 +3,6 @@ import Image from "next/image";
 import { ArrowRight, ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
 import { getViewer } from "@/lib/auth";
 import { listResources } from "@/server/resources";
-import { listRoadmaps } from "@/server/roadmaps";
 import { cachedAnonResources, cachedAnonRoadmaps, cachedCurrentTeam, cachedDivisions, cachedMemberCount, cachedMemories, cachedPosts, cachedSetting, cachedUpcomingEvents } from "@/server/public-data";
 import { isPlaceholder } from "@/lib/constants";
 import { Avatar, fmtDate } from "@/components/ui/misc";
@@ -36,7 +35,7 @@ export default async function Home() {
     cachedPosts({ take: 3 }),
     // Signed-in visitors see their own progress and access, so only anonymous views come from the shared cache.
     viewer ? listResources({ featured: true, take: 3 }, viewer.id) : cachedAnonResources({ featured: true, take: 3 }),
-    viewer ? listRoadmaps(viewer, { take: 3 }) : cachedAnonRoadmaps({ take: 3 }),
+    cachedAnonRoadmaps({ take: 3 }),
     cachedMemberCount(),
     cachedUpcomingEvents(4), // a calendar: strictly by date
     cachedMemories(8),

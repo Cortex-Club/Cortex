@@ -16,8 +16,7 @@ const PER_PAGE = 12;
 export default async function LearnPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const viewer = await getViewer();
-  const roadmaps = await listRoadmaps(viewer);
-  const mine = roadmaps.filter((r) => r.saved || r.done > 0);
+  const roadmaps = await listRoadmaps(null);
   const canManage = !!viewer && (viewer.perms.has("roadmap.manage") || (viewer.perms.has("roadmap.manage_division") && viewer.isLead));
 
   // ponytail: filtered in memory; the published list is small. Move into the query if it grows past a few hundred.
@@ -44,15 +43,9 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
     <>
       <PageHead kind="learning" eyebrow="Learning Hub" title="Learning roadmaps"
         actions={canManage ? <Link href="/learn/manage" className="btn">Manage roadmaps</Link> : undefined}>
-        Ordered stages with the best reading, video, documentation and practice for each topic. Anyone can follow along; sign in to save roadmaps and track your progress.
+        Ordered stages with reading, video, documentation and practice for each topic. Browse the material and follow each roadmap at your own pace.
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
-        {mine.length > 0 && !filtered && (
-          <section className="rm-section" aria-labelledby="mine">
-            <h2 id="mine" className="rm-heading">Continue learning</h2>
-            <div className="grid c3">{mine.map((r) => <RoadmapCard key={r.id} r={r} />)}</div>
-          </section>
-        )}
         <FilterForm action="/learn" active={!!(sp.q || sp.topic || sp.level)}>
           <div className="field grow"><label htmlFor="q">Search</label><input id="q" className="input" name="q" defaultValue={sp.q} placeholder="Python, transformers, statistics…" /></div>
           <div className="field"><label htmlFor="level">Level</label>
