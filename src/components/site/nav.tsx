@@ -10,12 +10,12 @@ const PRIMARY = [
   { href: "/#about", label: "About" },
   { href: "/events", label: "Events" },
   { href: "/insights", label: "Article" },
-  { href: "/team", label: "Team" },
+  { href: "/team", label: "CORTEX Team" },
 ];
 const EXPLORE = [
   { href: "/research", label: "Research Radar", note: "Curated papers and write-ups" },
   { href: "/learn", label: "Learning Hub", note: "Structured roadmaps" },
-  { href: "/teams", label: "Teams", note: "Find people to build with" },
+  { href: "/teams", label: "Project Teams", note: "Find people to build with" },
   { href: "/members", label: "Members", note: "The member directory" },
   { href: "/memories", label: "Memories", note: "Photos from our events" },
 ];
