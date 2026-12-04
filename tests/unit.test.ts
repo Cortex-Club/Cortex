@@ -16,12 +16,12 @@ import { base32Decode, base32Encode, totpAt, verifyTotp } from "@/lib/totp";
 import { z } from "zod";
 import { checkAnswer } from "@/server/profile-update";
 import { body, errorHandler, originGuard, type Env } from "@/server/core";
-import { hostMatches } from "@/server/routes/problems";
 import { AVATAR_PRESETS } from "@/lib/avatars";
 import { avatarSource, sniffImage, stripMetadata } from "@/server/media";
 import sharp from "sharp";
 
 import { databaseSsl } from "@/lib/db";
+import { parseGitHubCalendar } from "@/server/github-contributions";
 
 const viewer = (over: Omit<Partial<Viewer>, "perms"> & { perms?: string[] } = {}): Viewer => ({
   id: "u1", email: "v@example.com", name: "V", slug: "v", avatarUrl: null, emailVerified: true, suspended: false, membership: "approved",
@@ -280,13 +280,21 @@ describe("field encryption", () => {
   });
 });
 
-describe("hostMatches", () => {
-  it("accepts the host and its subdomains, rejects look-alikes", () => {
-    expect(hostMatches("https://github.com/a/b", "github.com")).toBe(true);
-    expect(hostMatches("https://www.github.com/a", "github.com")).toBe(true);
-    expect(hostMatches("https://gist.github.com/a", "github.com")).toBe(true);
-    expect(hostMatches("https://evilgithub.com/a", "github.com")).toBe(false);
-    expect(hostMatches("https://github.com.evil.io/a", "github.com")).toBe(false);
+describe("GitHub contribution calendar", () => {
+  it("parses dated contribution levels and counts from the public calendar", () => {
+    const cells = Array.from({ length: 210 }, (_, i) => {
+      const date = new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10);
+      const count = i % 8;
+      return `<td id="day-${i}" class="ContributionCalendar-day" data-date="${date}" data-level="${i % 5}"></td><tool-tip for="day-${i}">${count} contributions on ${date}</tool-tip>`;
+    }).join("");
+    const calendar = parseGitHubCalendar(cells, "cortex-member");
+    expect(calendar?.days).toHaveLength(210);
+    expect(calendar?.days[0]).toMatchObject({ date: "2026-01-01", level: 0, contributions: 0 });
+    expect(calendar?.total).toBe(Array.from({ length: 210 }, (_, i) => i % 8).reduce((a, b) => a + b, 0));
+  });
+
+  it("does not render a calendar when GitHub markup is incomplete", () => {
+    expect(parseGitHubCalendar("<td class=\"unrelated\"></td>", "cortex-member")).toBeNull();
   });
 });
 

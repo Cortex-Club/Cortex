@@ -1,18 +1,16 @@
 import Link from "next/link";
-import { STAGE_LABEL } from "@/lib/constants";
 import type { PostCard as PostCardData } from "@/server/posts";
 import type { ResourceItem } from "@/server/resources";
-import type { ProblemCard as ProblemCardData } from "@/server/problems";
 import { Avatar, Cover, DifficultyChip, fmtDate } from "./ui/misc";
 
 export function PostCard({ post }: { post: PostCardData }) {
   return (
     <article className="card hover post-card">
-      <Link href={`/insights/${post.slug}`} aria-label={post.title}>
-        <Cover src={post.coverUrl} alt={`${post.title} cover image`} label={post.category?.name} seed={post.slug} />
-      </Link>
+      {post.coverUrl && <Link href={`/insights/${post.slug}`} aria-label={post.title}>
+        <Cover src={post.coverUrl} alt={`${post.title} cover image`} />
+      </Link>}
       <div className="meta">
-        {post.category && post.coverUrl && <span className="label-mono">{post.category.name}</span>}
+        {post.category && <span className="label-mono">{post.category.name}</span>}
         <span>{fmtDate(post.publishedAt)}</span>
       </div>
       <h3><Link href={`/insights/${post.slug}`}>{post.title}</Link></h3>
@@ -36,28 +34,6 @@ export function ResourceCard({ r }: { r: ResourceItem }) {
       <p className="res-by">{r.publisher}{r.publishedOn ? ` · ${fmtDate(r.publishedOn)}` : ""}</p>
       <p className="res-sum">{r.summary}</p>
       {r.whyRead && <p className="res-why">{r.whyRead}</p>}
-    </article>
-  );
-}
-
-export function ProblemCard({ p }: { p: ProblemCardData }) {
-  return (
-    <article className="card hover prob-card" data-stage={p.stage}>
-      <div className="meta">
-        <span className="stage-mark" data-stage={p.stage}>{STAGE_LABEL[p.stage]}</span>
-        <DifficultyChip level={p.difficulty} />
-      </div>
-      <h3 style={{ margin: 0 }}><Link href={`/problems/${p.slug}`}>{p.title}</Link></h3>
-      <p className="small muted" style={{ margin: 0 }}>{p.summary}</p>
-      <div className="chips">{p.concepts.slice(0, 3).map((c) => <span key={c} className="chip">{c}</span>)}</div>
-      <div className="meta" style={{ marginTop: "auto" }}>
-        {/* Zero counts read as "nobody wants this": say what is true and inviting instead. */}
-        {[
-          p.interested ? `${p.interested} interested` : null,
-          p.teams ? `${p.teams} ${p.teams === 1 ? "team" : "teams"}` : null,
-          p.deadline ? `due ${fmtDate(p.deadline)}` : null,
-        ].filter(Boolean).join(" · ") || (p.stage === "open" ? "Open for teams" : null)}
-      </div>
     </article>
   );
 }

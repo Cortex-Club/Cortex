@@ -1,23 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getViewer } from "@/lib/auth";
-import { categoriesWithCounts, listPosts, popularTags } from "@/server/posts";
+import { listPosts, popularTags } from "@/server/posts";
 import { PostCard } from "@/components/cards";
 import { Empty, FilterForm, Pagination } from "@/components/ui/misc";
 import { PageHead } from "@/components/ui/page-head";
 
-export const metadata: Metadata = { title: "Insights", description: "Technical articles from CORTEX members on AI, machine learning and systems." };
+export const metadata: Metadata = { title: "Articles", description: "Technical articles from CORTEX members on AI, machine learning and systems." };
 export const dynamic = "force-dynamic";
 
 type SP = { q?: string; category?: string; tag?: string; page?: string };
 
-export default async function InsightsPage({ searchParams }: { searchParams: Promise<SP> }) {
+export default async function ArticlesPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const viewer = await getViewer();
   const page = Number(sp.page) || 1;
-  const [res, cats, tags, featured] = await Promise.all([
+  const [res, tags, featured] = await Promise.all([
     listPosts({ q: sp.q, category: sp.category, tag: sp.tag, page }),
-    categoriesWithCounts(),
     popularTags(),
     page === 1 && !sp.q && !sp.category && !sp.tag ? listPosts({ featured: true, take: 2 }) : Promise.resolve(null),
   ]);
@@ -30,8 +29,8 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
     <>
       <PageHead
         kind="insights"
-        eyebrow="CORTEX Insights"
-        title="Insights"
+        eyebrow="CORTEX Articles"
+        title="Articles"
         actions={canWrite ? <Link href="/insights/write" className="btn primary">Write an article</Link> : <Link href="/join" className="btn">Write for CORTEX</Link>}
       >
         Technical writing from CORTEX Community members. Anyone can read; Learners can ask questions and reply.
@@ -39,13 +38,7 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
       <div className="container" style={{ paddingBottom: 80 }}>
         <FilterForm action="/insights" active={!!(sp.q || sp.category || sp.tag)}>
           <div className="field grow"><label htmlFor="q">Search</label><input id="q" className="input" name="q" defaultValue={sp.q} placeholder="Search titles and content" /></div>
-          <div className="field">
-            <label htmlFor="category">Category</label>
-            <select id="category" name="category" className="input" defaultValue={sp.category ?? ""}>
-              <option value="">All categories</option>
-              {cats.map((c) => <option key={c.id} value={c.slug}>{c.name} ({c.count})</option>)}
-            </select>
-          </div>
+          {sp.category && <input type="hidden" name="category" value={sp.category} />}
           {sp.tag && <input type="hidden" name="tag" value={sp.tag} />}
         </FilterForm>
 

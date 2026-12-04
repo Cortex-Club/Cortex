@@ -9,11 +9,11 @@ import { CaretDown, List, X } from "@phosphor-icons/react";
 const PRIMARY = [
   { href: "/#about", label: "About" },
   { href: "/events", label: "Events" },
-  { href: "/team", label: "Team" },
+  { href: "/insights", label: "Article" },
+  { href: "/research", label: "Research Radar" },
 ];
 const EXPLORE = [
-  { href: "/insights", label: "Insights", note: "Writing from members" },
-  { href: "/research", label: "Research Radar", note: "Curated papers and write-ups" },
+  { href: "/team", label: "Team", note: "Meet the people who run CORTEX" },
   { href: "/learn", label: "Learning Hub", note: "Structured roadmaps" },
   { href: "/teams", label: "Teams", note: "Find people to build with" },
   { href: "/members", label: "Members", note: "The member directory" },

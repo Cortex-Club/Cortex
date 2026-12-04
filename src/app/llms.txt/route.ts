@@ -21,7 +21,7 @@ export async function GET() {
     "",
     `Also known as: ${OTHER_NAMES.join(", ")}. All of these names mean this one society. It is not related to other companies or products named Cortex.`,
     "",
-    "Anyone can create a free Learner account to follow learning roadmaps, use research resources, solve challenges and register for events. Community membership is a separate, selective pathway with auditions; applications open between sessions or when a position becomes vacant.",
+    "Anyone can create a free Learner account to follow learning roadmaps, use research resources, join discussions and register for events. Community membership is a separate, selective pathway with auditions; applications open between sessions or when a position becomes vacant.",
     "",
     ...section("Official profiles", [`- [Website](${base})`, ...PROFILES.map((p) => `- [${p.label}](${p.url})`)]),
     ...section("Main pages", [
@@ -29,8 +29,7 @@ export async function GET() {
       line("/events", "Events", "talks, workshops and society sessions"),
       line("/learn", "Learning Hub", "structured learning roadmaps for AI and machine learning"),
       line("/research", "Research", "curated external research and technical reading, linked to original sources"),
-      line("/problems", "Challenges", "member-proposed AI and ML challenges, solo or in a team"),
-      line("/insights", "Insights", "technical articles by members on AI, machine learning and systems"),
+      line("/insights", "Articles", "technical articles by members on AI, machine learning and systems"),
       line("/teams", "Teams", "project teams, what they are building and open roles"),
       line("/members", "Members", "the member directory"),
       line("/team", "Team", "the people who run CORTEX and their roles"),

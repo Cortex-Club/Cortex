@@ -1,6 +1,6 @@
 /**
  * Local-only demo content so pages can be judged with realistic data (npm run db:seed:demo):
- * members with profiles, upcoming events, Problem Lab challenges, project teams and a few articles.
+ * members with profiles, upcoming events, project teams and a few articles.
  * Safe to re-run (everything is upserted by slug/email). Refuses to run against anything but a local database.
  */
 import { db } from "../src/lib/db";
@@ -32,33 +32,20 @@ const EVENTS = [
   { title: "Paper reading: Chinchilla scaling laws", category: "Reading group", d: 9, venue: "Seminar Hall 2", capacity: 40,
     summary: "We read and argue about compute-optimal training. Read the abstract before you come.", agenda: ["Context", "Walk-through", "Discussion"] },
   { title: "Inter-college hackathon kickoff", category: "Hackathon", d: 15, venue: "Main Auditorium", capacity: 200, featured: true,
-    summary: "48 hours, teams of four, real problems from the Problem Lab. Mentors from industry on site.", agenda: ["Opening", "Problem reveal", "Team formation"] },
+    summary: "48 hours, teams of four, real-world AI challenges and industry mentors on site.", agenda: ["Opening", "Project briefs", "Team formation"] },
   { title: "Career talk: from intern to ML engineer", category: "Talk", d: 21, venue: "Online", capacity: null,
     summary: "An alumna on what interviews actually test, and the projects that got her hired.", agenda: ["Talk", "Live Q&A"] },
   { title: "Git and GitHub for your first open-source PR", category: "Workshop", d: 28, venue: "Lab 1, IT Block", capacity: 50,
     summary: "Fork, branch, commit, open a pull request, survive code review. Bring a laptop.", agenda: ["Git basics", "Your first PR", "Review etiquette"] },
-  { title: "Demo day: Problem Lab teams present", category: "Showcase", d: 40, venue: "Seminar Hall 1", capacity: 120,
+  { title: "Project demo day: CORTEX teams present", category: "Showcase", d: 40, venue: "Seminar Hall 1", capacity: 120,
     summary: "Teams show what they built this term. Vote for the people's choice award.", agenda: ["Demos", "Judging", "Awards"] },
 ];
 
-const PROBLEMS = [
-  { title: "Detect drift in streaming sensor data", difficulty: "Intermediate", stage: "in_progress", skills: ["python", "statistics"], concepts: ["drift", "time series"],
-    description: "Build a detector that flags when a live data stream stops looking like its training data, and explains why." },
-  { title: "Hindi-English code-mixed sentiment", difficulty: "Advanced", stage: "interested", skills: ["pytorch", "nlp"], concepts: ["multilingual", "transformers"],
-    description: "Classify sentiment in tweets that switch between Hindi and English mid-sentence." },
-  { title: "Campus timetable clash finder", difficulty: "Beginner", stage: "open", skills: ["python", "sql"], concepts: ["constraint solving"],
-    description: "Find room and teacher clashes in the department timetable and suggest the smallest fix." },
-  { title: "Run a speech model on a Raspberry Pi", difficulty: "Intermediate", stage: "open", skills: ["tinyml", "python"], concepts: ["quantisation", "edge ai"],
-    description: "Get keyword spotting working offline on a Pi with under 200 ms latency." },
-  { title: "Search our own lecture notes (RAG)", difficulty: "Intermediate", stage: "completed", skills: ["typescript", "embeddings"], concepts: ["rag", "retrieval"],
-    description: "Answer questions from course PDFs with citations to the exact page." },
-];
-
 const TEAMS = [
-  { name: "Driftwatch", problem: 0, status: "recruiting", skills: ["python", "statistics"], positions: 2, members: [0, 5], description: "Catching data drift before it quietly breaks a model." },
-  { name: "Code-Mix Crew", problem: 1, status: "recruiting", skills: ["pytorch", "nlp"], positions: 1, members: [3, 8, 9], description: "Sentiment for the way people actually type." },
-  { name: "Pi Listener", problem: 3, status: "active", skills: ["tinyml", "c"], positions: 0, members: [10, 6], description: "Offline keyword spotting on a ₹4,000 board." },
-  { name: "NoteSearch", problem: 4, status: "completed", skills: ["typescript", "rag"], positions: 0, members: [8, 1, 7], description: "Ask your syllabus a question, get the page number." },
+  { name: "Driftwatch", objective: "Build a monitoring workflow that catches data drift before it quietly affects model quality.", status: "recruiting", skills: ["python", "statistics"], positions: 2, members: [0, 5], description: "Catching data drift before it quietly breaks a model." },
+  { name: "Code-Mix Crew", objective: "Evaluate sentiment models on everyday Hindi-English code-mixed writing.", status: "recruiting", skills: ["pytorch", "nlp"], positions: 1, members: [3, 8, 9], description: "Sentiment for the way people actually type." },
+  { name: "Pi Listener", objective: "Run offline keyword spotting on a low-power Raspberry Pi.", status: "active", skills: ["tinyml", "c"], positions: 0, members: [10, 6], description: "Offline keyword spotting on a ₹4,000 board." },
+  { name: "NoteSearch", objective: "Retrieve lecture notes with answers grounded in exact source pages.", status: "completed", skills: ["typescript", "rag"], positions: 0, members: [8, 1, 7], description: "Ask your syllabus a question, get the page number." },
 ];
 
 const POSTS = [
@@ -95,20 +82,12 @@ async function main() {
       published: true, featured: !!e.featured, showAttendeeCount: true, createdById: admin.id } });
   }
 
-  const problems = [];
-  for (const [i, p] of PROBLEMS.entries()) {
-    const slug = p.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    problems.push(await db.problem.upsert({ where: { slug }, update: {}, create: {
-      slug, title: p.title, description: p.description, difficulty: p.difficulty, stage: p.stage, approval: "approved",
-      skills: j(p.skills), concepts: j(p.concepts), whyMatters: "A real problem someone on campus has today.", suggestedById: users[i].id } }));
-  }
-
   for (const t of TEAMS) {
     const slug = t.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
     const lead = users[t.members[0]];
     await db.team.upsert({ where: { slug }, update: {}, create: {
-      slug, name: t.name, description: t.description, objective: PROBLEMS[t.problem].description, skills: j(t.skills), positions: t.positions,
-      maxSize: t.members.length + t.positions, status: t.status, problemId: problems[t.problem].id, creatorId: lead.id,
+      slug, name: t.name, description: t.description, objective: t.objective, skills: j(t.skills), positions: t.positions,
+      maxSize: t.members.length + t.positions, status: t.status, creatorId: lead.id,
       members: { create: t.members.map((m, k) => ({ userId: users[m].id, role: k === 0 ? "lead" : "member" })) } } });
   }
 
@@ -119,7 +98,7 @@ async function main() {
       slug, title: p.title, excerpt: p.excerpt, content: `${p.excerpt}\n\nThis is demo content for local development.`, status: "published",
       authorId: users[p.by].id, categoryId: cats[p.cat] ?? null, publishedAt: days(-3 - i * 5) } });
   }
-  console.log(`Demo content ready: ${PEOPLE.length} members, ${EVENTS.length} events, ${PROBLEMS.length} problems, ${TEAMS.length} teams, ${POSTS.length} articles.`);
+  console.log(`Demo content ready: ${PEOPLE.length} members, ${EVENTS.length} events, ${TEAMS.length} teams, ${POSTS.length} articles.`);
 }
 
 main().finally(() => db.$disconnect());

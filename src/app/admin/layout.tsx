@@ -13,10 +13,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const v = await getViewer();
   if (!v) redirect("/login?next=/admin");
   if (!hasAdminAccess(v)) notFound();
-  const [apps, reports, problems] = await Promise.all([
+  const [apps, reports] = await Promise.all([
     v.perms.has("membership.review") ? db.membershipApplication.count({ where: { status: "pending" } }) : 0,
     v.perms.has("discussion.moderate") ? db.report.count({ where: { status: "open" } }) : 0,
-    v.perms.has("problem.approve") ? db.problem.count({ where: { approval: "pending" } }) : 0,
   ]);
   const p = (k: string) => v.perms.has(k);
   const items: (NavItem | null)[] = [
@@ -31,7 +30,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     p("taxonomy.manage") ? { href: "/admin/taxonomy", label: "Categories & tags" } : null,
     p("resource.curate") ? { href: "/admin/research", label: "Research Radar" } : null,
     p("roadmap.manage") ? { href: "/learn/manage", label: "Roadmaps" } : null,
-    p("problem.approve") ? { href: "/admin/problems", label: "Problem Lab", count: problems } : null,
     p("team.moderate") ? { href: "/admin/teams", label: "Teams & projects" } : null,
     { group: "Website" },
     p("site.manage") ? { href: "/admin/website", label: "Homepage & divisions" } : null,

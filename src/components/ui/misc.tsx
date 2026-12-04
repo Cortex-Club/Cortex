@@ -2,7 +2,6 @@ import Link from "next/link";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { initials } from "@/lib/utils";
-import { MazeC } from "@/components/brand/logo";
 export { FilterForm } from "./filter-form";
 
 export function Avatar({ name, src, size }: { name: string; src?: string | null; size?: "md" | "lg" | "xl" }) {
@@ -14,21 +13,10 @@ export function Avatar({ name, src, size }: { name: string; src?: string | null;
   );
 }
 
-/**
- * A post's cover image. Without one, a generated cover: one of four quiet tones picked from `seed`, with the
- * category set once in mono, so a page of posts never turns into a wall of identical grey boxes.
- */
-export function Cover({ src, alt = "", label, seed = "" }: { src?: string | null; alt?: string; label?: string | null; seed?: string }) {
+export function Cover({ src, alt = "" }: { src?: string | null; alt?: string }) {
   const localMedia = !!src && src.startsWith("/media/");
   if (src) return <div className="cover">{localMedia ? <Image src={src} alt={alt} fill sizes="(max-width: 700px) 100vw, 33vw" /> : <img src={src} alt={alt} loading="lazy" />}</div>;
-  let h = 0;
-  for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return (
-    <div className="cover cover-gen" data-p={h % 4} aria-hidden="true">
-      {label && <span className="cover-label">{label}</span>}
-      <MazeC className="cover-mark" />
-    </div>
-  );
+  return null;
 }
 
 /** Difficulty as a plain mono word: a bar meter beside it was decoration, not information. */

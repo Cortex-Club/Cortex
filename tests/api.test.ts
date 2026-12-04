@@ -31,7 +31,6 @@ d("CORTEX API", () => {
       expect((await v.get("/api/posts")).status).toBe(200);
       expect((await v.get("/api/resources")).status).toBe(200);
       expect((await v.get("/api/roadmaps")).status).toBe(200);
-      expect((await v.get("/api/problems")).status).toBe(200);
       expect((await v.get("/api/members")).status).toBe(200);
       expect((await v.post("/api/posts", { title: "Hello world", content: "x" })).status).toBe(401);
       expect((await v.get("/api/admin/stats")).status).toBe(401);
@@ -128,7 +127,6 @@ d("CORTEX API", () => {
     it("registered users cannot use member or admin features", async () => {
       const bob = await registerVerified("Bob Reg");
       expect((await bob.c.post("/api/posts", { title: "Not allowed", content: "x", status: "draft" })).status).toBe(403);
-      expect((await bob.c.post("/api/problems", { title: "Not allowed title", description: "x".repeat(50), difficulty: "beginner" })).status).toBe(403);
       expect((await bob.c.post("/api/teams", { name: "Nope team", description: "x".repeat(30) })).status).toBe(403);
       for (const p of ["/api/admin/stats", "/api/admin/users", "/api/admin/applications", "/api/admin/audit", "/api/admin/reports", "/api/admin/posts"]) {
         expect((await bob.c.get(p)).status, p).toBe(403);
@@ -141,7 +139,6 @@ d("CORTEX API", () => {
       const m = await makeMember(admin, "Mem Ber");
       expect((await m.c.get("/api/admin/stats")).status).toBe(403);
       expect((await m.c.post("/api/admin/resources", {})).status).toBe(403);
-      expect((await m.c.post("/api/admin/problems/x/decision", { decision: "approve" })).status).toBe(403);
       expect((await m.c.post("/api/roadmaps", { title: "Mine", description: "A roadmap description", topic: "x", difficulty: "beginner", stages: [] })).status).toBe(403);
     });
 
@@ -149,7 +146,7 @@ d("CORTEX API", () => {
     // Sent with an empty body and placeholder ids: the access check must refuse before validation or lookups run.
     it("every admin API route and admin page refuses visitors, registered users and members", async () => {
       const routes: [string, string][] = [];
-      const mounts: Record<string, [string, string]> = { admin: ["admin.ts", ""], adminResources: ["resources.ts", "/resources"], adminProblems: ["problems.ts", "/problems"], adminTeams: ["teams.ts", "/teams"], adminEvents: ["events.ts", "/events"] };
+      const mounts: Record<string, [string, string]> = { admin: ["admin.ts", ""], adminResources: ["resources.ts", "/resources"], adminTeams: ["teams.ts", "/teams"], adminEvents: ["events.ts", "/events"] };
       for (const [router, [file, prefix]] of Object.entries(mounts)) {
         const src = readFileSync(`src/server/routes/${file}`, "utf8");
         for (const [, method, path] of src.matchAll(new RegExp(`^${router}\\.(get|post|put|patch|delete)\\("([^"]+)"`, "gm"))) {
@@ -638,29 +635,14 @@ d("CORTEX API", () => {
     });
   });
 
-  describe("Problem Lab & teams", () => {
-    it("moderates suggestions, tracks the lifecycle, and runs team requests", async () => {
-      const alice = await makeMember(admin, "Alice Lab");
-      const carol = await makeMember(admin, "Carol Lab");
-      const reg = await registerVerified("Reg Lab");
+  describe("teams", () => {
+    it("runs team requests and invitations", async () => {
+      const alice = await makeMember(admin, "Alice Team");
+      const carol = await makeMember(admin, "Carol Team");
+      const reg = await registerVerified("Reg Team");
 
-      const p = await alice.c.post("/api/problems", { title: `Detect drift in streaming data ${uniq()}`, description: "Build a detector that flags distribution shift in a stream of tabular events.", difficulty: "intermediate", concepts: ["drift"], skills: ["python"] });
-      expect(p.status).toBe(200);
-      expect(p.data.approval).toBe("pending");
-      expect((await new Client().get(`/api/problems`)).data.items.some((x: any) => x.id === p.data.id)).toBe(false);
-      expect((await carol.c.post(`/api/problems/${p.data.id}/interest`)).status).toBe(404); // not approved yet
-      expect((await carol.c.post(`/api/admin/problems/${p.data.id}/decision`, { decision: "approve" })).status).toBe(403);
-      expect((await admin.post(`/api/admin/problems/${p.data.id}/decision`, { decision: "approve" })).status).toBe(200);
-      expect((await new Client().get(`/api/problems`)).data.items.some((x: any) => x.id === p.data.id)).toBe(true);
-
-      expect((await reg.c.post(`/api/problems/${p.data.id}/interest`)).status).toBe(403); // registered, not a member
-      expect((await carol.c.post(`/api/problems/${p.data.id}/interest`)).data.interested).toBe(true);
-      expect((await new Client().get("/api/problems?stage=interested")).data.items.some((x: any) => x.id === p.data.id)).toBe(true);
-      expect((await reg.c.post(`/api/problems/${p.data.id}/save`)).data.saved).toBe(true); // any registered user can save
-
-      const t = await carol.c.post("/api/teams", { name: `Drift Hunters ${uniq()}`, description: "A team to build and evaluate drift detectors.", problemId: p.data.id, skills: ["python"], positions: 2, maxSize: 3 });
+      const t = await carol.c.post("/api/teams", { name: `Drift Hunters ${uniq()}`, description: "A team to build and evaluate streaming data systems.", objective: "Detect distribution shifts before they affect model quality.", skills: ["python"], positions: 2, maxSize: 3 });
       expect(t.status).toBe(200);
-      expect((await new Client().get(`/api/problems?stage=in_progress`)).data.items.some((x: any) => x.id === p.data.id)).toBe(true);
 
       // join request → lead accepts
       expect((await reg.c.post(`/api/teams/${t.data.id}/requests`, { message: "hi" })).status).toBe(403);
@@ -691,16 +673,6 @@ d("CORTEX API", () => {
       expect((await carol.c.del(`/api/teams/${t.data.id}/members/${dave.id}`)).status).toBe(200);
       expect((await alice.c.del(`/api/teams/${t.data.id}/members/${alice.id}`)).status).toBe(200); // leaving
 
-      // submission & review → completed
-      const bad = await carol.c.post(`/api/problems/${p.data.id}/submissions`, { repoUrl: "https://evil.example/x", summary: "x".repeat(30) });
-      expect(bad.status).toBe(422);
-      const sub = await carol.c.post(`/api/problems/${p.data.id}/submissions`, { repoUrl: "https://github.com/example/drift", summary: "A detector using KS tests with a sliding window.", teamId: t.data.id });
-      expect(sub.status).toBe(200);
-      expect((await alice.c.post(`/api/problems/${p.data.id}/submissions`, { repoUrl: "https://github.com/example/x", summary: "y".repeat(30), teamId: t.data.id })).status).toBe(403); // not on the team any more
-      expect((await carol.c.post(`/api/admin/problems/submissions/${sub.data.id}/review`, { status: "accepted" })).status).toBe(403);
-      expect((await admin.post(`/api/admin/problems/submissions/${sub.data.id}/review`, { status: "accepted", complete: true })).status).toBe(200);
-      const done = (await new Client().get("/api/problems?stage=completed")).data.items;
-      expect(done.some((x: any) => x.id === p.data.id)).toBe(true);
     });
   });
 
@@ -902,9 +874,6 @@ d("CORTEX API", () => {
       const team = await a.c.post("/api/teams", { name: `Iso Team ${uniq()}`, description: "A team that only its lead may edit." });
       expect(team.status).toBe(200);
       expect((await b.c.patch(`/api/teams/${team.data.id}`, { name: "Hijacked team" })).status).toBe(403);
-      // ...and even the lead cannot attach a challenge that was never approved.
-      const pending = await b.c.post("/api/problems", { title: `Unapproved challenge ${uniq()}`, description: "Still waiting for moderator approval before anyone can use it.", difficulty: "beginner" });
-      expect((await a.c.patch(`/api/teams/${team.data.id}`, { problemId: pending.data.id })).status).toBe(422);
     });
 
     it("hides event meeting links and stops registering someone else's account email", async () => {

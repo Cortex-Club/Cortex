@@ -21,17 +21,16 @@ export const admin = router();
 // ───────────── Overview ─────────────
 admin.get("/stats", async (c) => {
   need(c, "user.manage");
-  const [users, members, pending, posts, reports, problems, teams, emailsFailed] = await Promise.all([
+  const [users, members, pending, posts, reports, teams, emailsFailed] = await Promise.all([
     db.user.count(),
     db.user.count({ where: { membershipStatus: "approved" } }),
     db.membershipApplication.count({ where: { status: "pending" } }),
     db.post.count({ where: { status: "published" } }),
     db.report.count({ where: { status: "open" } }),
-    db.problem.count({ where: { approval: "pending" } }),
     db.team.count({ where: { status: { not: "archived" } } }),
     db.emailOutbox.count({ where: { status: "failed" } }),
   ]);
-  return c.json({ users, members, pending, posts, reports, problems, teams, emailsFailed });
+  return c.json({ users, members, pending, posts, reports, teams, emailsFailed });
 });
 
 // ───────────── Users, roles, divisions ─────────────

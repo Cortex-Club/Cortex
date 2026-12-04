@@ -10,21 +10,12 @@ export const ACCOUNT_STATUS = ["active", "suspended"] as const;
 export const DIFFICULTY = ["beginner", "intermediate", "advanced"] as const;
 export const POST_STATUS = ["draft", "published", "removed"] as const;
 export const TEAM_STATUS = ["recruiting", "active", "completed", "archived"] as const;
-export const PROBLEM_STAGES = ["open", "interested", "in_progress", "submitted", "completed"] as const;
 export const RESOURCE_KINDS = ["reading", "video", "docs", "paper", "practice", "project"] as const;
 export const BRANCHES = ["CSE", "CSE (AI & ML)", "CSE (Data Science)", "IT", "ECE", "EE", "ME", "Civil", "Other"] as const;
 export const ACADEMIC_YEARS = ["1st year", "2nd year", "3rd year", "4th year", "Alumni", "Other"] as const;
 export const PROFILE_INTERESTS = ["DSA", "AI", "Backend", "System Design", "Building in Public"] as const;
 
 export type Difficulty = (typeof DIFFICULTY)[number];
-
-export const STAGE_LABEL: Record<string, string> = {
-  open: "Open",
-  interested: "Interested",
-  in_progress: "In progress",
-  submitted: "Submitted",
-  completed: "Completed",
-};
 
 export const DEFAULT_EMAIL_PREFS = { discussions: true, teams: true, announcements: true, moderation: true };
 export type EmailPrefs = typeof DEFAULT_EMAIL_PREFS;
@@ -43,7 +34,7 @@ export const DEFAULT_ABOUT = {
     "Technical articles and discussions",
     "Curated research reading",
     "Structured learning roadmaps",
-    "Problem-solving challenges and team projects",
+    "Collaborative project teams",
   ],
 };
 
@@ -78,7 +69,6 @@ export const DEFAULT_JOIN = {
   applicationsOpen: false,
   benefits: [
     "Write and publish approved technical articles",
-    "Propose challenges for the Problem Lab",
     "Form project teams across different interests and divisions",
     "Collaborate with other CORTEX Community members",
   ],

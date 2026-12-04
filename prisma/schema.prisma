@@ -41,10 +41,6 @@ model User {
   resourceSaves      ResourceBookmark[]
   roadmapSaves       RoadmapSave[]
   topicProgress      TopicProgress[]
-  problemsSuggest    Problem[]               @relation("ProblemSuggester")
-  problemInterest    ProblemInterest[]
-  problemSaves       ProblemSave[]
-  submissions        ProblemSubmission[]
   teamsCreated       Team[]
   teamMemberships    TeamMember[]
   teamRequests       TeamRequest[]           @relation("RequestUser")
@@ -382,7 +378,7 @@ model MembershipApplication {
   @@index([status])
 }
 
-// ───────────────────────── Insights (blog) ─────────────────────────
+// ───────────────────────── Articles & discussions ─────────────────────────
 
 model Category {
   id        String @id @default(cuid())
@@ -638,84 +634,6 @@ model TopicProgress {
   @@index([topicId])
 }
 
-// ───────────────────────── Problem Lab ─────────────────────────
-
-model Problem {
-  id              String              @id @default(cuid())
-  slug            String              @unique
-  title           String
-  description     String
-  whyMatters      String?
-  expectedOutcome String?
-  concepts        String              @default("[]")
-  skills          String              @default("[]")
-  difficulty      String
-  resources       String?
-  deadline        DateTime?
-  direction       String?
-  approval        String              @default("pending") // pending | approved | rejected
-  stage           String              @default("open") // open | interested | in_progress | submitted | completed
-  reviewNote      String?
-  suggestedById   String
-  suggestedBy     User                @relation("ProblemSuggester", fields: [suggestedById], references: [id])
-  interests       ProblemInterest[]
-  saves           ProblemSave[]
-  submissions     ProblemSubmission[]
-  teams           Team[]
-  createdAt       DateTime            @default(now())
-  updatedAt       DateTime            @updatedAt
-
-  @@index([suggestedById])
-  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin)
-  @@index([description(ops: raw("gin_trgm_ops"))], type: Gin)
-  @@index([concepts(ops: raw("gin_trgm_ops"))], type: Gin)
-  @@index([skills(ops: raw("gin_trgm_ops"))], type: Gin)
-}
-
-model ProblemInterest {
-  problemId String
-  userId    String
-  problem   Problem  @relation(fields: [problemId], references: [id], onDelete: Cascade)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-
-  @@id([problemId, userId])
-  @@index([userId])
-}
-
-model ProblemSave {
-  problemId String
-  userId    String
-  problem   Problem  @relation(fields: [problemId], references: [id], onDelete: Cascade)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-
-  @@id([problemId, userId])
-  @@index([userId])
-}
-
-model ProblemSubmission {
-  id         String   @id @default(cuid())
-  problemId  String
-  problem    Problem  @relation(fields: [problemId], references: [id], onDelete: Cascade)
-  userId     String
-  user       User     @relation(fields: [userId], references: [id])
-  teamId     String?
-  team       Team?    @relation(fields: [teamId], references: [id], onDelete: SetNull)
-  repoUrl    String
-  demoUrl    String?
-  summary    String
-  status     String   @default("submitted") // submitted | accepted | changes_requested
-  reviewNote String?
-  reviewerId String?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-
-  @@index([problemId])
-  @@index([teamId])
-  @@index([userId])
-}
-
 // ───────────────────────── Teams ─────────────────────────
 
 model Team {
@@ -730,18 +648,14 @@ model Team {
   status      String              @default("recruiting") // recruiting | active | completed | archived
   repoUrl     String?
   demoUrl     String?
-  problemId   String?
-  problem     Problem?            @relation(fields: [problemId], references: [id], onDelete: SetNull)
   creatorId   String
   creator     User                @relation(fields: [creatorId], references: [id])
   members     TeamMember[]
   requests    TeamRequest[]
-  submissions ProblemSubmission[]
   createdAt   DateTime            @default(now())
   updatedAt   DateTime            @updatedAt
 
   @@index([creatorId])
-  @@index([problemId])
 }
 
 model TeamMember {

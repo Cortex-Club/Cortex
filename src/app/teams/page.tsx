@@ -35,7 +35,6 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
                 <div className="meta"><span className={`chip ${t.status === "recruiting" ? "solid" : "on"}`}>{t.status}</span><span>{t.members}/{t.maxSize} members</span>{t.status === "recruiting" && t.positions > 0 && <span>· {t.positions} open</span>}</div>
                 <h3 style={{ margin: 0 }}><Link href={`/teams/${t.slug}`}>{t.name}</Link></h3>
                 <p className="small muted" style={{ margin: 0 }}>{t.description.length > 160 ? t.description.slice(0, 160) + "…" : t.description}</p>
-                {t.problem && <div className="small">Challenge: <Link className="link" href={`/problems/${t.problem.slug}`}>{t.problem.title}</Link></div>}
                 <div className="chips" style={{ marginTop: "auto" }}>{t.skills.slice(0, 4).map((s) => <span className="chip" key={s}>{s}</span>)}</div>
                 <Link className="btn sm" href={`/teams/${t.slug}`}>{t.status === "recruiting" && t.positions > 0 ? "View team & apply" : "View team"} <span aria-hidden="true">→</span></Link>
               </article>

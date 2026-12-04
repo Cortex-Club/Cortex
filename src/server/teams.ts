@@ -5,21 +5,20 @@ import { parseList } from "@/lib/utils";
 
 // Read queries shared by the API routes and server components (no HTTP concerns here).
 
-export type TeamFilters = { q?: string; status?: string; skill?: string; problem?: string; page?: number; take?: number };
+export type TeamFilters = { q?: string; status?: string; skill?: string; page?: number; take?: number };
 
 export async function listTeams(f: TeamFilters) {
   const where: Prisma.TeamWhereInput = { status: f.status ? f.status : { not: "archived" } };
   if (f.q) where.OR = [{ name: { contains: f.q, mode: "insensitive" } }, { description: { contains: f.q, mode: "insensitive" } }, { objective: { contains: f.q, mode: "insensitive" } }];
   if (f.skill) where.skills = { contains: f.skill, mode: "insensitive" };
-  if (f.problem) where.problem = { slug: f.problem };
   const take = f.take ?? 12;
   const page = Math.max(1, f.page ?? 1);
   const [rows, total] = await Promise.all([
-    db.team.findMany({ where, orderBy: { updatedAt: "desc" }, skip: (page - 1) * take, take, include: { _count: { select: { members: true } }, problem: { select: { slug: true, title: true } } } }),
+    db.team.findMany({ where, orderBy: { updatedAt: "desc" }, skip: (page - 1) * take, take, include: { _count: { select: { members: true } } } }),
     db.team.count({ where }),
   ]);
   return {
-    items: rows.map((t) => ({ id: t.id, slug: t.slug, name: t.name, description: t.description, status: t.status, skills: parseList(t.skills), positions: t.positions, maxSize: t.maxSize, members: t._count.members, problem: t.problem })),
+    items: rows.map((t) => ({ id: t.id, slug: t.slug, name: t.name, description: t.description, status: t.status, skills: parseList(t.skills), positions: t.positions, maxSize: t.maxSize, members: t._count.members })),
     total,
     page,
     pages: Math.max(1, Math.ceil(total / take)),
@@ -30,7 +29,6 @@ export async function getTeam(viewer: Viewer | null, slug: string) {
   const t = await db.team.findUnique({
     where: { slug },
     include: {
-      problem: { select: { slug: true, title: true } },
       members: { include: { user: { select: { profile: { select: { displayName: true, slug: true, avatarUrl: true, branch: true } }, roles: { include: { role: true } } } } }, orderBy: { joinedAt: "asc" } },
     },
   });
@@ -54,7 +52,6 @@ export async function getTeam(viewer: Viewer | null, slug: string) {
     status: t.status,
     repoUrl: t.repoUrl,
     demoUrl: t.demoUrl,
-    problem: t.problem,
     members: t.members.map((m) => ({ userId: m.userId, role: m.role, name: m.user.profile?.displayName ?? "Member", slug: m.user.profile?.slug ?? "", avatarUrl: m.user.profile?.avatarUrl ?? null, branch: m.user.profile?.branch ?? null })),
     isMember: !!mine,
     isLead,

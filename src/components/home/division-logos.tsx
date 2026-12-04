@@ -23,7 +23,7 @@ const SETS: [RegExp, Mark[], Mark[]][] = [
 ];
 
 const Tile = ({ m }: { m: Mark }) => (
-  <li title={m.label}>
+  <li>
     {"path" in m
       ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d={m.path} fill="currentColor" /></svg>
       : <m.Icon weight="fill" aria-hidden="true" />}

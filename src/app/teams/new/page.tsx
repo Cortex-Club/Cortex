@@ -2,16 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
-import { db } from "@/lib/db";
 import { AutoForm } from "@/components/ui/auto-form";
 import { PageHead } from "@/components/ui/page-head";
 import { skillOptions } from "@/lib/constants";
 
-export const metadata: Metadata = { title: "Create a team", description: "Start a CORTEX project team around a challenge or idea.", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Create a team", description: "Start a CORTEX project team around an idea.", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-export default async function NewTeamPage({ searchParams }: { searchParams: Promise<{ problem?: string }> }) {
-  const { problem } = await searchParams;
+export default async function NewTeamPage() {
   const v = await getViewer();
   if (!v) redirect("/login?next=/teams/new");
   if (!v.perms.has("team.create")) {
@@ -21,7 +19,6 @@ export default async function NewTeamPage({ searchParams }: { searchParams: Prom
       </div>
     );
   }
-  const problems = await db.problem.findMany({ where: { approval: "approved", stage: { not: "completed" } }, orderBy: { title: "asc" }, select: { id: true, title: true } });
   return (
     <>
       <PageHead eyebrow="Collaboration" title="Create a team">Teams bring members together across divisions.</PageHead>
@@ -32,10 +29,9 @@ export default async function NewTeamPage({ searchParams }: { searchParams: Prom
             url="/api/teams"
             submitLabel="Create team"
             redirect="/teams/{slug}"
-            initial={{ problemId: problem ?? "", positions: 2, maxSize: 5 }}
+            initial={{ positions: 2, maxSize: 5 }}
             fields={[
               { name: "name", label: "Team name", required: true },
-              { name: "problemId", label: "Associated challenge (optional)", type: "select", options: problems.map((p) => ({ value: p.id, label: p.title })) },
               { name: "description", label: "Description", type: "textarea", rows: 4, required: true },
               { name: "objective", label: "Project objective", type: "textarea", rows: 3 },
               { name: "skills", label: "Required skills", type: "tags", options: skillOptions(), creatable: true, max: 12, placeholder: "Pick or type a skill" },

@@ -52,10 +52,9 @@ AI is moving faster than any syllabus. CORTEX gives students a place to keep up 
 
 | | |
 | --- | --- |
-| **Insights** | Technical articles and discussions written by members |
+| **Articles** | Technical articles and discussions written by members |
 | **Research Radar** | Curated research reading, with a short note on why each piece matters |
 | **Learning Hub** | Structured learning roadmaps, from Git to coding agents |
-| **Problem Lab** | Problem-solving challenges that members take on as project teams |
 | **Events** | Talks, workshops, hackathons and society sessions |
 
 ### Our divisions
@@ -70,7 +69,7 @@ Members collaborate across divisions; project teams are never limited to one.
 
 ### Membership
 
-Anyone at the college can create an account to learn: follow roadmaps, read, save and join discussions. **Community membership** is a separate, selective pathway with auditions. Members write and publish articles, propose Problem Lab challenges, form project teams and collaborate with other members.
+Anyone at the college can create an account to learn: follow roadmaps, read, save and join discussions. **Community membership** is a separate, selective pathway with auditions. Members write and publish articles, form project teams and collaborate with other members.
 
 1. Create an account and verify your email.
 2. Complete your profile.
@@ -114,7 +113,7 @@ This is the source of [cortexdce.club](https://www.cortexdce.club): one Next.js 
 **Public site**
 - Homepage with the current team as 3D flip cards, divisions, events and the latest writing.
 - `/team`: every year's team. Past years stay listed; next year's team can be added early and shows as *Upcoming*.
-- `/events`, `/insights` (articles), `/research` (Research Radar), `/learn` (roadmaps), `/problems` (Problem Lab), `/teams` (project teams), `/members` (community directory), `/join`.
+- `/events`, `/insights` (articles), `/research` (Research Radar), `/learn` (roadmaps), `/teams` (project teams), `/members` (community directory), `/join`.
 - Every member has a public profile at `/members/<username>`, with their position tag (for example *Vice President*) when they hold one.
 
 **Members**
@@ -124,7 +123,7 @@ This is the source of [cortexdce.club](https://www.cortexdce.club): one Next.js 
 - Two-factor login, a data download, and self-service account deletion.
 
 **Admins** (`/admin`, shown according to each account's permissions)
-- Website copy, the team (by year), events, applications, users and roles, moderation, research, Problem Lab, taxonomy, media, emails, settings and the audit log.
+- Website copy, the team (by year), events, applications, users and roles, moderation, research, taxonomy, media, emails, settings and the audit log.
 
 ## Tech stack
 
@@ -264,7 +263,7 @@ Roles are granted and revoked at `/admin/users`.
 | Users: search by name, email or `@username`, edit profiles, grant roles, reset two-factor | `/admin/users` |
 | Membership applications | `/admin/applications` |
 | Events and registrations | `/admin/events` |
-| Moderation, Problem Lab, research, taxonomy, media, announcements, emails | the matching `/admin/...` page |
+| Moderation, research, taxonomy, media, announcements, emails | the matching `/admin/...` page |
 | Audit log | `/admin/audit` |
 
 **The team page**

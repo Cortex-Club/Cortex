@@ -210,7 +210,7 @@
 .bento-media img { object-fit: cover; transition: transform 1.2s var(--ease-out-expo); }
 .bento-insights:hover .bento-media img { transform: scale(1.04); }
 .bento-copy { padding: 26px 28px 30px; display: flex; flex-direction: column; gap: 8px; }
-/* Insights without a cover: the article's opening as a pull quote on a ruled dark plate; a red highlight sweeps
+/* Articles without a cover: the article's opening as a pull quote on a ruled dark plate; a red highlight sweeps
    under the words on hover and the quote rises a little. */
 .bento-quote { position: absolute; inset: 0; display: flex; flex-direction: column; padding: clamp(22px, 2.6vw, 34px); overflow: hidden; background: var(--bg-2); }
 .bento-quote::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
@@ -281,18 +281,12 @@
 :is(.dck-num, .dsl-num) .o { display: block; color: transparent; -webkit-text-stroke: 1.5px color-mix(in srgb, var(--fg) 34%, transparent); }
 :is(.dck-num, .dsl-num) .f { position: absolute; inset: 0; color: var(--accent); clip-path: inset(100% 0 0 0); }
 
-/* Wider screens: a fanned stack, each card overlapping the one before; the chosen one comes forward. */
-.dck { --w: 46%; --card: #e7e5df; --card-line: rgb(17 17 19 / .16); position: relative; height: clamp(440px, 40vw, 560px); }
-/* Warm neutral sheets: the site's --bg-2 leans slightly blue, which shows on surfaces this large. */
+.dck { --card: #e7e5df; --card-line: rgb(17 17 19 / .16); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
 :root[data-theme="dark"] .dck { --card: #141413; --card-line: rgb(236 235 231 / .13); }
-.dck-card { position: absolute; top: 0; bottom: 0; left: calc(var(--i) * (100% - var(--w)) / (var(--n) - 1)); width: var(--w);
-  display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding: clamp(24px, 2.6vw, 36px); overflow: hidden; cursor: pointer;
-  border: 1px solid var(--card-line); border-radius: 8px; transform-origin: 50% 100%; background: var(--card);
-  box-shadow: -18px 0 32px -18px rgb(0 0 0 / .9); transition: border-color .4s; }
-/* Plain sheets, like stacked prints: no glow, no lift on hover. */
-.dck-card:not(.on):hover { border-color: color-mix(in srgb, var(--fg) 30%, transparent); }
-.dck-card.on { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
-.dck-num { font-size: clamp(7rem, 12vw, 11rem); }
+.dck-card { position: relative; min-height: 330px; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding: clamp(22px, 2.2vw, 32px); overflow: hidden; cursor: pointer;
+  border: 1px solid var(--card-line); border-radius: 8px; background: var(--card); transition: border-color .35s, transform .4s var(--ease-out-expo); }
+.dck-card:hover, .dck-card:focus-within, .dck-card.on { border-color: color-mix(in srgb, var(--accent) 50%, var(--card-line)); transform: translateY(-3px); }
+.dck-num { font-size: clamp(6rem, 9vw, 8.5rem); }
 /* Tool and format logos: two slow strips running opposite ways, faded at both edges; brighter on the open card. */
 .dlg { display: grid; margin: 0 calc(-1 * clamp(24px, 2.6vw, 36px)); border-block: 1px solid var(--line);
   mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
@@ -306,37 +300,31 @@
 .dck-card:hover .dlg-row li, .dck-card.on .dlg-row li { color: color-mix(in srgb, var(--fg) 85%, transparent); }
 @keyframes dlg { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .dlg-row { animation: none; } }
-.dck-body { display: flex; flex-direction: column; gap: 12px; }
-/* Until a card comes forward, keep its words inside the strip the next card leaves visible. */
-.dck-card:not(.on, :last-child) .dck-body { max-width: 52%; }
+.dck-body { display: flex; flex-direction: column; gap: 10px; }
 .dck-tag { margin: 0; font: 500 0.68rem/1.4 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
 .dck-name { margin: 0; font: 700 clamp(1.8rem, 2.8vw, 2.6rem)/1 var(--font-display); letter-spacing: -0.045em; }
 .dck-name button { all: unset; cursor: pointer; }
 .dck-name button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
-.dck-more { height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
-.dck-desc { margin: 4px 0 0; max-width: 44ch; color: var(--muted); line-height: 1.6; }
+.dck-more { max-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; opacity: 0; transform: translateY(6px); transition: max-height .35s ease, opacity .25s ease, transform .3s ease; }
+.dck-card:is(:hover, :focus-within, .on) .dck-more { max-height: 240px; opacity: 1; transform: none; }
+.dck-desc { margin: 4px 0 0; max-width: 44ch; color: var(--muted); line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .dck-go, .dsl-go { display: inline-flex; align-items: center; gap: 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line-strong); font-size: 0.92rem; color: var(--fg); }
 .dck-go:hover, .dsl-go:hover { border-color: var(--accent); }
 .dsl { display: none; }
 
-/* Phones: the section pins and the track slides sideways (GSAP); without it, a swipeable row. */
 @media (max-width: 640px) {
   .dck { display: none; }
-  .dsl { display: block; width: 100vw; margin-left: calc(50% - 50vw); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
-  .dsl::-webkit-scrollbar { display: none; }
-  .dsl.is-live { overflow: hidden; scroll-snap-type: none; }
-  .dsl-track { display: flex; width: max-content; }
-  /* The section is pinned while it slides, so it fills the screen and centres its content below the header,
-     instead of pinning at its own height with an empty band underneath. */
-  .divisions { min-height: 100svh; display: flex; flex-direction: column; justify-content: center;
-    padding: calc(var(--header-h) + 12px) 0 24px; }
-  .dsl-panel { flex: none; width: 100vw; padding: 0 16px; scroll-snap-align: start; display: grid; gap: 18px; align-content: start; }
-  .dsl-num { font-size: clamp(9rem, 46vw, 14rem); }
+  .dsl { display: block; }
+  .dsl-track { display: grid; gap: 10px; }
+  .dsl-panel { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 8px; display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 12px; align-items: start; background: color-mix(in srgb, var(--fg) 2%, transparent); }
+  .dsl-num { font-size: 3rem; margin-top: 3px; }
+  .dsl-num .f { clip-path: none; }
   .dsl-info { display: grid; gap: 10px; justify-items: start; }
   .dsl-tag { margin: 0; font: 500 0.66rem/1.4 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
   .dsl-name { margin: 0; font: 700 clamp(2rem, 9vw, 2.6rem)/0.98 var(--font-display); letter-spacing: -0.05em; }
-  .dsl-desc { margin: 0; color: var(--muted); line-height: 1.6; }
-  .dsl-bar { height: 2px; margin: 26px 16px 0; background: var(--line); }
-  .dsl-bar i { display: block; height: 100%; background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); }
-  .dsl:not(.is-live) .dsl-num .f { clip-path: none; }
+  .dsl-desc { margin: 0; color: var(--muted); line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dck-card, .dck-more { transition: none; }
 }
