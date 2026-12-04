@@ -22,7 +22,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
         Project teams bring members together across divisions. Anyone can browse; approved members can create teams, request to join and collaborate.
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
-        <FilterForm action="/teams">
+        <FilterForm action="/teams" active={!!(sp.q || sp.status || sp.skill)}>
           <div className="field grow"><label htmlFor="q">Search</label><input id="q" className="input" name="q" defaultValue={sp.q} placeholder="Team name or objective" /></div>
           <div className="field"><label htmlFor="skill">Skill</label><input id="skill" className="input" name="skill" defaultValue={sp.skill} placeholder="e.g. PyTorch" /></div>
           <div className="field"><label htmlFor="status">Status</label><select id="status" name="status" className="input" defaultValue={sp.status ?? ""}><option value="">Not archived</option>{TEAM_STATUS.map((s) => <option key={s} value={s}>{s}</option>)}</select></div>

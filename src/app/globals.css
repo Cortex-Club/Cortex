@@ -272,7 +272,16 @@
   .choice input { margin-top: 0; }
   .help.count { align-self: flex-end; font-variant-numeric: tabular-nums; }
   .honeypot { position: absolute !important; left: -9999px !important; width: 1px; height: 1px; overflow: hidden; }
-  .filters { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: end; margin-bottom: var(--s-6); padding: 0 0 var(--s-5); border-bottom: 1px solid var(--line); }
+  .filters-disclosure { margin-bottom: var(--s-6); }
+  .filters-toggle { display: inline-flex; width: fit-content; min-height: 40px; align-items: center; gap: 9px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-2); color: var(--fg); background: color-mix(in srgb, var(--surface) 70%, transparent); font-size: 0.86rem; font-weight: 600; cursor: pointer; list-style: none; transition: border-color .2s, background .2s; }
+  .filters-toggle::-webkit-details-marker { display: none; }
+  .filters-toggle:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
+  .filters-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .filters-disclosure[open] .filters-toggle { border-color: color-mix(in srgb, var(--accent) 60%, var(--line-strong)); }
+  .filters-active { padding: 2px 7px; border-radius: 999px; color: var(--accent); background: color-mix(in srgb, var(--accent) 11%, transparent); font-size: 0.7rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+  .filters-chevron { margin-left: 2px; color: var(--muted); transition: transform .2s; }
+  .filters-disclosure[open] .filters-chevron { transform: rotate(180deg); }
+  .filters { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: end; margin: 10px 0 0; padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-2); background: color-mix(in srgb, var(--surface) 58%, transparent); }
   /* flex-basis only on bare controls: inside a .field (a column) it would set the height, not the width */
   .filters > .input, .filters > input, .filters > select { flex: 1 1 180px; }
   .filters .input, .filters input, .filters select { min-height: 40px; height: 40px; width: 100%; padding: 8px 12px; border-radius: var(--r-2); border: 1px solid var(--line-strong); background-color: transparent; color: var(--fg); font: inherit; font-size: 0.88rem; }

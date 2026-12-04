@@ -20,7 +20,7 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
         Hand-picked papers, lab write-ups and engineering posts. Each entry links to the original source with our own short summary — we never republish the articles themselves.
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
-        <FilterForm action="/research">
+        <FilterForm action="/research" active={!!(sp.q || sp.topic || sp.difficulty || sp.tag)}>
           <div className="field grow"><label htmlFor="q">Search</label><input id="q" className="input" name="q" defaultValue={sp.q} placeholder="Topic, title or publisher" /></div>
           <div className="field"><label htmlFor="topic">Topic</label>
             <select id="topic" name="topic" className="input" defaultValue={sp.topic ?? ""}><option value="">All topics</option>{topics.map((t) => <option key={t}>{t}</option>)}</select></div>

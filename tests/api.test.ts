@@ -732,6 +732,20 @@ d("CORTEX API", () => {
       expect(log.data.items.length).toBeGreaterThan(0);
     });
 
+    it("allows preassigning an active unverified account without activating its permissions", async () => {
+      const c = new Client();
+      const email = `role-pending-${uniq()}@test.cortex`;
+      expect((await c.post("/api/auth/register", { name: "Pending Role", email, password: PASSWORD })).status).toBe(200);
+      const target = await db.user.findUniqueOrThrow({ where: { email }, select: { id: true } });
+
+      expect((await admin.post(`/api/admin/users/${target.id}/roles`, { action: "grant", role: "event_registrations" })).status).toBe(200);
+      expect((await c.get("/api/auth/me")).data.user.permissions).not.toContain("event.registrations.view");
+
+      const token = await tokenFromEmail(email, "verifyEmail");
+      expect((await c.post("/api/auth/verify", { token })).status).toBe(200);
+      expect((await c.get("/api/auth/me")).data.user.permissions).toContain("event.registrations.view");
+    });
+
     it("keeps titles and access levels separate and lets admins create, assign, edit and delete them without escalation", async () => {
       const perms = async (c: Client) => (await c.get("/api/auth/me")).data.user.permissions as string[];
       const roleId = async (key: string) => (await db.role.findUniqueOrThrow({ where: { key } })).id;
