@@ -192,7 +192,7 @@ export function PostEditor({ initial }: { initial: Initial }) {
           </div>
           <div className="field">
             <span id="cover-label" className="label">Cover image</span>
-            {f.coverUrl && <img src={f.coverUrl} alt="" style={{ width: "100%", aspectRatio: "16/9", objectFit: "cover", border: "1px solid var(--line)" }} />}
+            {f.coverUrl && <img src={f.coverUrl} alt="" style={{ width: "100%", aspectRatio: "16/9", objectFit: "contain", background: "var(--bg-2)", border: "1px solid var(--line)" }} />}
             <div id="cover-field" role="group" aria-labelledby="cover-label" aria-describedby={errors.coverUrl ? "cover-error" : undefined}><FilePicker id="cover" label="Choose cover image" onFile={uploadCover} /></div>
             {f.coverUrl && <button type="button" className="btn sm" onClick={() => set("coverUrl", null)}>Remove cover</button>}
             {errors.coverUrl && <span id="cover-error" className="err" role="status">{errors.coverUrl}</span>}

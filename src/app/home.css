@@ -208,7 +208,7 @@
 .bento-insights .bento-link { padding: 0; }
 .bento-media { position: relative; flex: 1; min-height: 260px; background: var(--bg-2); overflow: hidden; border-bottom: 1px solid var(--line); }
 .bento-media img { object-fit: cover; transition: transform 1.2s var(--ease-out-expo); }
-.bento-insights:hover .bento-media img { transform: scale(1.04); }
+.bento-insights .bento-media img { object-fit: contain; }
 .bento-copy { padding: 26px 28px 30px; display: flex; flex-direction: column; gap: 8px; }
 /* Articles without a cover: the article's opening as a pull quote on a ruled dark plate; a red highlight sweeps
    under the words on hover and the quote rises a little. */

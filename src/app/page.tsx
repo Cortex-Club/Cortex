@@ -42,8 +42,7 @@ export default async function Home() {
     cachedMemories(8),
   ]);
 
-  // Approved accounts, updating by itself, plus the number an admin adds by hand in Admin → Website → Hero.
-  const members = Math.max(0, memberCount + hero.membersExtra);
+  const members = memberCount;
   const post = posts.items[0];
   const resource = resources.items[0];
   const roadmap = roadmaps[0];
