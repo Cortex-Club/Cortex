@@ -9,7 +9,6 @@ import { cachedAnnouncements } from "@/server/public-data";
 import { NOTICE_COOKIE, appUrl } from "@/lib/utils";
 import { NoticeBar } from "@/components/site/notice-bar";
 import { SiteHeader } from "@/components/site/header";
-import { TextCopyGuard } from "@/components/site/text-copy-guard";
 import { Loader } from "@/components/site/loader";
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
 import { SceneMount } from "@/components/scene/scene-mount";
@@ -56,8 +55,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: bootstrap }} />
       </head>
-      <body className="no-copy">
-        <TextCopyGuard />
+      <body>
         <Loader />
         <SceneMount />
         <SmoothScroll />
