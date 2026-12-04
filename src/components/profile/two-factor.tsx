@@ -15,14 +15,17 @@ export function TwoFactor({ enabled, hasPassword, codesLeft }: { enabled: boolea
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [invalid, setInvalid] = useState(false);
 
   async function call<T>(url: string, body: Record<string, unknown>, done: (r: T) => void) {
     setBusy(true);
     setErr("");
+    setInvalid(false);
     try {
       done(await api<T>(url, { method: "POST", body }));
     } catch (e) {
       setErr(e instanceof ApiError ? e.message : "Network problem. Please try again.");
+      setInvalid(e instanceof ApiError && [400, 401, 422].includes(e.status));
     } finally {
       setBusy(false);
     }
@@ -45,10 +48,10 @@ export function TwoFactor({ enabled, hasPassword, codesLeft }: { enabled: boolea
   const codeInput = (
     <label className="field">
       <span>Code from your app{enabled ? " (or a recovery code)" : ""}</span>
-      <input className="input" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" inputMode={enabled ? "text" : "numeric"} placeholder="123456" />
+      <input className="input" value={code} onChange={(e) => { setCode(e.target.value); setInvalid(false); }} autoComplete="one-time-code" inputMode={enabled ? "text" : "numeric"} placeholder="123456" aria-invalid={invalid || undefined} aria-describedby={err ? "two-factor-error" : undefined} />
     </label>
   );
-  const error = err && <p className="alert" role="alert">{err}</p>;
+  const error = err && <p id="two-factor-error" className="alert error" role="alert">{err}</p>;
 
   if (step.kind === "scan") {
     return (
@@ -75,7 +78,7 @@ export function TwoFactor({ enabled, hasPassword, codesLeft }: { enabled: boolea
         {hasPassword && (
           <label className="field">
             <span>Current password</span>
-            <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+            <input className="input" type="password" value={password} onChange={(e) => { setPassword(e.target.value); setInvalid(false); }} autoComplete="current-password" aria-invalid={invalid || undefined} aria-describedby={err ? "two-factor-error" : undefined} />
           </label>
         )}
         {error}

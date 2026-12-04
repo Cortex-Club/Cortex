@@ -68,14 +68,14 @@ export function TeamEntryForm({ people, divisions, fields, extra, ...form }: Com
           </div>
           <input ref={file} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="file-picker-input" tabIndex={-1} aria-hidden="true"
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void pick(f); }} />
-          <div className="team-entry-photo">
+          <div className="team-entry-photo" aria-invalid={!!upload.err} aria-describedby={upload.err ? "team-entry-photo-error" : undefined}>
             <button type="button" className="btn" disabled={upload.busy} onClick={() => file.current?.click()}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L8 8m4-4 4 4" /><path d="M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5" /></svg>
               {upload.busy ? "Uploading…" : photo ? "Change card photo" : "Choose card photo"}
             </button>
             {photo && <button type="button" className="btn" onClick={() => setPhoto("")}>{p ? "Use profile photo instead" : "Remove photo"}</button>}
           </div>
-          <p className="help team-entry-note">{upload.err ? <span className="err">{upload.err}</span> : <>Tap the card to see its back.{p && !photo ? " Showing their profile photo." : ""}</>}</p>
+          <p id="team-entry-photo-error" className="help team-entry-note">{upload.err ? <span className="err" role="status">{upload.err}</span> : <>Tap the card to see its back.{p && !photo ? " Showing their profile photo." : ""}</>}</p>
         </div>
 
         <aside className="team-entry-who" aria-label="Card details">

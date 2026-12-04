@@ -5,7 +5,6 @@ const PLACES = [
   { href: "/events", label: "Events", note: "Talks, workshops and sessions" },
   { href: "/insights", label: "Insights", note: "Writing from members" },
   { href: "/learn", label: "Learning Hub", note: "Structured roadmaps" },
-  { href: "/problems", label: "Problem Lab", note: "Challenges worth solving" },
 ];
 
 export default function NotFound() {

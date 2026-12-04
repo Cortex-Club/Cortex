@@ -50,6 +50,7 @@ export function RoleEditor({ userId, name, held, membership, profileDivision, ti
   const [division, setDivision] = useState(start.division);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const titleKeys = new Set(titles.map((t) => t.value));
 
   const levels: ComboOption[] = [
@@ -63,12 +64,21 @@ export function RoleEditor({ userId, name, held, membership, profileDivision, ti
   const showDivision = level !== "" && level !== MEMBER;
   const changed = title !== start.title || level !== start.access || (showDivision && division !== start.division);
 
+  function clearFieldError(key: string) {
+    setMsg(null);
+    setFieldErrors((current) => { const next = { ...current }; delete next[key]; return next; });
+  }
+
   const roles = (action: "grant" | "revoke", role: string, divisionId?: string | null) =>
     api(`/api/admin/users/${userId}/roles`, { method: "POST", body: { action, role, divisionId: divisionId ?? null } });
 
   async function save() {
     setMsg(null);
-    if (needsDivision && !division) { setMsg({ ok: false, text: level === TEAM ? "Choose their division." : "Choose the division they lead." }); return; }
+    setFieldErrors({});
+    if (needsDivision && !division) {
+      setFieldErrors({ divisionId: level === TEAM ? "Choose their division." : "Choose the division they lead." });
+      return;
+    }
     // Membership changes email the person and are hard to undo, so they are confirmed first.
     let revokeReason: string | null = null;
     if (level !== start.access) {
@@ -77,7 +87,12 @@ export function RoleEditor({ userId, name, held, membership, profileDivision, ti
         if (revokeReason === null) return;
       }
       if ((level === MEMBER || needsDivision) && !member) {
-        if (membership !== "none") { setMsg({ ok: false, text: `Their membership application is ${membership}. Decide it in Applications first.` }); return; }
+        if (membership !== "none") {
+          const text = `Their membership application is ${membership}. Decide it in Applications first.`;
+          setFieldErrors({ access: text });
+          setMsg({ ok: false, text });
+          return;
+        }
         if (await confirmDialog({ message: `Confirm ${name} has completed the audition and should be selected as a Community member?`, confirmLabel: "Add as member" }) === null) return;
       }
     }
@@ -103,6 +118,7 @@ export function RoleEditor({ userId, name, held, membership, profileDivision, ti
       router.refresh();
     } catch (e) {
       // Steps already done stay done (each is its own request); the refresh shows where things now stand.
+      setFieldErrors(e instanceof ApiError ? e.fields ?? {} : {});
       setMsg({ ok: false, text: e instanceof ApiError ? e.message : "Network problem. Please try again." });
       router.refresh();
     } finally {
@@ -115,19 +131,22 @@ export function RoleEditor({ userId, name, held, membership, profileDivision, ti
       <div className="form-grid">
         <div className="field">
           <label htmlFor={`title-${userId}`}>Title</label>
-          <Combobox id={`title-${userId}`} value={title} onChange={(v) => setTitle(String(v))} options={titles} none="None" creatable={can.createTitle} placeholder={can.createTitle ? "None, or type a title" : "None"} />
+          <Combobox id={`title-${userId}`} value={title} onChange={(v) => { setTitle(String(v)); clearFieldError("title"); }} options={titles} none="None" creatable={can.createTitle} placeholder={can.createTitle ? "None, or type a title" : "None"} invalid={!!fieldErrors.title} describedBy={fieldErrors.title ? `title-error-${userId}` : undefined} />
+          {fieldErrors.title && <span id={`title-error-${userId}`} className="err" role="status">{fieldErrors.title}</span>}
           <span className="help">Shown on their profile and team card. Gives no access.{can.createTitle ? " Pick one or type your own, e.g. Design Head." : ""}</span>
         </div>
         <div className="field">
           <label htmlFor={`access-${userId}`}>Access level</label>
-          <Combobox id={`access-${userId}`} value={level} onChange={(v) => setLevel(String(v))} options={levels} none="None (Learner, no access)" placeholder="None" />
+          <Combobox id={`access-${userId}`} value={level} onChange={(v) => { setLevel(String(v)); clearFieldError("access"); }} options={levels} none="None (Learner, no access)" placeholder="None" invalid={!!fieldErrors.access} describedBy={fieldErrors.access ? `access-error-${userId}` : undefined} />
+          {fieldErrors.access && <span id={`access-error-${userId}`} className="err" role="status">{fieldErrors.access}</span>}
           <span className="help">What they can do on the website. Not shown publicly.</span>
         </div>
         {showDivision && (
           <div className="field">
             <label htmlFor={`division-${userId}`}>{level === TEAM ? "Their division" : level === "cortex_team_lead" ? "Division they lead" : "Division (optional)"}</label>
-            <Combobox id={`division-${userId}`} value={division} onChange={(v) => setDivision(String(v))} options={divisions} placeholder={needsDivision ? "Choose a division" : "No division"} none={needsDivision ? undefined : "No division"}
-              create={can.createDivision ? { url: "/api/admin/divisions", field: "name", returns: "id", noun: "division" } : undefined} />
+            <Combobox id={`division-${userId}`} value={division} onChange={(v) => { setDivision(String(v)); clearFieldError("divisionId"); }} options={divisions} placeholder={needsDivision ? "Choose a division" : "No division"} none={needsDivision ? undefined : "No division"}
+              create={can.createDivision ? { url: "/api/admin/divisions", field: "name", returns: "id", noun: "division" } : undefined} invalid={!!fieldErrors.divisionId} describedBy={fieldErrors.divisionId ? `division-error-${userId}` : undefined} />
+            {fieldErrors.divisionId && <span id={`division-error-${userId}`} className="err" role="status">{fieldErrors.divisionId}</span>}
             {can.createDivision && <span className="help">Type a new name to add a division (it appears on the homepage).</span>}
           </div>
         )}

@@ -75,19 +75,19 @@ export function RoadmapEditor({ initial, divisions, canSetDivision, canFeature }
 
   return (
     <div className="stack">
-      {msg && <div className={`alert ${msg.kind === "ok" ? "ok" : ""}`} role="status">{msg.text}</div>}
+      {msg && <div className={`alert ${msg.kind === "ok" ? "ok" : "error"}`} role={msg.kind === "err" ? "alert" : "status"}>{msg.text}</div>}
       <div className="card">
         <div className="form-grid">
           <div className="field full"><label htmlFor="rt">Title</label><input id="rt" className="input" value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} /><E k="title" /></div>
           <div className="field full"><label htmlFor="rd">Description</label><textarea id="rd" className="input" rows={3} value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} /><E k="description" /></div>
           <div className="field"><label htmlFor="rtp">Topic</label><input id="rtp" className="input" value={d.topic} onChange={(e) => setD({ ...d, topic: e.target.value })} placeholder="e.g. Deep Learning" /><E k="topic" /></div>
-          <div className="field"><label htmlFor="rdf">Difficulty</label><select id="rdf" className="input" value={d.difficulty} onChange={(e) => setD({ ...d, difficulty: e.target.value })}>{DIFFICULTY.map((x) => <option key={x}>{x}</option>)}</select></div>
-          <div className="field"><label htmlFor="rh">Estimated hours</label><input id="rh" type="number" min={1} className="input" value={d.estimatedHours} onChange={(e) => setD({ ...d, estimatedHours: e.target.value })} /></div>
-          <div className="field"><label htmlFor="rp">Prerequisites</label><input id="rp" className="input" value={d.prerequisites} onChange={(e) => setD({ ...d, prerequisites: e.target.value })} /></div>
+          <div className="field"><label htmlFor="rdf">Difficulty</label><select id="rdf" className="input" value={d.difficulty} onChange={(e) => setD({ ...d, difficulty: e.target.value })}>{DIFFICULTY.map((x) => <option key={x}>{x}</option>)}</select><E k="difficulty" /></div>
+          <div className="field"><label htmlFor="rh">Estimated hours</label><input id="rh" type="number" min={1} className="input" value={d.estimatedHours} onChange={(e) => setD({ ...d, estimatedHours: e.target.value })} /><E k="estimatedHours" /></div>
+          <div className="field"><label htmlFor="rp">Prerequisites</label><input id="rp" className="input" value={d.prerequisites} onChange={(e) => setD({ ...d, prerequisites: e.target.value })} /><E k="prerequisites" /></div>
           {canSetDivision ? (
-            <div className="field"><label htmlFor="rdv">Division (leads of this division can edit)</label><select id="rdv" className="input" value={d.divisionId} onChange={(e) => setD({ ...d, divisionId: e.target.value })}><option value="">Society-wide</option>{divisions.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
+            <div className="field"><label htmlFor="rdv">Division (leads of this division can edit)</label><select id="rdv" className="input" value={d.divisionId} onChange={(e) => setD({ ...d, divisionId: e.target.value })}><option value="">Society-wide</option>{divisions.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select><E k="divisionId" /></div>
           ) : <div className="field"><span className="label">Division</span><span className="muted small">{divisions.find((x) => x.id === d.divisionId)?.name ?? "—"}</span></div>}
-          {canFeature && <label className="check" style={{ alignSelf: "center" }}><input type="checkbox" checked={d.featured} onChange={(e) => setD({ ...d, featured: e.target.checked })} /><span>Feature on the home page</span></label>}
+          {canFeature && <div className="field"><label className="check" style={{ alignSelf: "center" }}><input type="checkbox" checked={d.featured} onChange={(e) => setD({ ...d, featured: e.target.checked })} /><span>Feature on the home page</span></label><E k="featured" /></div>}
         </div>
       </div>
 
@@ -103,7 +103,7 @@ export function RoadmapEditor({ initial, divisions, canSetDivision, canFeature }
           </div>
           <div className="form-grid" style={{ marginTop: 12 }}>
             <div className="field"><label>Stage title</label><input className="input" value={s.title} onChange={(e) => upStage(si, { title: e.target.value })} /><E k={`stages.${si}.title`} /></div>
-            <div className="field"><label>Stage description</label><input className="input" value={s.description} onChange={(e) => upStage(si, { description: e.target.value })} /></div>
+            <div className="field"><label>Stage description</label><input className="input" value={s.description} onChange={(e) => upStage(si, { description: e.target.value })} /><E k={`stages.${si}.description`} /></div>
           </div>
           {s.topics.map((t, ti) => (
             <details key={t.id ?? `n${ti}`} className="panel" open={!t.id}>
@@ -111,15 +111,15 @@ export function RoadmapEditor({ initial, divisions, canSetDivision, canFeature }
               <div className="inner">
                 <div className="form-grid">
                   <div className="field"><label>Topic title</label><input className="input" value={t.title} onChange={(e) => upTopic(si, ti, { title: e.target.value })} /><E k={`stages.${si}.topics.${ti}.title`} /></div>
-                  <div className="field"><label>Estimated minutes</label><input type="number" min={1} className="input" value={t.estimatedMinutes} onChange={(e) => upTopic(si, ti, { estimatedMinutes: e.target.value })} /></div>
-                  <div className="field full"><label>Description</label><textarea className="input" rows={2} value={t.description} onChange={(e) => upTopic(si, ti, { description: e.target.value })} /></div>
+                  <div className="field"><label>Estimated minutes</label><input type="number" min={1} className="input" value={t.estimatedMinutes} onChange={(e) => upTopic(si, ti, { estimatedMinutes: e.target.value })} /><E k={`stages.${si}.topics.${ti}.estimatedMinutes`} /></div>
+                  <div className="field full"><label>Description</label><textarea className="input" rows={2} value={t.description} onChange={(e) => upTopic(si, ti, { description: e.target.value })} /><E k={`stages.${si}.topics.${ti}.description`} /></div>
                 </div>
                 <span className="label">Materials</span>
                 {t.resources.map((r, ri) => (
                   <div key={ri} className="row" style={{ margin: "8px 0", alignItems: "flex-start" }}>
-                    <select className="input" style={{ width: 120 }} aria-label="Kind" value={r.kind} onChange={(e) => upRes(si, ti, ri, { kind: e.target.value })}>{RESOURCE_KINDS.map((k) => <option key={k}>{k}</option>)}</select>
-                    <input className="input" style={{ flex: 2, minWidth: 160 }} placeholder="Title" aria-label="Material title" value={r.title} onChange={(e) => upRes(si, ti, ri, { title: e.target.value })} />
-                    <input className="input" style={{ flex: 2, minWidth: 160 }} placeholder="https://…" aria-label="Material URL" value={r.url} onChange={(e) => upRes(si, ti, ri, { url: e.target.value })} />
+                    <div className="field" style={{ flex: "0 0 120px" }}><select className="input" aria-label="Kind" value={r.kind} onChange={(e) => upRes(si, ti, ri, { kind: e.target.value })}>{RESOURCE_KINDS.map((k) => <option key={k}>{k}</option>)}</select><E k={`stages.${si}.topics.${ti}.resources.${ri}.kind`} /></div>
+                    <div className="field" style={{ flex: 2, minWidth: 160 }}><input className="input" placeholder="Title" aria-label="Material title" value={r.title} onChange={(e) => upRes(si, ti, ri, { title: e.target.value })} /><E k={`stages.${si}.topics.${ti}.resources.${ri}.title`} /></div>
+                    <div className="field" style={{ flex: 2, minWidth: 160 }}><input className="input" placeholder="https://…" aria-label="Material URL" value={r.url} onChange={(e) => upRes(si, ti, ri, { url: e.target.value })} /><E k={`stages.${si}.topics.${ti}.resources.${ri}.url`} /></div>
                     <button type="button" className="btn sm" onClick={() => upTopic(si, ti, { resources: t.resources.filter((_, j) => j !== ri) })} aria-label="Remove material">✕</button>
                   </div>
                 ))}

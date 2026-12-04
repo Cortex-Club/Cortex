@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
-import { db } from "@/lib/db";
 import { PostEditor } from "@/components/post-editor";
 import { PageHead } from "@/components/ui/page-head";
 import { getSetting } from "@/server/site";
@@ -25,12 +24,11 @@ export default async function WritePage() {
       </div>
     );
   }
-  const categories = await db.category.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true } });
   return (
     <>
       <PageHead eyebrow="CORTEX Insights" title="New article" />
       <div className="container" style={{ paddingBottom: 80 }}>
-        <PostEditor categories={categories} initial={{ title: "", content: "", excerpt: "", coverUrl: null, categoryId: null, tags: [], references: [], status: "draft" }} />
+        <PostEditor initial={{ title: "", content: "", excerpt: "", coverUrl: null, categoryId: null, tags: [], references: [], status: "draft" }} />
       </div>
     </>
   );

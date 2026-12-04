@@ -101,12 +101,14 @@ export function PhotoEditor({ name, value, onChange, confirm, note }: Props) {
   return (
     <div
       className={`photo-editor${drag ? " is-drag" : ""}`}
+      aria-invalid={status?.ok === false || undefined}
+      aria-describedby={status?.ok === false ? `${ids}-status` : undefined}
       onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDrag(true); } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDrag(false); }}
       onDrop={(e) => { e.preventDefault(); setDrag(false); if (!busy) void take(e.dataTransfer.files[0]); }}
     >
-      <input ref={file} type="file" accept={TYPES.join(",")} hidden onChange={(e) => { void take(e.target.files?.[0]); e.target.value = ""; }} />
-      <button type="button" className="photo-circle" onClick={() => file.current?.click()} disabled={busy} aria-label="Upload a new profile photo" aria-describedby={`${ids}-hint`}>
+      <input ref={file} type="file" accept={TYPES.join(",")} hidden aria-invalid={status?.ok === false || undefined} aria-describedby={status?.ok === false ? `${ids}-status` : `${ids}-hint`} onChange={(e) => { void take(e.target.files?.[0]); e.target.value = ""; }} />
+      <button type="button" className="photo-circle" onClick={() => file.current?.click()} disabled={busy} aria-label="Upload a new profile photo" aria-invalid={status?.ok === false || undefined} aria-describedby={status?.ok === false ? `${ids}-status` : `${ids}-hint`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {shown ? <img src={shown} alt="" /> : <span className="photo-initials">{initials(name || "?")}</span>}
         <span className="photo-circle-cue" aria-hidden="true">
@@ -118,7 +120,7 @@ export function PhotoEditor({ name, value, onChange, confirm, note }: Props) {
 
       <div className="photo-side">
         <div className="photo-actions">
-          <button type="button" className="btn sm" onClick={() => file.current?.click()} disabled={busy}>
+          <button type="button" className="btn sm" onClick={() => file.current?.click()} disabled={busy} aria-invalid={status?.ok === false || undefined} aria-describedby={status?.ok === false ? `${ids}-status` : `${ids}-hint`}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L8 8m4-4 4 4" /><path d="M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5" /></svg>
             Upload photo
           </button>
@@ -138,7 +140,7 @@ export function PhotoEditor({ name, value, onChange, confirm, note }: Props) {
             </div>
           </div>
         )}
-        <p className={`photo-status${status ? (status.ok ? " ok" : " err") : ""}`} role="status" aria-live="polite">{status?.text}</p>
+        <p id={`${ids}-status`} className={`photo-status${status ? (status.ok ? " ok" : " err") : ""}`} role="status" aria-live="polite">{status?.text}</p>
       </div>
 
       {grid && (

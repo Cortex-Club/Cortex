@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api-client";
@@ -26,8 +26,10 @@ type Ctx = { postId: string; canParticipate: boolean; canReport: boolean; canMod
 
 function Composer({ postId, parentId, placeholder, label, onDone, autoFocus }: { postId: string; parentId?: string; placeholder: string; label: string; onDone?: () => void; autoFocus?: boolean }) {
   const router = useRouter();
+  const errorId = `discussion-comment-error-${useId().replace(/:/g, "")}`;
   const [text, setText] = useState("");
   const [err, setErr] = useState("");
+  const [invalid, setInvalid] = useState(false);
   const [busy, setBusy] = useState(false);
   return (
     <form
@@ -36,13 +38,18 @@ function Composer({ postId, parentId, placeholder, label, onDone, autoFocus }: {
         const trap = new FormData(e.currentTarget).get("_cortex_hp");
         setBusy(true);
         setErr("");
+        setInvalid(false);
         try {
           await api(`/api/posts/${postId}/comments`, { body: { body: text, parentId: parentId ?? null, _cortex_hp: typeof trap === "string" ? trap : "" } });
           setText("");
           onDone?.();
           router.refresh();
         } catch (er) {
-          setErr(er instanceof ApiError ? (er.fields ? Object.values(er.fields)[0] : er.message) : "Network problem.");
+          if (er instanceof ApiError) {
+            const fieldError = er.fields?.body;
+            setInvalid(!!fieldError);
+            setErr(fieldError ?? er.message);
+          } else setErr("Network problem.");
         } finally {
           setBusy(false);
         }
@@ -50,8 +57,8 @@ function Composer({ postId, parentId, placeholder, label, onDone, autoFocus }: {
       className="stack"
     >
       <input type="text" name="_cortex_hp" className="honeypot" tabIndex={-1} autoComplete="off" aria-hidden="true" />
-      <textarea className="input" rows={parentId ? 3 : 4} value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} aria-label={label} autoFocus={autoFocus} maxLength={4000} />
-      {err && <div className="err small" role="alert" style={{ color: "var(--accent)" }}>{err}</div>}
+      <textarea className="input" rows={parentId ? 3 : 4} value={text} onChange={(e) => { setText(e.target.value); setInvalid(false); setErr(""); }} placeholder={placeholder} aria-label={label} autoFocus={autoFocus} maxLength={4000} aria-invalid={invalid || undefined} aria-describedby={err ? errorId : undefined} />
+      {err && <div id={errorId} className="err small" role="alert" style={{ color: "var(--accent)" }}>{err}</div>}
       <div className="row">
         <button className="btn primary sm" disabled={busy || text.trim().length < 3}>{busy ? "Posting…" : label}</button>
         {onDone && <button type="button" className="btn sm" onClick={onDone}>Cancel</button>}
