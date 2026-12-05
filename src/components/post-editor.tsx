@@ -110,8 +110,8 @@ export function PostEditor({ initial }: { initial: Initial }) {
         status,
       };
       const r = f.id ? await api<{ slug: string }>(`/api/posts/${f.id}`, { method: "PATCH", body }) : await api<{ id: string; slug: string }>("/api/posts", { body });
-      if (status === "published") router.push(`/insights/${r.slug}`);
-      else if (!f.id && "id" in r) router.replace(`/insights/edit/${r.id}`);
+      if (status === "published") router.push(`/articles/${r.slug}`);
+      else if (!f.id && "id" in r) router.replace(`/articles/edit/${r.id}`);
       else { setMsg({ kind: "ok", text: "Draft saved." }); router.refresh(); }
     } catch (e) {
       if (e instanceof ApiError) {

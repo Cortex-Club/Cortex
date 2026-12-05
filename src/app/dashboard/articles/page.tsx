@@ -17,7 +17,7 @@ export default async function MyArticles() {
     <div className="dash">
       <header className="set-head row between">
         <div><h1>My articles</h1><p className="muted">Drafts are only visible to you.</p></div>
-        <Link href="/insights/write" className="btn sm primary">Write an article</Link>
+        <Link href="/articles/write" className="btn sm primary">Write an article</Link>
       </header>
       <div className="tiles">
         <div className="tile"><b>{published.length}</b><span>Published</span></div>
@@ -25,19 +25,19 @@ export default async function MyArticles() {
         <div className="tile"><b>{published.reduce((n, p) => n + p.viewCount, 0)}</b><span>Views</span></div>
         <div className="tile"><b>{published.reduce((n, p) => n + p._count.comments, 0)}</b><span>Questions &amp; replies</span></div>
       </div>
-      {posts.length === 0 ? <p className="muted">You have not written anything yet. <Link href="/insights/write" className="link">Start your first article</Link>.</p> : (
+      {posts.length === 0 ? <p className="muted">You have not written anything yet. <Link href="/articles/write" className="link">Start your first article</Link>.</p> : (
         <div className="table-wrap">
           <table className="table">
             <thead><tr><th>Title</th><th>Status</th><th>Views</th><th>Q&amp;A</th><th>Updated</th><th /></tr></thead>
             <tbody>
               {posts.map((p) => (
                 <tr key={p.id}>
-                  <td>{p.status === "published" ? <Link href={`/insights/${p.slug}`} className="link">{p.title}</Link> : p.title}</td>
+                  <td>{p.status === "published" ? <Link href={`/articles/${p.slug}`} className="link">{p.title}</Link> : p.title}</td>
                   <td><span className={`chip ${p.status === "published" ? "on" : ""}`}>{p.status}</span></td>
                   <td>{p.viewCount}</td>
                   <td>{p._count.comments}</td>
                   <td className="small muted">{p.updatedAt.toLocaleDateString("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" })}</td>
-                  <td>{p.status !== "removed" && <Link href={`/insights/edit/${p.id}`} className="link">Edit</Link>}</td>
+                  <td>{p.status !== "removed" && <Link href={`/articles/edit/${p.id}`} className="link">Edit</Link>}</td>
                 </tr>
               ))}
             </tbody>

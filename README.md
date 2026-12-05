@@ -113,7 +113,7 @@ This is the source of [cortexdce.club](https://www.cortexdce.club): one Next.js 
 **Public site**
 - Homepage with the current team as 3D flip cards, divisions, events and the latest writing.
 - `/team`: every year's team. Past years stay listed; next year's team can be added early and shows as *Upcoming*.
-- `/events`, `/insights` (articles), `/research` (Research Radar), `/learn` (roadmaps), `/teams` (project teams), `/members` (community directory), `/join`.
+- `/events`, `/articles` (articles), `/research` (Research Radar), `/learn` (roadmaps), `/teams` (project teams), `/members` (community directory), `/join`.
 - Every member has a public profile at `/members/<username>`, with their position tag (for example *Vice President*) when they hold one.
 
 **Members**

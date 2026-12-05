@@ -7,14 +7,14 @@ import { Avatar, Cover, DifficultyChip, fmtDate } from "./ui/misc";
 export function PostCard({ post, order }: { post: PostCardData; order?: number }) {
   return (
     <article className={`card hover post-card ${post.coverUrl ? "post-card--image" : "post-card--text"}`} style={order === undefined ? undefined : { order }}>
-      {post.coverUrl && <Link href={`/insights/${post.slug}`} aria-label={post.title}>
+      {post.coverUrl && <Link href={`/articles/${post.slug}`} aria-label={post.title}>
         <Cover src={post.coverUrl} alt={`${post.title} cover image`} />
       </Link>}
       <div className="meta">
         {post.category && <span className="label-mono">{post.category.name}</span>}
         <span>{fmtDate(post.publishedAt)}</span>
       </div>
-      <h3><Link href={`/insights/${post.slug}`}>{post.title}</Link></h3>
+      <h3><Link href={`/articles/${post.slug}`}>{post.title}</Link></h3>
       {post.excerpt && <p className="muted small">{post.excerpt}</p>}
       <div className="meta post-card-by">
         <Avatar name={post.author.name} src={post.author.avatarUrl} />

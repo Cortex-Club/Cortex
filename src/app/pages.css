@@ -233,15 +233,14 @@ details.panel summary .avatar { width: 26px; height: 26px; vertical-align: middl
 .welcome-form .interest-options legend { width: 100%; }
 .choice-row .chip { padding: 8px 14px; font-size: 0.82rem; }
 
-/* Independent card stacks avoid blank space from the tallest card in a shared grid row. */
-.article-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5); align-items: start; }
-.article-card-grid.one-column { grid-template-columns: minmax(0, 1fr); }
-.article-card-column { display: flex; flex-direction: column; gap: var(--s-5); min-width: 0; }
-.article-card-column > .post-card { min-width: 0; align-self: flex-start; }
-.post-card--image { width: min(100%, 760px); }
-.post-card--text { width: fit-content; max-width: min(100%, 540px); }
-.article-card-grid.one-column .post-card { align-self: center; }
-@media (max-width: 560px) { .article-card-grid { grid-template-columns: minmax(0, 1fr); } .article-card-column { display: contents; } }
+/* Keep article stacks content-sized and centered instead of stretching into wide empty grid tracks. */
+.article-card-grid { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: var(--s-5); }
+.article-card-grid.one-column { flex-direction: column; align-items: center; }
+.article-card-column { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-5); width: fit-content; max-width: 100%; min-width: 0; }
+.article-card-column > .post-card { min-width: 0; flex: none; }
+.post-card--image { width: min(100%, 560px); }
+.post-card--text { width: fit-content; max-width: min(100%, 480px); }
+@media (max-width: 560px) { .article-card-grid { flex-direction: column; align-items: flex-start; } .article-card-grid.one-column { align-items: center; } .article-card-column { display: contents; } }
 .post-card { display: flex; flex-direction: column; gap: var(--s-2); }
 .post-card h3 { margin: var(--s-1) 0 0; }
 .post-card p { margin: 0; }

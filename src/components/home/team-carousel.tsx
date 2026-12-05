@@ -179,7 +179,6 @@ export function TeamCarousel({ members, year }: { members: TeamShowcaseMember[];
           <p className="muted small">Tap the front card to see more.</p>
           <div className="row" style={{ gap: 20 }}>
             <Link href="/team" className="link team-dir">Every year's team <ArrowRight size={14} /></Link>
-            <Link href="/members" className="link team-dir">Member directory <ArrowRight size={14} /></Link>
           </div>
         </div>
       </motion.div>

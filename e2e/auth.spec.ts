@@ -53,7 +53,7 @@ test("sign up, verify email, sign out, sign back in, reset the password", async 
 });
 
 test("the dashboard and settings need a signed-in user", async ({ page }) => {
-  for (const path of ["/dashboard", "/dashboard/settings", "/insights/write"]) {
+  for (const path of ["/dashboard", "/dashboard/settings", "/articles/write"]) {
     await page.goto(path);
     await expect(page, path).toHaveURL(/\/login/);
   }

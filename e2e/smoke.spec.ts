@@ -1,6 +1,6 @@
 import { test, expect, adminSession, api, emailFor, PASSWORD } from "./fixtures";
 
-const PUBLIC = ["/", "/events", "/insights", "/learn", "/research", "/teams", "/members", "/join", "/login", "/register", "/forgot-password", "/privacy", "/terms", "/brand"];
+const PUBLIC = ["/", "/events", "/articles", "/learn", "/research", "/teams", "/members", "/join", "/login", "/register", "/forgot-password", "/privacy", "/terms", "/brand"];
 
 // Noise from the environment rather than the page: Vercel's analytics scripts only exist on Vercel.
 const ignorable = (text: string) => /_vercel\/(insights|speed-insights)|Failed to load resource: the server responded with a status of 404/.test(text);
@@ -58,7 +58,7 @@ test("every response carries a nonce-based CSP", async ({ page }) => {
   expect(csp).toMatch(/script-src[^;]*'nonce-/);
 });
 
-const SIGNED_IN = ["/dashboard", "/dashboard/articles", "/dashboard/teams", "/dashboard/settings/profile", "/dashboard/settings/account", "/dashboard/settings/notifications", "/dashboard/settings/privacy", "/dashboard/settings/connections", "/dashboard/settings/data", "/insights/write", "/teams/new", "/learn/manage", "/admin", "/admin/applications", "/admin/users", "/admin/events", "/admin/moderation", "/admin/taxonomy", "/admin/research", "/admin/teams", "/admin/website", "/admin/chapters", "/admin/leadership", "/admin/announcements", "/admin/media", "/admin/settings", "/admin/emails", "/admin/audit"];
+const SIGNED_IN = ["/dashboard", "/dashboard/articles", "/dashboard/teams", "/dashboard/settings/profile", "/dashboard/settings/account", "/dashboard/settings/notifications", "/dashboard/settings/privacy", "/dashboard/settings/connections", "/dashboard/settings/data", "/articles/write", "/teams/new", "/learn/manage", "/admin", "/admin/applications", "/admin/users", "/admin/events", "/admin/moderation", "/admin/taxonomy", "/admin/research", "/admin/teams", "/admin/website", "/admin/chapters", "/admin/leadership", "/admin/announcements", "/admin/media", "/admin/settings", "/admin/emails", "/admin/audit"];
 
 test("signed-in and admin pages fit the screen without errors", async ({ browser, baseURL }, info) => {
   test.setTimeout(180_000); // 22 pages in a row; each loads in about 1 s alone, slower beside the other workers
@@ -82,7 +82,7 @@ test("the welcome step fits the screen without errors", async ({ browser, baseUR
 });
 
 test("filter boxes stay one line tall", async ({ page }) => {
-  for (const path of ["/insights", "/research", "/teams", "/members"]) {
+  for (const path of ["/articles", "/research", "/teams", "/members"]) {
     await page.goto(path);
     const heights = await page.locator(".filters input:not([type=hidden]), .filters select").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
     expect(heights.length, path).toBeGreaterThan(0);
