@@ -234,9 +234,11 @@ details.panel summary .avatar { width: 26px; height: 26px; vertical-align: middl
 .choice-row .chip { padding: 8px 14px; font-size: 0.82rem; }
 
 /* Article cards flow independently, so a tall sibling cannot leave a blank grid row beside short cards. */
-.article-card-grid { display: block; column-gap: var(--s-5); column-width: 290px; }
-.article-card-grid.c2 { column-width: 340px; }
+.article-card-grid { display: block; column-count: 3; column-gap: var(--s-5); column-width: auto; }
+.article-card-grid.c2 { column-count: 2; }
 .article-card-grid > .post-card { display: inline-flex; width: 100%; margin: 0 0 var(--s-5); vertical-align: top; break-inside: avoid; }
+@media (max-width: 900px) { .article-card-grid.c3 { column-count: 2; } }
+@media (max-width: 560px) { .article-card-grid { column-count: 1; } }
 .post-card { display: flex; flex-direction: column; gap: var(--s-2); }
 .post-card h3 { margin: var(--s-1) 0 0; }
 .post-card p { margin: 0; }
