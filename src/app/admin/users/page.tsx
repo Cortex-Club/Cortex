@@ -20,7 +20,7 @@ const ORDER = ["president", "vice_president", "junior_president", "junior_vice_p
 const rank = (key: string) => (ORDER.includes(key) ? ORDER.indexOf(key) : ["cortex_team_lead", "division_lead"].includes(key) ? 1000 : 100);
 const ACCESS_HINT: Record<string, string> = { admin: "Everything, including other people's access", event_registrations: "Attendee lists and registrations" };
 
-type SP = { q?: string; membership?: string; status?: string; role?: string; page?: string };
+type SP = { membership?: string; status?: string; role?: string; page?: string };
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<SP> }) {
   const v = await getViewer();
@@ -29,10 +29,6 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const canRoles = v.perms.has("role.assign");
   const can = { createTitle: v.perms.has("settings.manage"), createDivision: v.perms.has("site.manage"), membership: v.perms.has("membership.review") };
   const where: Prisma.UserWhereInput = {};
-  // "@name" searches usernames only; plain text also accepts a full account ID, name or email.
-  const q = sp.q?.trim();
-  const handle = q?.replace(/^@/, "").toLowerCase();
-  if (q && handle) where.OR = q.startsWith("@") ? [{ profile: { slug: { contains: handle } } }] : [{ id: q }, { email: { contains: q, mode: "insensitive" } }, { profile: { displayName: { contains: q, mode: "insensitive" } } }, { profile: { slug: { contains: handle } } }];
   if (sp.membership) where.membershipStatus = sp.membership;
   if (sp.status) where.accountStatus = sp.status;
   if (sp.role) where.roles = { some: { role: { key: sp.role } } };
@@ -72,8 +68,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         <p>Every account, its membership and what it can do.</p>
       </header>
       <details className="how"><summary>How accounts and roles work</summary><p>People create a Learner account at <Link href="/register" className="link">Sign up</Link> and apply during an open audition window. You can assign roles to any active account, including an unverified one; its permissions stay inactive until email verification. Add an account directly as an Associate only after their selection has been completed outside the application form, and keep the account verified and active. Team Leads also need approved Community membership and a division.</p></details>
-      <FilterForm action="/admin/users" active={!!(sp.q || sp.membership || sp.status || sp.role)}>
-        <div className="field grow"><label htmlFor="q">Search</label><input id="q" name="q" className="input" defaultValue={sp.q} placeholder="Name, email, @username or account ID" /></div>
+      <FilterForm action="/admin/users" active={!!(sp.membership || sp.status || sp.role)}>
         <div className="field"><label htmlFor="membership">Membership</label><select id="membership" name="membership" className="input" defaultValue={sp.membership ?? ""}><option value="">Any</option><option value="none">Not applied</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>
         <div className="field"><label htmlFor="role">Title or access</label><select id="role" name="role" className="input" defaultValue={sp.role ?? ""}><option value="">Any</option><optgroup label="Titles">{titles.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}</optgroup><optgroup label="Access levels">{access.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}<option value="associate">Community member · Associate</option><option value="member">Community member (legacy)</option></optgroup></select></div>
         <div className="field"><label htmlFor="status">Account</label><select id="status" name="status" className="input" defaultValue={sp.status ?? ""}><option value="">Any</option><option value="active">Active</option><option value="suspended">Suspended</option></select></div>
@@ -165,7 +160,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           </div>
         </details>
       ))}
-      <Pagination page={page} pages={Math.max(1, Math.ceil(total / 25))} base="/admin/users" params={{ q: sp.q, membership: sp.membership, status: sp.status, role: sp.role }} />
+      <Pagination page={page} pages={Math.max(1, Math.ceil(total / 25))} base="/admin/users" params={{ membership: sp.membership, status: sp.status, role: sp.role }} />
     </div>
   );
 }

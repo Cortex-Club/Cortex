@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { CaretDown } from "@phosphor-icons/react/ssr";
 import type { PostCard as PostCardData } from "@/server/posts";
 import type { ResourceItem } from "@/server/resources";
 import { Avatar, Cover, DifficultyChip, fmtDate } from "./ui/misc";
@@ -10,16 +9,16 @@ export function PostCard({ post, variant = "latest" }: { post: PostCardData; var
   const hasCover = !!post.coverUrl && variant !== "featured-side";
   return (
     <article className={`card hover post-card ${hasCover ? "post-card--image" : "post-card--text"} post-card--${variant}`}>
-      {hasCover && <Link href={`/articles/${post.slug}`} className="post-card-cover-link" aria-label={post.title}>
-        <Cover src={post.coverUrl} alt={`${post.title} cover image`} />
-      </Link>}
-      <time className="article-date" dateTime={post.publishedAt?.toISOString()}>{fmtDate(post.publishedAt)}</time>
-      <h3><Link href={`/articles/${post.slug}`}>{post.title}</Link></h3>
-      {post.excerpt && <p className="muted small">{post.excerpt}</p>}
-      <div className="meta post-card-by">
-        <Avatar name={post.author.name} src={post.author.avatarUrl} />
-        <Link href={`/members/${post.author.slug}`}>{post.author.name}</Link>
-      </div>
+      <Link href={`/articles/${post.slug}`} className="post-card-link">
+        {hasCover && <Cover src={post.coverUrl} alt="" />}
+        <time className="article-date" dateTime={post.publishedAt?.toISOString()}>{fmtDate(post.publishedAt)}</time>
+        <h3>{post.title}</h3>
+        {post.excerpt && <p className="muted small">{post.excerpt}</p>}
+        <div className="meta post-card-by">
+          <Avatar name={post.author.name} src={post.author.avatarUrl} />
+          <span>{post.author.name}</span>
+        </div>
+      </Link>
     </article>
   );
 }
@@ -50,36 +49,42 @@ export function PostCardList({ posts }: { posts: PostCardData[] }) {
   return (
     <div className="article-list">
       {posts.map((post) => (
-        <article key={post.id} className={`article-list-row${post.coverUrl ? "" : " article-list-row--text"}`}>
+        <Link key={post.id} href={`/articles/${post.slug}`} className={`article-list-row${post.coverUrl ? "" : " article-list-row--text"}`}>
           <time className="article-date" dateTime={post.publishedAt?.toISOString()}>{fmtDate(post.publishedAt)}</time>
           <div className="article-list-body">
-            <h3><Link href={`/articles/${post.slug}`}>{post.title}</Link></h3>
+            <h3>{post.title}</h3>
             {post.excerpt && <p className="muted small">{post.excerpt}</p>}
-            <div className="meta post-card-by"><Avatar name={post.author.name} src={post.author.avatarUrl} /><Link href={`/members/${post.author.slug}`}>{post.author.name}</Link></div>
+            <div className="meta post-card-by"><Avatar name={post.author.name} src={post.author.avatarUrl} /><span>{post.author.name}</span></div>
           </div>
-          {post.coverUrl && <Link href={`/articles/${post.slug}`} className="article-list-thumb" aria-label={`${post.title} cover image`}><Cover src={post.coverUrl} alt="" /></Link>}
-        </article>
+          {post.coverUrl && <span className="article-list-thumb"><Cover src={post.coverUrl} alt="" /></span>}
+        </Link>
       ))}
     </div>
   );
 }
 
 export function ResourceCard({ r }: { r: ResourceItem }) {
+  const level = ["beginner", "intermediate", "advanced"].indexOf(r.difficulty.toLowerCase());
+  const difficulty = r.difficulty.charAt(0).toUpperCase() + r.difficulty.slice(1);
+  const source = [r.publisher?.trim(), r.publishedOn ? fmtDate(r.publishedOn) : null, r.readMinutes ? `${r.readMinutes} min read` : null].filter(Boolean).join(" · ");
+  const whyRead = r.whyRead?.trim();
   return (
-    <article className="resource-card">
-      <h3 className="resource-title">
-        <a href={r.url} target="_blank" rel="noopener noreferrer">{r.title}<span className="resource-external" aria-hidden="true">↗</span></a>
-      </h3>
-      <details className="res-details">
-        <summary aria-label={`Show details for ${r.title}`} title="Show resource details"><CaretDown size={16} aria-hidden="true" /></summary>
-        <div className="res-details-body">
-          <p className="res-meta">{[r.topic, r.difficulty.charAt(0).toUpperCase() + r.difficulty.slice(1), r.readMinutes ? `${r.readMinutes} min` : null].filter(Boolean).join(" · ")}</p>
-          <p className="res-by">{r.publisher}{r.publishedOn ? ` · ${fmtDate(r.publishedOn)}` : ""}</p>
-          <p className="res-sum">{r.summary}</p>
-          {r.whyRead && <p className="res-why">{r.whyRead}</p>}
-        </div>
-      </details>
-    </article>
+    <a href={r.url} target="_blank" rel="noopener noreferrer" className="resource-card">
+      <span className="res-meta">
+        <span className="res-topic">{r.topic}</span>
+        <span className="res-difficulty">
+          <span className="res-level-bars" aria-hidden="true">{[0, 1, 2].map((bar) => <span key={bar} className={level >= bar ? "is-filled" : ""} />)}</span>
+          <span>{difficulty}</span>
+        </span>
+      </span>
+      <div className="resource-title-row">
+        <h3 className="resource-title">{r.title}</h3>
+        <span className="resource-external" aria-hidden="true">↗</span>
+      </div>
+      {source && <span className="res-by">{source}</span>}
+      {r.summary?.trim() && <span className="res-description">{r.summary}</span>}
+      {whyRead && <span className="res-why"><span className="res-why-label">WHY READ</span><span className="res-why-copy">{whyRead}</span></span>}
+    </a>
   );
 }
 

@@ -45,7 +45,7 @@ async function syncTags(postId: string, names: string[]) {
 
 posts.get("/", async (c) => {
   const q = c.req.query();
-  return c.json(await listPosts({ q: q.q, category: q.category, tag: q.tag, author: q.author, page: Number(q.page) || 1 }));
+  return c.json(await listPosts({ category: q.category, tag: q.tag, author: q.author, page: Number(q.page) || 1 }));
 });
 
 posts.get("/mine", async (c) => {

@@ -15,7 +15,6 @@ export function ChapterManager({ initialChapters, accounts }: { initialChapters:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [role, setRole] = useState<"associate" | "team_lead">("associate");
   const [chapterId, setChapterId] = useState(initialChapters.find((c) => c.status === "active")?.id ?? "");
@@ -79,7 +78,7 @@ export function ChapterManager({ initialChapters, accounts }: { initialChapters:
   }
 
   const assignedIds = new Set(chapters.find((c) => c.id === chapterId)?.members.map((m) => m.userId) ?? []);
-  const available = accounts.filter((a) => !assignedIds.has(a.id) && `${a.name} ${a.email}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const available = accounts.filter((a) => !assignedIds.has(a.id));
   const activeChapter = chapters.find((c) => c.id === chapterId && c.status === "active");
 
   return (
@@ -103,14 +102,12 @@ export function ChapterManager({ initialChapters, accounts }: { initialChapters:
             <div className="field"><label htmlFor="target-chapter">Chapter / batch</label><select id="target-chapter" className="input" value={chapterId} onChange={(e) => { setChapterId(e.target.value); setSelected([]); clearFieldError("chapterId"); }} aria-invalid={!!fieldErrors.chapterId} aria-describedby={fieldErrors.chapterId ? "chapter-target-error" : undefined}><option value="">Choose a chapter</option>{chapters.filter((c) => c.status === "active").map((c) => <option key={c.id} value={c.id}>{c.name} · {c.batch}</option>)}</select>{fieldErrors.chapterId && <span id="chapter-target-error" className="err" role="status">{fieldErrors.chapterId}</span>}</div>
             <div className="field"><label htmlFor="chapter-role">Chapter role</label><select id="chapter-role" className="input" value={role} onChange={(e) => { setRole(e.target.value as typeof role); clearFieldError("role"); }} aria-invalid={!!fieldErrors.role} aria-describedby={fieldErrors.role ? "chapter-role-error" : undefined}><option value="associate">Associate</option><option value="team_lead">Team Lead</option></select>{fieldErrors.role && <span id="chapter-role-error" className="err" role="status">{fieldErrors.role}</span>}</div>
           </div>
-          <div className="field"><label htmlFor="chapter-search">Find a learner or community member</label><input id="chapter-search" className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name or email" /></div>
           <div className="chapter-account-list" role="group" aria-label="Available accounts" aria-invalid={!!fieldErrors.userIds} aria-describedby={fieldErrors.userIds ? "chapter-members-error" : undefined}>
             {!available.length && <span className="small muted">No matching verified accounts in the current list.</span>}
-            {available.slice(0, 80).map((account) => {
+            {available.map((account) => {
               const checked = selected.includes(account.id);
               return <label className="chapter-account" key={account.id}><input type="checkbox" checked={checked} aria-invalid={!!fieldErrors.userIds} aria-describedby={fieldErrors.userIds ? "chapter-members-error" : undefined} onChange={(e) => { setSelected((items) => e.target.checked ? [...items, account.id] : items.filter((id) => id !== account.id)); clearFieldError("userIds"); }} /><span><b>{account.name}</b><small>{[account.email, account.membershipStatus === "approved" ? "Community member" : "Learner"].filter(Boolean).join(" · ")}</small></span></label>;
             })}
-            {available.length > 80 && <span className="small muted">Showing the first 80 matches. Refine the search to find other accounts.</span>}
           </div>
           {fieldErrors.userIds && <span id="chapter-members-error" className="err" role="status">{fieldErrors.userIds}</span>}
           <div className="row"><button type="submit" className="btn primary" disabled={busy || !activeChapter || !selected.length}>{busy ? "Updating…" : `Add ${selected.length || "selected"} to chapter`}</button><span className="small muted">{selected.length} selected</span></div>

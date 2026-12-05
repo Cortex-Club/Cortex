@@ -303,7 +303,7 @@ d("CORTEX API", () => {
       expect(asOwner.contact).toEqual({ email: "owner-private@example.com", phone: "+91 99999 11111" });
       // raw leak checks across every public surface
       for (const c of [new Client(), reg.c]) {
-        const dir = JSON.stringify((await c.get("/api/members?q=Priv&scope=all")).data);
+        const dir = JSON.stringify((await c.get("/api/members?scope=all")).data);
         const one = JSON.stringify((await c.get(`/api/members/${owner.slug}`)).data);
         for (const s of [dir, one]) {
           expect(s).not.toContain("owner-private@example.com");
@@ -311,7 +311,7 @@ d("CORTEX API", () => {
           expect(s).not.toContain(owner.email); // login email never exposed
         }
       }
-      const dirMember = JSON.stringify((await member.c.get("/api/members?q=Priv%20Owner")).data);
+      const dirMember = JSON.stringify((await member.c.get("/api/members")).data);
       expect(dirMember).toContain("owner-private@example.com");
       expect(dirMember).not.toContain("99999");
       // owner flips it off → disappears for members
@@ -323,7 +323,7 @@ d("CORTEX API", () => {
       const m = await makeMember(admin, "Hidden Person");
       await m.c.patch("/api/me/profile", { isPublic: false });
       expect((await new Client().get(`/api/members/${m.slug}`)).status).toBe(404);
-      expect(JSON.stringify((await new Client().get("/api/members?q=Hidden")).data)).not.toContain("Hidden Person");
+      expect(JSON.stringify((await new Client().get("/api/members")).data)).not.toContain("Hidden Person");
     });
   });
 
@@ -497,8 +497,7 @@ d("CORTEX API", () => {
       const other = await makeMember(admin, "Other Member");
       expect((await other.c.patch(`/api/posts/${id}`, { title: "Hijacked title", content: "x", status: "published" })).status).toBe(404);
 
-      // discovery
-      expect((await new Client().get("/api/posts?q=gradient")).data.items.some((p: any) => p.id === id)).toBe(true);
+      // topic and tag browsing
       expect((await new Client().get("/api/posts?tag=basics")).data.items.some((p: any) => p.id === id)).toBe(true);
       expect((await new Client().get(`/api/posts?category=${cats[1].slug}`)).data.items.some((p: any) => p.id === id)).toBe(true);
 
@@ -1134,7 +1133,7 @@ d("CORTEX API", () => {
     });
   });
 
-  describe("search and answer engines", () => {
+  describe("structured data and answer engines", () => {
     const ld = async (path: string) => {
       const html = await (await fetch(`${BASE}${path}`)).text();
       return { html, data: [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]!)) };

@@ -18,7 +18,6 @@ export type FieldDef = {
   full?: boolean;
   autoComplete?: string;
   timezoneField?: string;
-  suggestions?: { value: string; label: string }[]; // text inputs: a native search-as-you-type list (<datalist>)
   min?: number | null; // characters for text, the value for numbers, ticked boxes for checkboxes
   max?: number | null;
   section?: string; // starts a titled group of fields (long admin forms)
@@ -340,7 +339,6 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
                     <input
                       className="input"
                       {...common}
-                      list={f.suggestions ? `${id}-list` : undefined}
                       type={f.type === "list" ? "text" : f.type ?? "text"}
                       {...(f.type === "number" ? { min: f.min ?? undefined, max: f.max ?? undefined } : f.type !== "list" && f.type !== "date" && f.type !== "datetime-local" ? { minLength: f.min ?? undefined, maxLength: f.max ?? undefined } : {})}
                       placeholder={f.placeholder ?? (f.type === "list" ? "Comma-separated" : undefined)}
@@ -349,7 +347,6 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
                       onChange={(e) => set(f.name, e.target.value)}
                     />
                   )}
-                  {f.suggestions && <datalist id={`${id}-list`}>{f.suggestions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</datalist>}
                   {f.help && <span className="help">{f.help}</span>}
                 </>
               )}

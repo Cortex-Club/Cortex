@@ -41,7 +41,7 @@ export default async function ProfileSettings() {
             { name: "xUrl", label: "X URL", type: "url", placeholder: "https://x.com/you" },
             { name: "linkedinUrl", label: "LinkedIn URL", type: "url", placeholder: "https://www.linkedin.com/in/you" },
             { name: "bio", label: "Short biography", type: "textarea", rows: 4, full: true },
-            { name: "isPublic", label: "Show my profile in the public directory", help: "Community members are listed by default. Turn this off to hide your profile from search and the directory.", type: "checkbox", full: true },
+            { name: "isPublic", label: "Show my profile in the public directory", help: "Community members are listed by default. Turn this off to hide your profile from the directory.", type: "checkbox", full: true },
           ]}
         />
       </Section>

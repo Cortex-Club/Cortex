@@ -5,11 +5,10 @@ import { parseList } from "@/lib/utils";
 
 // Read queries shared by the API routes and server components (no HTTP concerns here).
 
-export type TeamFilters = { q?: string; status?: string; skill?: string; page?: number; take?: number };
+export type TeamFilters = { status?: string; skill?: string; page?: number; take?: number };
 
 export async function listTeams(f: TeamFilters) {
   const where: Prisma.TeamWhereInput = { status: f.status ? f.status : { not: "archived" } };
-  if (f.q) where.OR = [{ name: { contains: f.q, mode: "insensitive" } }, { description: { contains: f.q, mode: "insensitive" } }, { objective: { contains: f.q, mode: "insensitive" } }];
   if (f.skill) where.skills = { contains: f.skill, mode: "insensitive" };
   const take = f.take ?? 12;
   const page = Math.max(1, f.page ?? 1);

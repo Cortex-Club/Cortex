@@ -403,9 +403,9 @@
   ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) { animation-duration: 0s !important; animation-delay: 0s !important; }
 }
 
-/* Searchable dropdown (components/ui/combobox.tsx): the box looks like any other input; the list is a themed panel. */
+/* Option picker (components/ui/combobox.tsx): the box looks like any other input; the list is a themed panel. */
 .cb { position: relative; }
-.cb-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; cursor: text; padding-right: 40px; position: relative; }
+.cb-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; cursor: pointer; padding-right: 40px; position: relative; }
 /* Raised specificity: the admin and dashboard field rules (.app-main .field input:focus…) must not reach the inner box. */
 .cb .cb-box.input:focus-within, .cb.open .cb-box.input { border-color: color-mix(in srgb, var(--accent) 70%, var(--line-strong)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
 .cb[data-invalid] .cb-box.input { border-color: var(--accent); }

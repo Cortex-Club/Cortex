@@ -18,7 +18,7 @@ export default async function Leadership() {
     db.division.findMany({ orderBy: { sortOrder: "asc" } }),
     db.profile.findMany({ where: { isPublic: true, user: { accountStatus: "active", emailVerifiedAt: { not: null } } }, select: { slug: true, displayName: true, branch: true, academicYear: true, avatarUrl: true, bio: true, githubUrl: true, xUrl: true, linkedinUrl: true, interests: true, division: { select: { name: true } } }, orderBy: { displayName: "asc" } }),
   ]);
-  // Search by name or username; each row shows the photo so the right person is easy to spot.
+  // Keep the complete person list visible; each row shows the photo so the right person is easy to spot.
   const profileOptions = profiles.map((p) => ({ value: p.slug, label: p.displayName, sub: ["@" + p.slug, p.branch, p.academicYear].filter(Boolean).join(" · "), avatar: p.avatarUrl }));
   const people: Record<string, TeamPerson> = Object.fromEntries(profiles.map((p) => [p.slug, { displayName: p.displayName, avatarUrl: p.avatarUrl, bio: p.bio, branch: p.branch, academicYear: p.academicYear, githubUrl: p.githubUrl, xUrl: p.xUrl, linkedinUrl: p.linkedinUrl, interests: parseList(p.interests), division: p.division?.name ?? null }]));
   const divisionNames = Object.fromEntries(divisions.map((d) => [d.id, d.name]));
@@ -29,7 +29,7 @@ export default async function Leadership() {
   const thisYear = new Date().getFullYear();
   const yearField: FieldDef = { name: "year", label: "Team year", type: "number", required: true, help: "The session that starts this year. Add next year's team early: it shows as Upcoming on /team and replaces the homepage team when its year begins." };
   const fields: FieldDef[] = [
-    { name: "profileSlug", label: "Person", type: "combo", options: profileOptions, none: "No account linked", placeholder: "Search by name or username", section: "Who", help: "Their name, photo, bio, links and interests come from their profile." },
+    { name: "profileSlug", label: "Person", type: "combo", options: profileOptions, none: "No account linked", placeholder: "Choose a person", section: "Who", help: "Their name, photo, bio, links and interests come from their profile." },
     { name: "photoUrl", label: "Card photo", type: "image", help: "Shown on the team card, even after linking an account. Leave empty to use their profile photo." },
     { name: "name", label: "Display name if no account is linked", help: "Leave blank when a person is linked above." },
     { name: "title", label: "Role / title", type: "combo", required: true, options: titleOptions, creatable: true, placeholder: "Pick or type a title", section: "Position" },

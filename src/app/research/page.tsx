@@ -4,35 +4,33 @@ import { DIFFICULTY } from "@/lib/constants";
 import { listResources, resourceTopics } from "@/server/resources";
 import { ResourceCard } from "@/components/cards";
 import { Empty, FilterForm, Pagination } from "@/components/ui/misc";
-import { PageHead } from "@/components/ui/page-head";
 
 export const metadata: Metadata = { title: "Research Radar", description: "Curated external research and technical reading, linked to original sources." };
 export const dynamic = "force-dynamic";
 
-type SP = { q?: string; topic?: string; difficulty?: string; tag?: string; page?: string };
+type SP = { topic?: string; difficulty?: string; tag?: string; page?: string };
 
 export default async function ResearchPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
-  const [res, topics] = await Promise.all([listResources({ q: sp.q, topic: sp.topic, difficulty: sp.difficulty, tag: sp.tag, page: Number(sp.page) || 1 }), resourceTopics()]);
+  const [res, topics] = await Promise.all([listResources({ topic: sp.topic, difficulty: sp.difficulty, tag: sp.tag, page: Number(sp.page) || 1 }), resourceTopics()]);
   return (
-    <>
-      <PageHead kind="research" eyebrow="Research Radar" title="Research Radar">
-        Hand-picked papers, lab write-ups and engineering posts. Each entry links to the original source with our own short summary — we never republish the articles themselves.
-      </PageHead>
-      <div className="container" style={{ paddingBottom: 80 }}>
-        <FilterForm action="/research" active={!!(sp.q || sp.topic || sp.difficulty || sp.tag)} showToggle={false}>
-          <div className="field grow"><label htmlFor="q">Search</label><input id="q" className="input" name="q" defaultValue={sp.q} placeholder="Topic, title or publisher" /></div>
-          <div className="field"><label htmlFor="topic">Topic</label>
-            <select id="topic" name="topic" className="input" defaultValue={sp.topic ?? ""}><option value="">All topics</option>{topics.map((t) => <option key={t}>{t}</option>)}</select></div>
-          <div className="field"><label htmlFor="difficulty">Difficulty</label>
-            <select id="difficulty" name="difficulty" className="input" defaultValue={sp.difficulty ?? ""}><option value="">Any</option>{DIFFICULTY.map((d) => <option key={d} value={d}>{d[0].toUpperCase() + d.slice(1)}</option>)}</select></div>
-          {sp.tag && <input type="hidden" name="tag" value={sp.tag} />}
-        </FilterForm>
-        {sp.tag && <p><Link href="/research" className="chip solid">{sp.tag} ✕</Link></p>}
-        <h2 className="sr-only">Resources</h2>
-        {res.items.length ? <div className="grid c3">{res.items.map((r) => <ResourceCard key={r.id} r={r} />)}</div> : <Empty>Nothing matches those filters. <Link href="/research" className="link">Reset</Link></Empty>}
-        <Pagination page={res.page} pages={res.pages} base="/research" params={{ q: sp.q, topic: sp.topic, difficulty: sp.difficulty, tag: sp.tag }} />
-      </div>
-    </>
+    <div className="container reading-list-page">
+      <header className="reading-list-header">
+        <p className="reading-list-label">Reading List</p>
+        <h1>Research Radar</h1>
+        <p>Hand-picked papers, lab write-ups and engineering posts. Each entry links to its original source with our own short summary.</p>
+      </header>
+      <FilterForm action="/research" active={!!(sp.topic || sp.difficulty || sp.tag)} showToggle={false}>
+        <div className="field"><label htmlFor="topic">Topic</label>
+          <select id="topic" name="topic" className="input" defaultValue={sp.topic ?? ""}><option value="">All topics</option>{topics.map((t) => <option key={t}>{t}</option>)}</select></div>
+        <div className="field"><label htmlFor="difficulty">Difficulty</label>
+          <select id="difficulty" name="difficulty" className="input" defaultValue={sp.difficulty ?? ""}><option value="">Any</option>{DIFFICULTY.map((d) => <option key={d} value={d}>{d[0].toUpperCase() + d.slice(1)}</option>)}</select></div>
+        {sp.tag && <input type="hidden" name="tag" value={sp.tag} />}
+      </FilterForm>
+      {sp.tag && <p className="reading-list-active-tag"><Link href="/research" className="chip solid">{sp.tag} ✕</Link></p>}
+      <h2 className="sr-only">Resources</h2>
+      {res.items.length ? <div className="resource-masonry">{res.items.map((r) => <ResourceCard key={r.id} r={r} />)}</div> : <Empty>Nothing matches those filters. <Link href="/research" className="link">Reset</Link></Empty>}
+      <Pagination page={res.page} pages={res.pages} base="/research" params={{ topic: sp.topic, difficulty: sp.difficulty, tag: sp.tag }} />
+    </div>
   );
 }

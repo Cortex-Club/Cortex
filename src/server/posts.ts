@@ -39,11 +39,10 @@ export function toCard(p: CardRow) {
 }
 export type PostCard = ReturnType<typeof toCard>;
 
-export type PostFilters = { q?: string; category?: string; tag?: string; author?: string; featured?: boolean; page?: number; take?: number };
+export type PostFilters = { category?: string; tag?: string; author?: string; featured?: boolean; page?: number; take?: number };
 
 export async function listPosts(f: PostFilters) {
   const where: Prisma.PostWhereInput = { status: "published" };
-  if (f.q) where.OR = [{ title: { contains: f.q, mode: "insensitive" } }, { excerpt: { contains: f.q, mode: "insensitive" } }, { content: { contains: f.q, mode: "insensitive" } }];
   if (f.category) where.category = { slug: f.category };
   if (f.tag) where.tags = { some: { tag: { slug: f.tag } } };
   if (f.author) where.author = { profile: { slug: f.author } };

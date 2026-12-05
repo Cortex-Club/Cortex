@@ -82,7 +82,7 @@ app.route("/events", events);
 // approved members when the profile owner enabled them.
 app.get("/members", async (c) => {
   const q = c.req.query();
-  return c.json(await listMembers(c.get("viewer"), { q: q.q, division: q.division, branch: q.branch, year: q.year, skill: q.skill, interest: q.interest, scope: q.scope === "all" ? "all" : "members", page: Number(q.page) || 1 }));
+  return c.json(await listMembers(c.get("viewer"), { division: q.division, branch: q.branch, year: q.year, skill: q.skill, interest: q.interest, scope: q.scope === "all" ? "all" : "members", page: Number(q.page) || 1 }));
 });
 app.get("/members/:slug", async (c) => {
   const m = await getMember(c.get("viewer"), c.req.param("slug"));

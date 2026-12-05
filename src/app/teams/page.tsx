@@ -9,12 +9,12 @@ import { PageHead } from "@/components/ui/page-head";
 export const metadata: Metadata = { title: "Teams", description: "Find CORTEX project teams, see what they are building and discover open roles." };
 export const dynamic = "force-dynamic";
 
-type SP = { q?: string; status?: string; skill?: string; page?: string };
+type SP = { status?: string; skill?: string; page?: string };
 
 export default async function TeamsPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const viewer = await getViewer();
-  const res = await listTeams({ q: sp.q, status: sp.status, skill: sp.skill, page: Number(sp.page) || 1 });
+  const res = await listTeams({ status: sp.status, skill: sp.skill, page: Number(sp.page) || 1 });
   const canCreate = !!viewer?.perms.has("team.create");
   return (
     <>
@@ -22,8 +22,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
         Project teams bring members together across divisions. Anyone can browse; approved members can create teams, request to join and collaborate.
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
-        <FilterForm action="/teams" active={!!(sp.q || sp.status || sp.skill)}>
-          <div className="field grow"><label htmlFor="q">Search</label><input id="q" className="input" name="q" defaultValue={sp.q} placeholder="Team name or objective" /></div>
+        <FilterForm action="/teams" active={!!(sp.status || sp.skill)}>
           <div className="field"><label htmlFor="skill">Skill</label><input id="skill" className="input" name="skill" defaultValue={sp.skill} placeholder="e.g. PyTorch" /></div>
           <div className="field"><label htmlFor="status">Status</label><select id="status" name="status" className="input" defaultValue={sp.status ?? ""}><option value="">Not archived</option>{TEAM_STATUS.map((s) => <option key={s} value={s}>{s}</option>)}</select></div>
         </FilterForm>
@@ -41,7 +40,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
             ))}
           </div>
         ) : <Empty>No teams yet. {canCreate && <Link href="/teams/new" className="link">Start the first one.</Link>}</Empty>}
-        <Pagination page={res.page} pages={res.pages} base="/teams" params={{ q: sp.q, skill: sp.skill, status: sp.status }} />
+        <Pagination page={res.page} pages={res.pages} base="/teams" params={{ skill: sp.skill, status: sp.status }} />
       </div>
     </>
   );
