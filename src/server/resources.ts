@@ -4,11 +4,10 @@ import { parseList } from "@/lib/utils";
 
 // Read queries shared by the API routes and server components (no HTTP concerns here).
 
-export type ResourceFilters = { q?: string; topic?: string; difficulty?: string; tag?: string; featured?: boolean; page?: number; take?: number };
+export type ResourceFilters = { topic?: string; difficulty?: string; tag?: string; featured?: boolean; page?: number; take?: number };
 
 export async function listResources(f: ResourceFilters, userId?: string) {
   const where: Prisma.ResourceWhereInput = { status: "published" };
-  if (f.q) where.OR = [{ title: { contains: f.q, mode: "insensitive" } }, { summary: { contains: f.q, mode: "insensitive" } }, { publisher: { contains: f.q, mode: "insensitive" } }, { tags: { contains: f.q, mode: "insensitive" } }];
   if (f.topic) where.topic = f.topic;
   if (f.difficulty) where.difficulty = f.difficulty;
   if (f.tag) where.tags = { contains: `"${f.tag}"` };

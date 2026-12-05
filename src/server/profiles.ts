@@ -35,7 +35,7 @@ export type PublicProfile = {
 
 /**
  * The single place a profile becomes public JSON. Contact details are stripped here, so every code path
- * (directory, profile page, search, API) inherits identical privacy behaviour.
+ * (directory, profile page and API) inherits identical privacy behaviour.
  */
 export function serializeProfile(p: ProfileRow, viewer: Viewer | null, positions: string[] = []): PublicProfile {
   const keys = p.user.roles.map((r) => r.role.key);
@@ -88,7 +88,7 @@ export function profileCompletion(p: { displayName: string; avatarUrl: string | 
   return { percent: Math.round((done / checks.length) * 100), missing: checks.filter(([, ok]) => !ok).map(([l]) => l) };
 }
 
-export type DirectoryFilters = { q?: string; division?: string; branch?: string; year?: string; skill?: string; interest?: string; scope?: "members" | "all"; page?: number };
+export type DirectoryFilters = { division?: string; branch?: string; year?: string; skill?: string; interest?: string; scope?: "members" | "all"; page?: number };
 const PAGE = 24;
 
 export async function listMembers(viewer: Viewer | null, f: DirectoryFilters) {
@@ -97,7 +97,6 @@ export async function listMembers(viewer: Viewer | null, f: DirectoryFilters) {
     isPublic: true,
   };
   const and: Prisma.ProfileWhereInput[] = [];
-  if (f.q) and.push({ displayName: { contains: f.q, mode: "insensitive" } });
   if (f.division) and.push({ division: { slug: f.division } });
   if (f.branch) and.push({ branch: f.branch });
   if (f.year) and.push({ academicYear: f.year });

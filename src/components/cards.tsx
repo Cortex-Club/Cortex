@@ -10,16 +10,16 @@ export function PostCard({ post, variant = "latest" }: { post: PostCardData; var
   const hasCover = !!post.coverUrl && variant !== "featured-side";
   return (
     <article className={`card hover post-card ${hasCover ? "post-card--image" : "post-card--text"} post-card--${variant}`}>
-      {hasCover && <Link href={`/articles/${post.slug}`} className="post-card-cover-link" aria-label={post.title}>
-        <Cover src={post.coverUrl} alt={`${post.title} cover image`} />
-      </Link>}
-      <time className="article-date" dateTime={post.publishedAt?.toISOString()}>{fmtDate(post.publishedAt)}</time>
-      <h3><Link href={`/articles/${post.slug}`}>{post.title}</Link></h3>
-      {post.excerpt && <p className="muted small">{post.excerpt}</p>}
-      <div className="meta post-card-by">
-        <Avatar name={post.author.name} src={post.author.avatarUrl} />
-        <Link href={`/members/${post.author.slug}`}>{post.author.name}</Link>
-      </div>
+      <Link href={`/articles/${post.slug}`} className="post-card-link">
+        {hasCover && <Cover src={post.coverUrl} alt="" />}
+        <time className="article-date" dateTime={post.publishedAt?.toISOString()}>{fmtDate(post.publishedAt)}</time>
+        <h3>{post.title}</h3>
+        {post.excerpt && <p className="muted small">{post.excerpt}</p>}
+        <div className="meta post-card-by">
+          <Avatar name={post.author.name} src={post.author.avatarUrl} />
+          <span>{post.author.name}</span>
+        </div>
+      </Link>
     </article>
   );
 }
@@ -50,15 +50,15 @@ export function PostCardList({ posts }: { posts: PostCardData[] }) {
   return (
     <div className="article-list">
       {posts.map((post) => (
-        <article key={post.id} className={`article-list-row${post.coverUrl ? "" : " article-list-row--text"}`}>
+        <Link key={post.id} href={`/articles/${post.slug}`} className={`article-list-row${post.coverUrl ? "" : " article-list-row--text"}`}>
           <time className="article-date" dateTime={post.publishedAt?.toISOString()}>{fmtDate(post.publishedAt)}</time>
           <div className="article-list-body">
-            <h3><Link href={`/articles/${post.slug}`}>{post.title}</Link></h3>
+            <h3>{post.title}</h3>
             {post.excerpt && <p className="muted small">{post.excerpt}</p>}
-            <div className="meta post-card-by"><Avatar name={post.author.name} src={post.author.avatarUrl} /><Link href={`/members/${post.author.slug}`}>{post.author.name}</Link></div>
+            <div className="meta post-card-by"><Avatar name={post.author.name} src={post.author.avatarUrl} /><span>{post.author.name}</span></div>
           </div>
-          {post.coverUrl && <Link href={`/articles/${post.slug}`} className="article-list-thumb" aria-label={`${post.title} cover image`}><Cover src={post.coverUrl} alt="" /></Link>}
-        </article>
+          {post.coverUrl && <span className="article-list-thumb"><Cover src={post.coverUrl} alt="" /></span>}
+        </Link>
       ))}
     </div>
   );

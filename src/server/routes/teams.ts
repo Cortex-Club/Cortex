@@ -13,7 +13,7 @@ export const teams = router();
 
 teams.get("/", async (c) => {
   const q = c.req.query();
-  return c.json(await listTeams({ q: q.q, status: q.status, skill: q.skill, page: Number(q.page) || 1 }));
+  return c.json(await listTeams({ status: q.status, skill: q.skill, page: Number(q.page) || 1 }));
 });
 
 const optUrl = z.string().trim().max(300).transform((v) => (v === "" ? null : v)).refine((v) => v === null || /^https?:\/\//.test(v), "Use an http(s) link.").nullable().optional();

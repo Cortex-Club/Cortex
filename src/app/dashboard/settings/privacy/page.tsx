@@ -12,7 +12,7 @@ export default async function PrivacySettings() {
   return (
     <>
       <SettingsHead title="Privacy">Contact details are optional and private by default.</SettingsHead>
-      <Section id="s-contact" title="Contact details" desc="Only approved CORTEX Community members can ever see these, and only the ones you switch on. They are never included in public pages, API responses, search or page source for anyone else.">
+      <Section id="s-contact" title="Contact details" desc="Only approved CORTEX Community members can ever see these, and only the ones you switch on. They are never included in public pages, API responses or page source for anyone else.">
         <AutoForm
           columns
           url="/api/me/profile"

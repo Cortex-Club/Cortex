@@ -10,7 +10,7 @@ import { PageHead } from "@/components/ui/page-head";
 export const metadata: Metadata = { title: "Learning Hub", description: "Structured learning roadmaps for AI and machine learning." };
 export const dynamic = "force-dynamic";
 
-type SP = { q?: string; topic?: string; level?: string; page?: string };
+type SP = { topic?: string; level?: string; page?: string };
 const PER_PAGE = 12;
 
 export default async function LearnPage({ searchParams }: { searchParams: Promise<SP> }) {
@@ -20,16 +20,14 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
   const canManage = !!viewer && (viewer.perms.has("roadmap.manage") || (viewer.perms.has("roadmap.manage_division") && viewer.isLead));
 
   // ponytail: filtered in memory; the published list is small. Move into the query if it grows past a few hundred.
-  const q = sp.q?.trim().toLowerCase();
   const topics = [...new Set(roadmaps.map((r) => r.topic))].sort();
   const shown = roadmaps.filter((r) =>
-    (!q || `${r.title} ${r.description} ${r.topic}`.toLowerCase().includes(q)) &&
     (!sp.topic || r.topic === sp.topic) &&
     (!sp.level || r.difficulty.toLowerCase() === sp.level));
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
   const page = Math.min(pages, Math.max(1, Number(sp.page) || 1));
   const slice = shown.slice((page - 1) * PER_PAGE, page * PER_PAGE);
-  const filtered = !!(q || sp.topic || sp.level);
+  const filtered = !!(sp.topic || sp.level);
   return (
     <>
       <PageHead kind="learning" eyebrow="Learning Hub" title="Learning roadmaps"
@@ -37,8 +35,7 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
         Ordered stages with reading, video, documentation and practice for each topic. Browse the material and follow each roadmap at your own pace.
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
-        <FilterForm action="/learn" active={!!(sp.q || sp.topic || sp.level)} showToggle={false}>
-          <div className="field grow"><label htmlFor="q">Search</label><input id="q" className="input" name="q" defaultValue={sp.q} placeholder="Python, transformers, statistics…" /></div>
+        <FilterForm action="/learn" active={!!(sp.topic || sp.level)} showToggle={false}>
           <div className="field"><label htmlFor="topic">Topic</label>
             <select id="topic" name="topic" className="input" defaultValue={sp.topic ?? ""}><option value="">All topics</option>{topics.map((topic) => <option key={topic} value={topic}>{topic}</option>)}</select></div>
           <div className="field"><label htmlFor="level">Level</label>
@@ -48,7 +45,7 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
         {slice.length
           ? <div className="grid c3">{slice.map((r) => <RoadmapCard key={r.id} r={r} />)}</div>
           : <Empty>{roadmaps.length ? <>No roadmaps match. <Link href="/learn" className="link">Clear filters</Link></> : "No roadmaps have been published yet."}</Empty>}
-        <Pagination page={page} pages={pages} base="/learn" params={{ q: sp.q, topic: sp.topic, level: sp.level }} />
+        <Pagination page={page} pages={pages} base="/learn" params={{ topic: sp.topic, level: sp.level }} />
       </div>
     </>
   );

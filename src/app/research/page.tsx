@@ -9,19 +9,18 @@ import { PageHead } from "@/components/ui/page-head";
 export const metadata: Metadata = { title: "Research Radar", description: "Curated external research and technical reading, linked to original sources." };
 export const dynamic = "force-dynamic";
 
-type SP = { q?: string; topic?: string; difficulty?: string; tag?: string; page?: string };
+type SP = { topic?: string; difficulty?: string; tag?: string; page?: string };
 
 export default async function ResearchPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
-  const [res, topics] = await Promise.all([listResources({ q: sp.q, topic: sp.topic, difficulty: sp.difficulty, tag: sp.tag, page: Number(sp.page) || 1 }), resourceTopics()]);
+  const [res, topics] = await Promise.all([listResources({ topic: sp.topic, difficulty: sp.difficulty, tag: sp.tag, page: Number(sp.page) || 1 }), resourceTopics()]);
   return (
     <>
       <PageHead kind="research" eyebrow="Research Radar" title="Research Radar">
         Hand-picked papers, lab write-ups and engineering posts. Each entry links to the original source with our own short summary — we never republish the articles themselves.
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
-        <FilterForm action="/research" active={!!(sp.q || sp.topic || sp.difficulty || sp.tag)} showToggle={false}>
-          <div className="field grow"><label htmlFor="q">Search</label><input id="q" className="input" name="q" defaultValue={sp.q} placeholder="Topic, title or publisher" /></div>
+        <FilterForm action="/research" active={!!(sp.topic || sp.difficulty || sp.tag)} showToggle={false}>
           <div className="field"><label htmlFor="topic">Topic</label>
             <select id="topic" name="topic" className="input" defaultValue={sp.topic ?? ""}><option value="">All topics</option>{topics.map((t) => <option key={t}>{t}</option>)}</select></div>
           <div className="field"><label htmlFor="difficulty">Difficulty</label>
@@ -31,7 +30,7 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
         {sp.tag && <p><Link href="/research" className="chip solid">{sp.tag} ✕</Link></p>}
         <h2 className="sr-only">Resources</h2>
         {res.items.length ? <div className="grid c3">{res.items.map((r) => <ResourceCard key={r.id} r={r} />)}</div> : <Empty>Nothing matches those filters. <Link href="/research" className="link">Reset</Link></Empty>}
-        <Pagination page={res.page} pages={res.pages} base="/research" params={{ q: sp.q, topic: sp.topic, difficulty: sp.difficulty, tag: sp.tag }} />
+        <Pagination page={res.page} pages={res.pages} base="/research" params={{ topic: sp.topic, difficulty: sp.difficulty, tag: sp.tag }} />
       </div>
     </>
   );

@@ -79,7 +79,6 @@ model Profile {
   updatedAt    DateTime  @updatedAt
 
   @@index([divisionId])
-  @@index([displayName(ops: raw("gin_trgm_ops"))], type: Gin)
   @@index([skills(ops: raw("gin_trgm_ops"))], type: Gin)
   @@index([interests(ops: raw("gin_trgm_ops"))], type: Gin)
 }
@@ -421,9 +420,6 @@ model Post {
   @@index([status, publishedAt])
   @@index([authorId])
   @@index([categoryId])
-  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin)
-  @@index([excerpt(ops: raw("gin_trgm_ops"))], type: Gin)
-  @@index([content(ops: raw("gin_trgm_ops"))], type: Gin)
 }
 
 model PostTag {
@@ -525,9 +521,6 @@ model Resource {
 
   @@unique([source, externalId])
   @@index([status, createdAt])
-  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin)
-  @@index([summary(ops: raw("gin_trgm_ops"))], type: Gin)
-  @@index([publisher(ops: raw("gin_trgm_ops"))], type: Gin)
   @@index([tags(ops: raw("gin_trgm_ops"))], type: Gin)
 }
 

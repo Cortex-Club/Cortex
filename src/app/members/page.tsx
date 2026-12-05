@@ -11,13 +11,12 @@ import { RoleBadge } from "@/components/ui/role-badge";
 export const metadata: Metadata = { title: "Member directory", description: "Meet CORTEX community members working across AI, machine learning and related fields." };
 export const dynamic = "force-dynamic";
 
-type SP = { q?: string; division?: string; branch?: string; year?: string; skill?: string; interest?: string; scope?: string; page?: string };
+type SP = { division?: string; branch?: string; year?: string; skill?: string; interest?: string; scope?: string; page?: string };
 
 export default async function MembersPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const viewer = await getViewer();
   const res = await listMembers(viewer, {
-    q: sp.q,
     division: sp.division,
     branch: sp.branch,
     year: sp.year,
@@ -30,8 +29,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
     <>
       <PageHead kind="members" eyebrow="People" title="Community directory">Public profiles of CORTEX Community members. Contact details appear only to approved Community members, and only when the profile owner chooses to share them.</PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
-        <FilterForm action="/members" active={!!(sp.q || sp.skill || sp.scope === "all" || sp.division || sp.branch || sp.year || sp.interest)}>
-          <div className="field grow"><label htmlFor="q">Name</label><input id="q" className="input" name="q" defaultValue={sp.q} placeholder="Search by name" /></div>
+        <FilterForm action="/members" active={!!(sp.skill || sp.scope === "all" || sp.division || sp.branch || sp.year || sp.interest)}>
           <div className="field"><label htmlFor="skill">Skills or interests</label><input id="skill" className="input" name="skill" defaultValue={sp.skill} placeholder="e.g. AI, DSA, PyTorch" /></div>
           <div className="field"><label htmlFor="scope">Show</label><select id="scope" name="scope" className="input" defaultValue={sp.scope ?? "members"}><option value="members">Community members</option><option value="all">Everyone with a public profile</option></select></div>
         </FilterForm>
@@ -57,7 +55,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
             ))}
           </div>
         ) : <Empty>No profiles match.</Empty>}
-        <Pagination page={res.page} pages={res.pages} base="/members" params={{ q: sp.q, division: sp.division, branch: sp.branch, year: sp.year, skill: sp.skill, interest: sp.interest, scope: sp.scope }} />
+        <Pagination page={res.page} pages={res.pages} base="/members" params={{ division: sp.division, branch: sp.branch, year: sp.year, skill: sp.skill, interest: sp.interest, scope: sp.scope }} />
       </div>
     </>
   );

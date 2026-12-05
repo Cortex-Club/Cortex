@@ -11,7 +11,7 @@ export const resources = router();
 
 resources.get("/", async (c) => {
   const q = c.req.query();
-  return c.json(await listResources({ q: q.q, topic: q.topic, difficulty: q.difficulty, tag: q.tag, page: Number(q.page) || 1 }, viewerOf(c)?.id));
+  return c.json(await listResources({ topic: q.topic, difficulty: q.difficulty, tag: q.tag, page: Number(q.page) || 1 }, viewerOf(c)?.id));
 });
 
 resources.post("/:id/bookmark", async (c) => {
