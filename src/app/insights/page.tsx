@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getViewer } from "@/lib/auth";
-import { listPosts, popularTags } from "@/server/posts";
+import { listPosts } from "@/server/posts";
 import { PostCard } from "@/components/cards";
 import { Empty, FilterForm, Pagination } from "@/components/ui/misc";
 import { PageHead } from "@/components/ui/page-head";
@@ -15,9 +15,8 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const viewer = await getViewer();
   const page = Number(sp.page) || 1;
-  const [res, tags, featured] = await Promise.all([
+  const [res, featured] = await Promise.all([
     listPosts({ q: sp.q, category: sp.category, tag: sp.tag, page }),
-    popularTags(),
     page === 1 && !sp.q && !sp.category && !sp.tag ? listPosts({ featured: true, take: 2 }) : Promise.resolve(null),
   ]);
   const canWrite = !!viewer?.perms.has("blog.create");
@@ -41,13 +40,6 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
           {sp.category && <input type="hidden" name="category" value={sp.category} />}
           {sp.tag && <input type="hidden" name="tag" value={sp.tag} />}
         </FilterForm>
-
-        {tags.length > 0 && (
-          <div className="chips" style={{ marginBottom: 28 }} aria-label="Popular tags">
-            {sp.tag && <Link href="/insights" className="chip solid">{sp.tag} ✕</Link>}
-            {tags.filter((t) => t.slug !== sp.tag).map((t) => <Link key={t.slug} href={`/insights?tag=${t.slug}`} className="chip">{t.name}</Link>)}
-          </div>
-        )}
 
         {featured && featured.items.length > 0 && (
           <section aria-labelledby="feat" style={{ marginBottom: 44 }}>
