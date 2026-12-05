@@ -23,7 +23,8 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
     ? <Link href="/articles/write" className="btn primary">Write an article</Link>
     : <Link href="/join" className="btn">Write for CORTEX</Link>;
   // Featured posts are shown once, above: never again under Latest.
-  const shown = new Set(featured?.items.map((p) => p.id));
+  const featuredPost = featured?.items[0] ?? null;
+  const shown = new Set(featuredPost ? [featuredPost.id] : []);
   const latest = res.items.filter((p) => !shown.has(p.id));
   const latestGrid = latest.slice(0, 3);
   const moreArticles = latest.slice(3);
@@ -31,13 +32,13 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
   return (
     <div className="container article-index" data-scene="explore">
       <h1 className="sr-only">Articles</h1>
-      {featured && featured.items.length > 0 && (
+      {featuredPost && (
         <section className="article-section" aria-labelledby="feat">
           <div className="article-section-heading">
             <h2 id="feat" className="article-section-label">Featured</h2>
             {writeAction}
           </div>
-          <FeaturedPostGrid posts={featured.items} />
+          <FeaturedPostGrid posts={[featuredPost]} />
         </section>
       )}
 

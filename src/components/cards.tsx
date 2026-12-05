@@ -3,20 +3,22 @@ import type { PostCard as PostCardData } from "@/server/posts";
 import type { ResourceItem } from "@/server/resources";
 import { Avatar, Cover, DifficultyChip, fmtDate } from "./ui/misc";
 
-type PostCardVariant = "featured-main" | "featured-side" | "latest" | "related";
+type PostCardVariant = "featured-main" | "latest" | "related";
 
 export function PostCard({ post, variant = "latest" }: { post: PostCardData; variant?: PostCardVariant }) {
-  const hasCover = !!post.coverUrl && variant !== "featured-side";
+  const hasCover = !!post.coverUrl;
   return (
     <article className={`card hover post-card ${hasCover ? "post-card--image" : "post-card--text"} post-card--${variant}`}>
       <Link href={`/articles/${post.slug}`} className="post-card-link">
         {hasCover && <Cover src={post.coverUrl} alt="" />}
-        <time className="article-date" dateTime={post.publishedAt?.toISOString()}>{fmtDate(post.publishedAt)}</time>
-        <h3>{post.title}</h3>
-        {post.excerpt && <p className="muted small">{post.excerpt}</p>}
-        <div className="meta post-card-by">
-          <Avatar name={post.author.name} src={post.author.avatarUrl} />
-          <span>{post.author.name}</span>
+        <div className="post-card-content">
+          <time className="article-date" dateTime={post.publishedAt?.toISOString()}>{fmtDate(post.publishedAt)}</time>
+          <h3>{post.title}</h3>
+          {post.excerpt && <p className="muted small">{post.excerpt}</p>}
+          <div className="meta post-card-by">
+            <Avatar name={post.author.name} src={post.author.avatarUrl} />
+            <span>{post.author.name}</span>
+          </div>
         </div>
       </Link>
     </article>
@@ -26,11 +28,8 @@ export function PostCard({ post, variant = "latest" }: { post: PostCardData; var
 export function FeaturedPostGrid({ posts }: { posts: PostCardData[] }) {
   if (!posts.length) return null;
   return (
-    <div className={`article-feature-grid${posts.length === 1 ? " is-single" : ""}`}>
+    <div className="article-feature-grid">
       <PostCard post={posts[0]} variant="featured-main" />
-      {posts.length > 1 && <div className="article-feature-stack">
-        {posts.slice(1).map((post) => <PostCard key={post.id} post={post} variant="featured-side" />)}
-      </div>}
     </div>
   );
 }
