@@ -119,10 +119,13 @@ test("admin user search applies while typing, without pressing Enter", async ({ 
   const page = await ctx.newPage();
   await page.addInitScript(() => { try { sessionStorage.setItem("cortex-v2-loader", "1"); localStorage.setItem("cortex-cookie-choice", "rejected"); } catch {} });
   await page.goto("/admin/users");
-  await expect(page.locator("#q")).toBeVisible(); // the list streams in; typing into the not-yet-shown copy goes nowhere
-  await page.waitForLoadState("networkidle").catch(() => {}); // hydrated: text typed before that is reset by React
-  await page.locator("#q").pressSequentially("zzqx-nobody", { delay: 30 });
-  await expect(page).toHaveURL(/[?&]q=zzqx-nobody/);
+  const box = page.locator("#q");
+  await expect(box).toBeVisible(); // the list streams in; typing into the not-yet-shown copy goes nowhere
+  await expect(async () => { // text typed before hydration is ignored, so type again until the page reacts
+    await box.fill("");
+    await box.pressSequentially("zzqx-nobody", { delay: 30 });
+    await expect(page).toHaveURL(/[?&]q=zzqx-nobody/, { timeout: 2000 });
+  }).toPass();
   await expect(page.getByText("No accounts match")).toBeVisible();
   await expect(page.locator("#q")).toBeFocused(); // typing is not interrupted by the refresh
   await expect(page.getByText("No matching accounts")).toBeVisible(); // the suggestions box says so too
@@ -132,11 +135,11 @@ test("admin user search applies while typing, without pressing Enter", async ({ 
   // suggestions: the seed admin shows up under the box, and picking it narrows the list to that account
   const adminEmail = process.env.SEED_ADMIN_EMAIL ?? "admin@cortex.local";
   await page.locator("#q").pressSequentially(adminEmail.slice(0, 8), { delay: 30 });
-  const option = page.getByRole("option").filter({ hasText: adminEmail });
+  const option = page.getByRole("listbox", { name: "Matching accounts" }).getByRole("option").filter({ hasText: adminEmail });
   await expect(option).toBeVisible();
   await option.click();
   await expect(page.locator("#q")).toHaveValue(adminEmail);
   await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe(adminEmail);
-  await expect(page.getByRole("option")).toHaveCount(0); // the box closes after a pick
+  await expect(page.getByRole("listbox", { name: "Matching accounts" })).toHaveCount(0); // the box closes after a pick
   await ctx.close();
 });
