@@ -208,7 +208,8 @@
 .bento-insights .bento-link { padding: 0; }
 .bento-media { position: relative; flex: 1; min-height: 260px; background: var(--bg-2); overflow: hidden; border-bottom: 1px solid var(--line); }
 .bento-media img { object-fit: cover; transition: transform 1.2s var(--ease-out-expo); }
-.bento-insights .bento-media img { object-fit: contain; }
+.bento-insights .bento-media.has-cover { flex: none; width: 62%; min-height: 0; aspect-ratio: 3 / 2; margin-inline: auto; background: transparent; border: 0; }
+.bento-insights .bento-media.has-cover img { object-fit: contain; }
 .bento-copy { padding: 26px 28px 30px; display: flex; flex-direction: column; gap: 8px; }
 /* Articles without a cover: the article's opening as a pull quote on a ruled dark plate; a red highlight sweeps
    under the words on hover and the quote rises a little. */
@@ -238,8 +239,8 @@
 .bento-research { background: linear-gradient(120deg, color-mix(in srgb, var(--oxblood) 13%, var(--surface)), color-mix(in srgb, var(--surface) 82%, transparent) 65%); }
 .bento-figure { margin: 0; font: 400 0.8rem var(--font-mono); color: var(--muted); display: flex; gap: 6px 14px; align-items: baseline; flex-wrap: wrap; }
 .bento-figure b { font: 700 2.4rem/1 var(--font-display); letter-spacing: -0.04em; color: var(--fg); margin-right: 4px; }
-@media (max-width: 900px) { .bento { grid-template-columns: 1fr 1fr; } .bento-insights, .bento-research, .bento-learn { grid-column: span 2; } .bento-insights { grid-row: auto; } }
-@media (max-width: 600px) { .bento { grid-template-columns: 1fr; } .bento-insights, .bento-research, .bento-learn { grid-column: auto; } }
+@media (max-width: 900px) { .bento { grid-template-columns: 1fr 1fr; } .bento-insights, .bento-research, .bento-learn { grid-column: span 2; } .bento-insights { grid-row: auto; } .bento-insights .bento-media.has-cover { width: 76%; } }
+@media (max-width: 600px) { .bento { grid-template-columns: 1fr; } .bento-insights, .bento-research, .bento-learn { grid-column: auto; } .bento-insights .bento-media.has-cover { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .bento-cell:hover { transform: none; } }
 
 /* ── Join ── */
