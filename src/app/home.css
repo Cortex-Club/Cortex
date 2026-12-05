@@ -87,6 +87,12 @@
 .tl-final em { font-style: italic; font-weight: 800; color: var(--accent); padding-right: 0.08em; }
 .tl-progress { position: absolute; left: 50%; bottom: 48px; width: min(220px, 40vw); height: 1px; translate: -50% 0; background: var(--line); }
 .tl-progress i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; }
+@media (max-width: 767px) {
+  .tl-stage { height: auto; padding: 80px 16px; overflow: visible; }
+  .tl-words { height: auto; display: flex; flex-direction: column; gap: 0.08em; font-size: clamp(2.8rem, 13vw, 4.8rem); }
+  .tl-word { position: static; white-space: normal; line-height: 0.98; }
+  .tl-progress { bottom: 24px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .tl-stage { height: auto; padding: 120px 0; }
   .tl-words { height: auto; display: flex; flex-direction: column; gap: 0.1em; }
@@ -179,6 +185,20 @@
 .pc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .pc-chips .chip { font-size: 0.68rem; }
 .pc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; }
+@media (max-width: 767px) {
+  .team-ring .pc-back { gap: 6px; padding: 12px; }
+  .team-ring .pc-back-top { gap: 6px; }
+  .team-ring .pc-back-top .icon-btn { width: 36px; height: 36px; }
+  .team-ring .pc-back-name { font-size: 1.08rem; }
+  .team-ring .pc-meta { font-size: 0.7rem; line-height: 1.3; }
+  .team-ring .pc-label { margin-top: 0; font-size: 0.62rem; }
+  .team-ring .pc-bio { font-size: 0.74rem; line-height: 1.3; -webkit-line-clamp: 2; }
+  .team-ring .pc-chips { gap: 4px; }
+  .team-ring .pc-chips .chip { height: 24px; padding-inline: 8px; font-size: 0.64rem; }
+  .team-ring .pc-actions { gap: 6px; }
+  .team-ring .pc-actions .icon-btn { width: 36px; height: 36px; }
+  .team-ring .pc-actions .btn.sm { height: 34px; padding-inline: 6px; gap: 4px; font-size: 0.7rem; }
+}
 @media (prefers-reduced-motion: reduce) { .pc, .pc-flip { transition: none; } }
 /* No pinned wheel for reduced motion or on phones: the row sits in the page flow. */
 @media (prefers-reduced-motion: reduce), (max-width: 767px) { .team-track { height: auto; } .team-stage { position: static; height: auto; padding: 120px 0 80px; } .team-foot { position: static; margin-top: 24px; } }
@@ -318,9 +338,8 @@
 
 @media (max-width: 640px) {
   .dck { display: none; }
-  .dsl { display: block; width: 100vw; margin-left: calc(50% - 50vw); overflow-x: auto; scrollbar-width: none; }
+  .dsl { display: block; width: 100vw; margin-left: calc(50% - 50vw); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
   .dsl::-webkit-scrollbar { display: none; }
-  .dsl.is-live { overflow: hidden; }
   .dsl-track { display: flex; width: max-content; }
   .divisions { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: calc(var(--header-h) + 12px) 0 24px; }
   .dsl-panel { flex: none; width: 100vw; padding: 0 16px; display: grid; gap: 18px; align-content: start; }
@@ -331,7 +350,7 @@
   .dsl-desc { margin: 0; color: var(--muted); line-height: 1.6; }
   .dsl-bar { height: 2px; margin: 26px 16px 0; background: var(--line); }
   .dsl-bar i { display: block; height: 100%; background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); }
-  .dsl:not(.is-live) .dsl-num .f { clip-path: none; }
+  .dsl .dsl-num .f { clip-path: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
