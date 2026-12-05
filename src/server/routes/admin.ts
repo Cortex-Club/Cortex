@@ -36,10 +36,12 @@ admin.get("/stats", async (c) => {
 admin.get("/users", async (c) => {
   need(c, "user.manage");
   const q = c.req.query();
+  const term = q.q?.trim();
+  const where = term ? { OR: [{ email: { contains: term, mode: "insensitive" as const } }, { profile: { displayName: { contains: term, mode: "insensitive" as const } } }] } : {};
   const page = Math.max(1, Number(q.page) || 1);
   const [rows, total] = await Promise.all([
-    db.user.findMany({ orderBy: { createdAt: "desc" }, skip: (page - 1) * 25, take: 25, include: { profile: true, roles: { include: { role: true, division: true } } } }),
-    db.user.count(),
+    db.user.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * 25, take: 25, include: { profile: true, roles: { include: { role: true, division: true } } } }),
+    db.user.count({ where }),
   ]);
   return c.json({
     total,
@@ -512,7 +514,8 @@ admin.post("/comments/:id/moderate", async (c) => {
 
 admin.get("/reports", async (c) => {
   need(c, "discussion.moderate");
-  const rows = await db.report.findMany({ where: { status: "open" }, orderBy: { createdAt: "desc" }, take: 200, include: { reporter: { select: { profile: { select: { displayName: true } } } } } });
+  const status = c.req.query("status") ?? "open";
+  const rows = await db.report.findMany({ where: { status }, orderBy: { createdAt: "desc" }, take: 200, include: { reporter: { select: { profile: { select: { displayName: true } } } } } });
   const items = await Promise.all(
     rows.map(async (r) => {
       let preview = "";
