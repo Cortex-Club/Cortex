@@ -81,12 +81,10 @@ test("the welcome step fits the screen without errors", async ({ browser, baseUR
   await ctx.close();
 });
 
-test("filter boxes stay one line tall", async ({ page }) => {
-  for (const path of ["/research", "/teams", "/members"]) {
+test("public listings have no search or filter controls", async ({ page }) => {
+  for (const path of ["/research", "/learn", "/teams", "/members", "/articles"]) {
     await page.goto(path);
-    const heights = await page.locator(".filters input:not([type=hidden]), .filters select").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
-    expect(heights.length, path).toBeGreaterThan(0);
-    for (const h of heights) expect(h, `${path} filter box height`).toBeLessThanOrEqual(44);
+    await expect(page.locator(".filters, .filters-disclosure, input[type=search]")).toHaveCount(0, { timeout: 3000 });
   }
 });
 
