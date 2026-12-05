@@ -129,6 +129,9 @@ test("admin user search applies while typing, without pressing Enter", async ({ 
   await expect(page.getByText("No accounts match")).toBeVisible();
   await expect(page.locator("#q")).toBeFocused(); // typing is not interrupted by the refresh
   await expect(page.getByText("No matching accounts")).toBeVisible(); // the suggestions box says so too
+  await box.press("Escape"); // closes the suggestions, keeps the text
+  await expect(page.getByRole("listbox", { name: "Matching accounts" })).toHaveCount(0);
+  await expect(box).toHaveValue("zzqx-nobody");
   await page.getByRole("button", { name: "Clear all" }).click();
   await expect(page).not.toHaveURL(/[?&]q=/);
   await expect(page.locator("#q")).toHaveValue("");

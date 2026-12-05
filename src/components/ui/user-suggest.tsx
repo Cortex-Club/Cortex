@@ -70,11 +70,12 @@ export function UserSuggest({ id, name, defaultValue, placeholder }: { id: strin
         onFocus={(e) => { setTerm(e.target.value); setOpen(true); }} // the box may have been cleared or filled by the form
         onBlur={() => setOpen(false)}
         onKeyDown={(e) => {
-          if (!shown || !hits.length) return;
+          if (!shown) return;
+          if (e.key === "Escape") { e.preventDefault(); setOpen(false); return; } // close the list, keep the text
+          if (!hits.length) return;
           if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => (a + 1) % hits.length); }
           else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => (a <= 0 ? hits.length : a) - 1); }
           else if (e.key === "Enter" && active >= 0) { e.preventDefault(); pick(hits[active]); }
-          else if (e.key === "Escape") { e.preventDefault(); setOpen(false); }
         }}
       />
       {shown && (
