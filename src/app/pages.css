@@ -233,12 +233,12 @@ details.panel summary .avatar { width: 26px; height: 26px; vertical-align: middl
 .welcome-form .interest-options legend { width: 100%; }
 .choice-row .chip { padding: 8px 14px; font-size: 0.82rem; }
 
-/* Articles: cards keep the byline on the bottom edge; actions under a post sit apart from the text. */
-.post-card { align-self: start; display: flex; flex-direction: column; gap: var(--s-2); }
+/* Articles: cards follow their content; actions under a post sit apart from the text. */
+.post-card { align-self: start; display: flex; flex-direction: column; gap: var(--s-2); height: fit-content; min-height: 0; }
 .post-card h3 { margin: var(--s-1) 0 0; }
 .post-card p { margin: 0; }
 .post-card .cover { margin-bottom: var(--s-2); }
-.post-card-by { margin-top: auto; padding-top: var(--s-3); }
+.post-card-by { padding-top: var(--s-3); }
 .post-tags { margin-top: var(--s-5); }
 .post-actions { margin-top: var(--s-5); padding-top: var(--s-4); border-top: 1px solid var(--line); gap: var(--s-2); }
 .post-actions:empty { display: none; }

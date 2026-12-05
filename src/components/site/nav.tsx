@@ -10,7 +10,7 @@ const PRIMARY = [
   { href: "/#about", label: "About" },
   { href: "/events", label: "Events" },
   { href: "/insights", label: "Article" },
-  { href: "/team", label: "CORTEX Team" },
+  { href: "/team", label: "Team Cortex" },
 ];
 const EXPLORE = [
   { href: "/research", label: "Research Radar", note: "Curated papers and write-ups" },
