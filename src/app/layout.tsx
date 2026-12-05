@@ -13,7 +13,6 @@ import { HoverScale } from "@/components/site/hover-scale";
 import { Loader } from "@/components/site/loader";
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
 import { SceneMount } from "@/components/scene/scene-mount";
-import { CopyGuard } from "@/components/site/copy-guard";
 import { JsonLd, ORG, OTHER_NAMES, abs } from "@/components/seo/json-ld";
 import "./globals.css";
 import "./site.css";
@@ -58,7 +57,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: bootstrap }} />
       </head>
       <body>
-        <CopyGuard />
         <Loader />
         <SceneMount />
         <SmoothScroll />

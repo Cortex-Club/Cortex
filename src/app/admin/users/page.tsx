@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { Prisma } from "@/generated/prisma/client";
 import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Act } from "@/components/ui/act";
@@ -19,18 +20,22 @@ const ORDER = ["president", "vice_president", "junior_president", "junior_vice_p
 const rank = (key: string) => (ORDER.includes(key) ? ORDER.indexOf(key) : ["cortex_team_lead", "division_lead"].includes(key) ? 1000 : 100);
 const ACCESS_HINT: Record<string, string> = { admin: "Everything, including other people's access", event_registrations: "Attendee lists and registrations" };
 
-type SP = { page?: string };
+type SP = { q?: string; page?: string };
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<SP> }) {
   const v = await getViewer();
   if (!v?.perms.has("user.manage")) notFound();
-  const { page: pageParam } = await searchParams;
+  const { q: rawQ, page: pageParam } = await searchParams;
   const canRoles = v.perms.has("role.assign");
   const can = { createTitle: v.perms.has("settings.manage"), createDivision: v.perms.has("site.manage"), membership: v.perms.has("membership.review") };
+  // "@name" searches usernames only; plain text also accepts a full account ID, name or email.
+  const q = rawQ?.trim();
+  const handle = q?.replace(/^@/, "").toLowerCase();
+  const where: Prisma.UserWhereInput = q && handle ? { OR: q.startsWith("@") ? [{ profile: { slug: { contains: handle } } }] : [{ id: q }, { email: { contains: q, mode: "insensitive" } }, { profile: { displayName: { contains: q, mode: "insensitive" } } }, { profile: { slug: { contains: handle } } }] } : {};
   const page = Math.max(1, Number(pageParam) || 1);
   const [rows, total, divisions, welcomeQs, allRoles] = await Promise.all([
-    db.user.findMany({ orderBy: { createdAt: "desc" }, skip: (page - 1) * 25, take: 25, include: { profile: true, roles: { include: { role: true, division: true } } } }),
-    db.user.count(),
+    db.user.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * 25, take: 25, include: { profile: true, roles: { include: { role: true, division: true } } } }),
+    db.user.count({ where }),
     db.division.findMany({ orderBy: { sortOrder: "asc" } }),
     db.applicationField.findMany({ where: { form: "welcome" }, select: { key: true, label: true } }),
     db.role.findMany({ where: { key: { notIn: AUTOMATIC } }, orderBy: { name: "asc" }, select: { key: true, name: true, kind: true, isSystem: true } }),
@@ -63,6 +68,12 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         <p>Every account, its membership and what it can do.</p>
       </header>
       <details className="how"><summary>How accounts and roles work</summary><p>People create a Learner account at <Link href="/register" className="link">Sign up</Link> and apply during an open audition window. You can assign roles to any active account, including an unverified one; its permissions stay inactive until email verification. Add an account directly as an Associate only after their selection has been completed outside the application form, and keep the account verified and active. Team Leads also need approved Community membership and a division.</p></details>
+      <form method="get" action="/admin/users" className="row" role="search">
+        <label htmlFor="q" className="sr-only">Search accounts</label>
+        <input id="q" name="q" type="search" className="input" style={{ flex: 1 }} defaultValue={q} placeholder="Name, email, @username or account ID" />
+        <button className="btn" type="submit">Search</button>
+        {q && <Link href="/admin/users" className="btn">Clear</Link>}
+      </form>
       <p className="small muted">{total} account{total === 1 ? "" : "s"}</p>
       {rows.map((u) => (
         <details key={u.id} className="panel">
@@ -150,7 +161,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           </div>
         </details>
       ))}
-      <Pagination page={page} pages={Math.max(1, Math.ceil(total / 25))} base="/admin/users" params={{}} />
+      <Pagination page={page} pages={Math.max(1, Math.ceil(total / 25))} base="/admin/users" params={{ q }} />
     </div>
   );
 }

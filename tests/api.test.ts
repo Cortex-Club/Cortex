@@ -195,6 +195,7 @@ d("CORTEX API", () => {
 
     it("suspended accounts lose all privileges immediately", async () => {
       const m = await makeMember(admin, "Sus Pend");
+      expect((await admin.get(`/api/admin/users?q=${encodeURIComponent(m.email)}`)).data.items.some((u: any) => u.id === m.id)).toBe(true);
       expect((await m.c.post("/api/posts", { title: "Before suspension", content: "hello world", status: "draft" })).status).toBe(200);
       expect((await admin.post(`/api/admin/users/${m.id}/status`, { action: "suspend", reason: "test" })).status).toBe(200);
       expect((await m.c.post("/api/posts", { title: "After suspension", content: "hello world", status: "draft" })).status).toBe(401);
@@ -546,6 +547,7 @@ d("CORTEX API", () => {
       expect(rep).toBeTruthy();
       expect((await other.c.get("/api/admin/reports")).status).toBe(403);
       expect((await admin.post(`/api/admin/reports/${rep.id}/resolve`, { action: "hide", note: "off-topic" })).status).toBe(200);
+      expect((await admin.get("/api/admin/reports?status=actioned")).data.items.some((r: any) => r.id === rep.id)).toBe(true);
       const hidden = (await new Client().get(`/api/posts/${id}/comments`)).data.nodes.find((n: any) => n.id === q.data.id);
       expect(hidden.body).toBe("");
       expect(hidden.status).toBe("hidden");
