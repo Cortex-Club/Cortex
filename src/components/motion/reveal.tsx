@@ -22,7 +22,7 @@ export function Reveal({ children, delay = 0, y = 28, className, as = "div" }: {
   );
 }
 
-/** Splits a heading into words that rise out of a mask, one after another. */
+/** Splits a heading into words that rise gently without clipping their glyphs. */
 export function SplitTitle({ text, as = "h2", className, id, delay = 0 }: { text: string; as?: "h1" | "h2" | "h3"; className?: string; id?: string; delay?: number }) {
   const reduce = useReducedMotion();
   const Tag = motion[as];
@@ -30,11 +30,11 @@ export function SplitTitle({ text, as = "h2", className, id, delay = 0 }: { text
   return (
     <Tag id={id} className={className} aria-label={text} initial="hidden" whileInView="shown" viewport={{ once: true, amount: 0.4 }}>
       {words.map((w, i) => (
-        <span key={i} aria-hidden="true" className="inline-block overflow-hidden pb-[0.12em] -mb-[0.12em] align-bottom">
+        <span key={i} aria-hidden="true" className="inline-block align-baseline">
           <motion.span
             className="inline-block"
-            variants={{ hidden: reduce ? {} : { y: "105%" }, shown: { y: 0 } }}
-            transition={{ duration: 1, delay: delay + i * 0.06, ease: EASE }}
+            variants={{ hidden: reduce ? {} : { y: "0.25em" }, shown: { y: 0 } }}
+            transition={{ duration: 0.75, delay: delay + i * 0.06, ease: EASE }}
           >
             {w}
           </motion.span>
