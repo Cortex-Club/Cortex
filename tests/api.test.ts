@@ -328,7 +328,7 @@ d("CORTEX API", () => {
   });
 
   describe("profile interests", () => {
-    it("lets users save only their own interests and find public profiles without leaking email", async () => {
+    it("lets users save only their own interests and ignores legacy directory filters", async () => {
       const alice = await registerVerified("Interest Alice");
       const bob = await registerVerified("Interest Bob");
       const visitor = new Client();
@@ -341,11 +341,11 @@ d("CORTEX API", () => {
       const aliceProfile = (await alice.c.get(`/api/members/${alice.slug}`)).data.profile;
       expect(aliceProfile.interests).toEqual(["AI", "DSA"]);
       expect(aliceProfile.contact).toBeUndefined();
-      const similar = await visitor.get("/api/members?scope=all&interest=AI");
-      expect(similar.data.items.some((profile: any) => profile.slug === alice.slug)).toBe(true);
-      expect(similar.data.items.some((profile: any) => profile.slug === bob.slug)).toBe(false);
-      expect(JSON.stringify(similar.data)).not.toContain(alice.email);
-      expect(JSON.stringify(similar.data)).not.toContain(bob.email);
+      const directory = await visitor.get("/api/members");
+      const withLegacyFilters = await visitor.get("/api/members?scope=all&interest=AI&skill=Backend");
+      expect(withLegacyFilters.data.items.map((profile: any) => profile.slug)).toEqual(directory.data.items.map((profile: any) => profile.slug));
+      expect(JSON.stringify(directory.data)).not.toContain(alice.email);
+      expect(JSON.stringify(directory.data)).not.toContain(bob.email);
 
       // The API has no target-user parameter; Bob's update is always bound to Bob's session.
       const unchangedAlice = (await alice.c.get(`/api/members/${alice.slug}`)).data.profile;
