@@ -112,3 +112,19 @@ test("the account menu closes after picking an item, clicking outside or pressin
   await expect(menu).not.toHaveAttribute("open");
   await ctx.close();
 });
+
+test("admin user search applies while typing, without pressing Enter", async ({ browser, baseURL }, info) => {
+  const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = info.project.use;
+  const ctx = await adminSession(browser, baseURL!, { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => { try { sessionStorage.setItem("cortex-v2-loader", "1"); localStorage.setItem("cortex-cookie-choice", "rejected"); } catch {} });
+  await page.goto("/admin/users");
+  await page.locator("#q").pressSequentially("zzqx-nobody", { delay: 30 });
+  await expect(page).toHaveURL(/[?&]q=zzqx-nobody/);
+  await expect(page.getByText("No accounts match")).toBeVisible();
+  await expect(page.locator("#q")).toBeFocused(); // typing is not interrupted by the refresh
+  await page.getByRole("button", { name: "Clear all" }).click();
+  await expect(page).not.toHaveURL(/[?&]q=/);
+  await expect(page.locator("#q")).toHaveValue("");
+  await ctx.close();
+});

@@ -6,6 +6,7 @@ import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Act } from "@/components/ui/act";
 import { AutoForm } from "@/components/ui/auto-form";
+import { LiveFilters } from "@/components/ui/live-filters";
 import { Avatar, Pagination, fmtDate } from "@/components/ui/misc";
 import { ACADEMIC_YEARS, BRANCHES, skillOptions } from "@/lib/constants";
 import { parseJson, parseList } from "@/lib/utils";
@@ -71,15 +72,21 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         <p>Every account, its membership and what it can do.</p>
       </header>
       <details className="how"><summary>How accounts and roles work</summary><p>People create a Learner account at <Link href="/register" className="link">Sign up</Link> and apply during an open audition window. You can assign roles to any active account, including an unverified one; its permissions stay inactive until email verification. Add an account directly as an Associate only after their selection has been completed outside the application form, and keep the account verified and active. Team Leads also need approved Community membership and a division.</p></details>
-      <form method="get" action="/admin/users" className="row" role="search" style={{ flexWrap: "wrap", alignItems: "end" }}>
-        <div className="field" style={{ flex: "1 1 260px" }}><label htmlFor="q">Search</label><input id="q" name="q" type="search" className="input" defaultValue={q} placeholder="Name, email, @username or account ID" /></div>
-        <div className="field"><label htmlFor="membership">Membership</label><select id="membership" name="membership" className="input" defaultValue={membership ?? ""}><option value="">Any</option><option value="none">Not applied</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>
-        <div className="field"><label htmlFor="role">Title or access</label><select id="role" name="role" className="input" defaultValue={role ?? ""}><option value="">Any</option><optgroup label="Titles">{titles.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}</optgroup><optgroup label="Access levels">{access.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}<option value="associate">Community member · Associate</option><option value="member">Community member (legacy)</option></optgroup></select></div>
-        <div className="field"><label htmlFor="status">Account</label><select id="status" name="status" className="input" defaultValue={status ?? ""}><option value="">Any</option><option value="active">Active</option><option value="suspended">Suspended</option></select></div>
-        <button className="btn" type="submit">Search</button>
-        {(q || membership || role || status) && <Link href="/admin/users" className="btn">Clear</Link>}
-      </form>
-      <p className="small muted">{total} account{total === 1 ? "" : "s"}</p>
+      <LiveFilters action="/admin/users" className="filter-bar">
+        <div className="filter-search">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6" /><path d="m16 16 4.4 4.4" /></svg>
+          <label htmlFor="q" className="sr-only">Search accounts</label>
+          <input id="q" name="q" type="search" className="input" autoComplete="off" spellCheck={false} defaultValue={q} placeholder="Start typing a name, email, @username or account ID" />
+        </div>
+        <div className="filter-selects">
+          <div className="field"><label htmlFor="membership">Membership</label><select id="membership" name="membership" className="input" defaultValue={membership ?? ""}><option value="">Any</option><option value="none">Not applied</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>
+          <div className="field"><label htmlFor="role">Title or access</label><select id="role" name="role" className="input" defaultValue={role ?? ""}><option value="">Any</option><optgroup label="Titles">{titles.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}</optgroup><optgroup label="Access levels">{access.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}<option value="associate">Community member · Associate</option><option value="member">Community member (legacy)</option></optgroup></select></div>
+          <div className="field"><label htmlFor="status">Account</label><select id="status" name="status" className="input" defaultValue={status ?? ""}><option value="">Any</option><option value="active">Active</option><option value="suspended">Suspended</option></select></div>
+          {(q || membership || role || status) && <button type="reset" className="btn sm filter-clear">Clear all</button>}
+        </div>
+        <button className="sr-only" type="submit">Search</button>
+      </LiveFilters>
+      <p className="small muted filter-count" aria-live="polite">{total === 0 ? "No accounts match" : `${total} account${total === 1 ? "" : "s"}`}{q ? <> for <b>“{q}”</b></> : null}</p>
       {rows.map((u) => (
         <details key={u.id} className="panel">
           <summary>

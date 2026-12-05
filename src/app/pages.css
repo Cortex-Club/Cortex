@@ -1270,3 +1270,17 @@ details[open]::details-content { block-size: auto; }
   .article-feature-grid, .article-card-grid { gap: 20px; }
   .article-section-heading { align-items: flex-start; }
 }
+
+/* Admin list filters: search applies as you type, dropdowns as they change (components/ui/live-filters.tsx). */
+.filter-bar { display: grid; gap: var(--s-4); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-2); background: color-mix(in srgb, var(--surface) 58%, transparent); }
+.filter-search { position: relative; }
+.filter-search svg { position: absolute; left: 14px; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; transition: color .2s; }
+.filter-search .input { width: 100%; min-height: 48px; padding-left: 42px; font-size: 1rem; }
+.filter-search:focus-within svg { color: var(--accent); }
+.filter-bar[aria-busy="true"] .filter-search svg { animation: filter-pulse .9s ease-in-out infinite; }
+.filter-selects { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: end; }
+.filter-selects .field { flex: 1 1 170px; }
+.filter-clear { margin-left: auto; }
+.filter-bar[aria-busy="true"] ~ .panel, .filter-bar[aria-busy="true"] ~ .filter-count { opacity: .5; transition: opacity .2s; }
+@keyframes filter-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .filter-bar[aria-busy="true"] .filter-search svg { animation: none; } }
