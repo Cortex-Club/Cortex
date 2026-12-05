@@ -113,7 +113,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
       {related.length > 0 && (
         <section style={{ marginTop: 72 }} aria-labelledby="rel">
           <h2 id="rel" className="label-mono related-h">Related articles</h2>
-          <PostCardGrid posts={related} />
+          <PostCardGrid posts={related} variant="related" />
         </section>
       )}
     </article>

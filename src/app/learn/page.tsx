@@ -37,7 +37,7 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
         Ordered stages with reading, video, documentation and practice for each topic. Browse the material and follow each roadmap at your own pace.
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
-        <FilterForm action="/learn" active={!!(sp.q || sp.topic || sp.level)}>
+        <FilterForm action="/learn" active={!!(sp.q || sp.topic || sp.level)} showToggle={false}>
           <div className="field grow"><label htmlFor="q">Search</label><input id="q" className="input" name="q" defaultValue={sp.q} placeholder="Python, transformers, statistics…" /></div>
           <div className="field"><label htmlFor="topic">Topic</label>
             <select id="topic" name="topic" className="input" defaultValue={sp.topic ?? ""}><option value="">All topics</option>{topics.map((topic) => <option key={topic} value={topic}>{topic}</option>)}</select></div>

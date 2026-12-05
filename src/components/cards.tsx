@@ -4,39 +4,61 @@ import type { PostCard as PostCardData } from "@/server/posts";
 import type { ResourceItem } from "@/server/resources";
 import { Avatar, Cover, DifficultyChip, fmtDate } from "./ui/misc";
 
-export function PostCard({ post, order }: { post: PostCardData; order?: number }) {
+type PostCardVariant = "featured-main" | "featured-side" | "latest" | "related";
+
+export function PostCard({ post, variant = "latest" }: { post: PostCardData; variant?: PostCardVariant }) {
+  const hasCover = !!post.coverUrl && variant !== "featured-side";
   return (
-    <article className={`card hover post-card ${post.coverUrl ? "post-card--image" : "post-card--text"}`} style={order === undefined ? undefined : { order }}>
-      {post.coverUrl && <Link href={`/articles/${post.slug}`} className="post-card-cover-link" aria-label={post.title}>
+    <article className={`card hover post-card ${hasCover ? "post-card--image" : "post-card--text"} post-card--${variant}`}>
+      {hasCover && <Link href={`/articles/${post.slug}`} className="post-card-cover-link" aria-label={post.title}>
         <Cover src={post.coverUrl} alt={`${post.title} cover image`} />
       </Link>}
-      <div className="meta">
-        {post.category && <span className="label-mono">{post.category.name}</span>}
-        <span>{fmtDate(post.publishedAt)}</span>
-      </div>
+      <time className="article-date" dateTime={post.publishedAt?.toISOString()}>{fmtDate(post.publishedAt)}</time>
       <h3><Link href={`/articles/${post.slug}`}>{post.title}</Link></h3>
       {post.excerpt && <p className="muted small">{post.excerpt}</p>}
       <div className="meta post-card-by">
         <Avatar name={post.author.name} src={post.author.avatarUrl} />
         <Link href={`/members/${post.author.slug}`}>{post.author.name}</Link>
-        {post.comments > 0 && <span>· {post.comments} {post.comments === 1 ? "response" : "responses"}</span>}
       </div>
     </article>
   );
 }
 
-/** Two independent card stacks avoid shared grid-row heights and preserve normal order on narrow screens. */
-export function PostCardGrid({ posts }: { posts: PostCardData[] }) {
+export function FeaturedPostGrid({ posts }: { posts: PostCardData[] }) {
   if (!posts.length) return null;
-  const groups = Array.from({ length: Math.min(2, posts.length) }, () => [] as { post: PostCardData; index: number }[]);
-  posts.forEach((post, index) => groups[index % groups.length].push({ post, index }));
-
   return (
-    <div className={`article-card-grid${groups.length === 1 ? " one-column" : ""}`}>
-      {groups.map((group, column) => (
-        <div key={column} className="article-card-column">
-          {group.map(({ post, index }) => <PostCard key={post.id} post={post} order={index} />)}
-        </div>
+    <div className={`article-feature-grid${posts.length === 1 ? " is-single" : ""}`}>
+      <PostCard post={posts[0]} variant="featured-main" />
+      {posts.length > 1 && <div className="article-feature-stack">
+        {posts.slice(1).map((post) => <PostCard key={post.id} post={post} variant="featured-side" />)}
+      </div>}
+    </div>
+  );
+}
+
+export function PostCardGrid({ posts, variant = "related" }: { posts: PostCardData[]; variant?: "latest" | "related" }) {
+  if (!posts.length) return null;
+  return (
+    <div className={`article-card-grid article-card-grid--${variant}`}>
+      {posts.map((post) => <PostCard key={post.id} post={post} variant={variant} />)}
+    </div>
+  );
+}
+
+export function PostCardList({ posts }: { posts: PostCardData[] }) {
+  if (!posts.length) return null;
+  return (
+    <div className="article-list">
+      {posts.map((post) => (
+        <article key={post.id} className={`article-list-row${post.coverUrl ? "" : " article-list-row--text"}`}>
+          <time className="article-date" dateTime={post.publishedAt?.toISOString()}>{fmtDate(post.publishedAt)}</time>
+          <div className="article-list-body">
+            <h3><Link href={`/articles/${post.slug}`}>{post.title}</Link></h3>
+            {post.excerpt && <p className="muted small">{post.excerpt}</p>}
+            <div className="meta post-card-by"><Avatar name={post.author.name} src={post.author.avatarUrl} /><Link href={`/members/${post.author.slug}`}>{post.author.name}</Link></div>
+          </div>
+          {post.coverUrl && <Link href={`/articles/${post.slug}`} className="article-list-thumb" aria-label={`${post.title} cover image`}><Cover src={post.coverUrl} alt="" /></Link>}
+        </article>
       ))}
     </div>
   );
