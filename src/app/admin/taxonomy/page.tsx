@@ -35,7 +35,7 @@ export default async function Taxonomy() {
         <p className="small muted">Tags are created by authors. Remove unwanted or duplicate tags here.</p>
         <div className="chips">
           {tags.map((t) => (
-            <span key={t.id} className="chip">#{t.name} · {t._count.posts} <Act url={`/api/admin/tags/${t.id}`} method="DELETE" confirm={`Delete tag #${t.name}?`} className="linkish">✕</Act></span>
+            <span key={t.id} className="chip">{t.name} · {t._count.posts} <Act url={`/api/admin/tags/${t.id}`} method="DELETE" confirm={`Delete tag ${t.name}?`} className="linkish">✕</Act></span>
           ))}
           {tags.length === 0 && <span className="muted small">No tags yet.</span>}
         </div>

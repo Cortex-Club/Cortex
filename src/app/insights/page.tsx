@@ -44,22 +44,22 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
 
         {tags.length > 0 && (
           <div className="chips" style={{ marginBottom: 28 }} aria-label="Popular tags">
-            {sp.tag && <Link href="/insights" className="chip solid">#{sp.tag} ✕</Link>}
-            {tags.filter((t) => t.slug !== sp.tag).map((t) => <Link key={t.slug} href={`/insights?tag=${t.slug}`} className="chip">#{t.name}</Link>)}
+            {sp.tag && <Link href="/insights" className="chip solid">{sp.tag} ✕</Link>}
+            {tags.filter((t) => t.slug !== sp.tag).map((t) => <Link key={t.slug} href={`/insights?tag=${t.slug}`} className="chip">{t.name}</Link>)}
           </div>
         )}
 
         {featured && featured.items.length > 0 && (
           <section aria-labelledby="feat" style={{ marginBottom: 44 }}>
             <h2 id="feat" className="label-head">Featured</h2>
-            <div className="grid c2">{featured.items.map((p) => <PostCard key={p.id} post={p} />)}</div>
+            <div className="grid c2 article-card-grid">{featured.items.map((p) => <PostCard key={p.id} post={p} />)}</div>
           </section>
         )}
 
         {latest.length || !shown.size ? <>
           <h2 className="label-head">{sp.q || sp.category || sp.tag ? `${res.total} result${res.total === 1 ? "" : "s"}` : "Latest"}</h2>
           {latest.length ? (
-            <div className="grid c3">{latest.map((p) => <PostCard key={p.id} post={p} />)}</div>
+            <div className="grid c3 article-card-grid">{latest.map((p) => <PostCard key={p.id} post={p} />)}</div>
           ) : (
             <Empty>No articles match. <Link href="/insights" className="link">Clear filters</Link></Empty>
           )}

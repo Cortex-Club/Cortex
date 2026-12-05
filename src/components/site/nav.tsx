@@ -9,7 +9,7 @@ import { CaretDown, List, X } from "@phosphor-icons/react";
 const PRIMARY = [
   { href: "/#about", label: "About" },
   { href: "/events", label: "Events" },
-  { href: "/insights", label: "Article" },
+  { href: "/insights", label: "Articles" },
   { href: "/team", label: "Team Cortex" },
 ];
 const EXPLORE = [

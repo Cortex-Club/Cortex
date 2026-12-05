@@ -81,7 +81,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
             </div>
           </aside>
         )}
-        {post.tags.length > 0 && <div className="chips post-tags">{post.tags.map((t) => <Link key={t.slug} href={`/insights?tag=${t.slug}`} className="chip">#{t.name}</Link>)}</div>}
+        {post.tags.length > 0 && <div className="chips post-tags">{post.tags.map((t) => <Link key={t.slug} href={`/insights?tag=${t.slug}`} className="chip">{t.name}</Link>)}</div>}
 
         <div className="row post-actions">
           {post.isOwner && <Link href={`/insights/edit/${post.id}`} className="btn sm">Edit article</Link>}
@@ -115,7 +115,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
       {related.length > 0 && (
         <section style={{ marginTop: 72 }} aria-labelledby="rel">
           <h2 id="rel" className="label-mono related-h">Related articles</h2>
-          <div className="grid c3 related-grid">{related.map((p) => <PostCard key={p.id} post={p} />)}</div>
+          <div className="grid c3 article-card-grid related-grid">{related.map((p) => <PostCard key={p.id} post={p} />)}</div>
         </section>
       )}
     </article>
