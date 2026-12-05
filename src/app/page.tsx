@@ -129,7 +129,7 @@ export default async function Home() {
           <div className="bento">
             <Reveal className="bento-cell bento-insights">
               <Link href={post ? `/articles/${post.slug}` : "/articles"} className="bento-link">
-                <div className="bento-media">
+                <div className={`bento-media${post?.coverUrl ? " has-cover" : ""}`}>
                   {post?.coverUrl ? <Image src={post.coverUrl} alt="" fill sizes="(max-width: 768px) 100vw, 55vw" /> : (
                     // No cover: the article's own opening, set as a pull quote on a dark plate.
                     <span className="bento-quote" aria-hidden="true">

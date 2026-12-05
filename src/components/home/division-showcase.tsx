@@ -16,12 +16,33 @@ const Num = ({ i, className }: { i: number; className: string }) => (
 
 export function DivisionShowcase({ divisions }: { divisions: ShowcaseDivision[] }) {
   const root = useRef<HTMLDivElement>(null);
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastScrollAt = useRef(0);
   const [active, setActive] = useState<number | null>(null);
   const count = Math.max(divisions.length, 2);
+  const clearHoverTimer = () => {
+    if (hoverTimer.current !== null) {
+      clearTimeout(hoverTimer.current);
+      hoverTimer.current = null;
+    }
+  };
   const openOrToggle = (index: number) => {
+    clearHoverTimer();
     const hoverCapable = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     setActive((current) => hoverCapable ? index : current === index ? null : index);
   };
+
+  useEffect(() => {
+    const cancelPendingHover = () => {
+      lastScrollAt.current = Date.now();
+      clearHoverTimer();
+    };
+    window.addEventListener("scroll", cancelPendingHover, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", cancelPendingHover);
+      clearHoverTimer();
+    };
+  }, []);
 
   useGSAP(() => {
     if (reducedMotion()) return;
@@ -86,12 +107,21 @@ export function DivisionShowcase({ divisions }: { divisions: ShowcaseDivision[] 
       <div className="dck" style={{ ["--n" as string]: count }}>
         {divisions.map((d, i) => (
           <article key={d.id} className={`dck-card${active === i ? " on" : ""}`} style={{ ["--i" as string]: i, zIndex: i + 1 }}
-            onPointerEnter={(e) => { if (e.pointerType !== "touch") setActive(i); }}
+            onPointerEnter={(e) => {
+              if (e.pointerType === "touch") return;
+              clearHoverTimer();
+              if (Date.now() - lastScrollAt.current < 250) return;
+              hoverTimer.current = setTimeout(() => {
+                hoverTimer.current = null;
+                setActive(i);
+              }, 900);
+            }}
             onPointerLeave={(e) => {
+              clearHoverTimer();
               if (e.pointerType === "touch" || e.currentTarget.contains(document.activeElement)) return;
               setActive((current) => current === i ? null : current);
             }}
-            onFocus={() => setActive(i)}
+            onFocus={() => { clearHoverTimer(); setActive(i); }}
             onBlur={(e) => {
               if (e.currentTarget.contains(e.relatedTarget as Node | null) || e.currentTarget.matches(":hover")) return;
               setActive((current) => current === i ? null : current);
