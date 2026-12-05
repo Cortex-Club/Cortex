@@ -6,7 +6,7 @@ import { Avatar, Cover, DifficultyChip, fmtDate } from "./ui/misc";
 
 export function PostCard({ post, order }: { post: PostCardData; order?: number }) {
   return (
-    <article className="card hover post-card" style={order === undefined ? undefined : { order }}>
+    <article className={`card hover post-card ${post.coverUrl ? "post-card--image" : "post-card--text"}`} style={order === undefined ? undefined : { order }}>
       {post.coverUrl && <Link href={`/insights/${post.slug}`} aria-label={post.title}>
         <Cover src={post.coverUrl} alt={`${post.title} cover image`} />
       </Link>}

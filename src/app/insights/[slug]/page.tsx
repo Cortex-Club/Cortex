@@ -33,7 +33,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   const canModerate = !!viewer?.perms.has("blog.moderate");
 
   return (
-    <article className="container" style={{ paddingTop: 48, paddingBottom: 80 }}>
+    <article className="container article-detail" style={{ paddingTop: 48, paddingBottom: 80 }}>
       {published && <ViewPing id={post.id} />}
       {published && <JsonLd data={{
         "@type": "Article", headline: post.title, description: post.excerpt ?? undefined, url: abs(`/insights/${post.slug}`),
@@ -55,7 +55,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
           <span>· {readingMinutes(post.content)} min read</span>
           {post.updatedAt > (post.publishedAt ?? post.updatedAt) && post.publishedAt && post.updatedAt.getTime() - post.publishedAt.getTime() > 60_000 && <span>· updated {fmtDate(post.updatedAt)}</span>}
         </div>
-        <h1 style={{ textTransform: "none", fontFamily: "var(--font-body)", letterSpacing: "-0.02em", fontWeight: 800, margin: "16px 0 20px" }}>{post.title}</h1>
+        <h1 className="article-detail-title">{post.title}</h1>
         <Link href={`/members/${post.author.slug}`} className="row" style={{ gap: 12, marginBottom: 28 }}>
           <Avatar name={post.author.name} src={post.author.avatarUrl} size="md" />
           <span><b style={{ color: "var(--fg)" }}>{post.author.name}</b><br /><span className="small muted">Author</span></span>

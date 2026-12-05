@@ -190,8 +190,9 @@
   .alert.ok { border-left-color: var(--fg); }
   .ok { color: var(--fg); font-weight: 700; }
   .err { color: var(--accent); }
-  .cover { position: relative; aspect-ratio: 16 / 9; border-radius: var(--r-2); overflow: hidden; background: var(--bg-2); margin-bottom: 16px; display: grid; place-items: center; }
-  .cover img { width: 100%; height: 100%; object-fit: contain; }
+  .cover { position: relative; width: 100%; border-radius: var(--r-2); overflow: hidden; background: var(--bg-2); margin-bottom: 16px; }
+  /* Let each source image set its own height instead of letterboxing it in a fixed 16:9 frame. */
+  .cover img { position: static !important; display: block; width: 100%; height: auto !important; object-fit: initial; }
   .cover .mono-c { width: 40px; color: var(--line-strong); }
   .avatar { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 999px; overflow: hidden; background: var(--bg-2); border: 1px solid var(--line); font: 600 0.7rem/1 var(--font-mono); color: var(--muted); }
   .avatar.md { width: 44px; height: 44px; }
