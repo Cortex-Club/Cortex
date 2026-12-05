@@ -196,6 +196,8 @@ d("CORTEX API", () => {
     it("suspended accounts lose all privileges immediately", async () => {
       const m = await makeMember(admin, "Sus Pend");
       expect((await admin.get(`/api/admin/users?q=${encodeURIComponent(m.email)}`)).data.items.some((u: any) => u.id === m.id)).toBe(true);
+      expect((await admin.get(`/api/admin/users?q=${encodeURIComponent(m.email)}&membership=approved&status=active`)).data.items.some((u: any) => u.id === m.id)).toBe(true);
+      expect((await admin.get(`/api/admin/users?q=${encodeURIComponent(m.email)}&status=suspended`)).data.items).toHaveLength(0);
       expect((await m.c.post("/api/posts", { title: "Before suspension", content: "hello world", status: "draft" })).status).toBe(200);
       expect((await admin.post(`/api/admin/users/${m.id}/status`, { action: "suspend", reason: "test" })).status).toBe(200);
       expect((await m.c.post("/api/posts", { title: "After suspension", content: "hello world", status: "draft" })).status).toBe(401);
