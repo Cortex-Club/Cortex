@@ -135,21 +135,15 @@ html.menu-open { overflow: hidden; }
 
 /* ── Footer ── */
 .site-footer { position: relative; z-index: 1; margin-top: 120px; padding-top: 72px; border-top: 1px solid var(--line); overflow: hidden; background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 85%, transparent) 30%); }
-.footer-top { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1.2fr; gap: 40px; }
-.footer-lede p { max-width: 34ch; color: var(--muted); font-size: 0.92rem; }
-.footer-c { width: 44px; height: 44px; color: var(--accent); margin-bottom: 18px; }
+.footer-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
 .site-footer .footer-heading { font: 500 0.72rem/1 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 18px; }
 .site-footer ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 0.94rem; }
 .site-footer ul a:hover { color: var(--accent); }
-/* Sized from the footer's own width: "CORTEX" in Orbitron 800 is 4.69em wide, so 100cqi / 4.72 fills the line exactly. */
-.site-footer > .container { container-type: inline-size; }
-.footer-mark { display: flex; justify-content: space-between; margin: 64px 0 0; overflow: hidden; font: 800 calc(100cqi / 4.72)/0.8 var(--font-footer-mark, var(--font-mark)); letter-spacing: -0.02em; color: color-mix(in srgb, var(--fg) 92%, transparent); user-select: none; }
-.footer-mark span { display: inline-block; }
 .footer-base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 22px 0 28px; border-top: 1px solid var(--line); font: 400 0.75rem var(--font-mono); color: var(--muted); }
 .footer-legal { display: flex; gap: 18px; flex-wrap: wrap; }
 .footer-legal a:hover, .cookie-settings-link:hover { color: var(--fg); }
 .cookie-settings-link { background: none; border: 0; padding: 0; font: inherit; color: inherit; }
-@media (max-width: 900px) { .footer-top { grid-template-columns: 1fr 1fr; } .footer-lede { grid-column: 1 / -1; } }
+@media (max-width: 900px) { .footer-top { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; } }
 
 /* ── Cookie consent (shared component) ── */
 .cookie-consent { position: fixed; z-index: 60; right: 16px; bottom: 16px; max-width: 420px; display: flex; flex-direction: column; gap: 14px; padding: 16px; border: 1px solid var(--line-strong); border-radius: var(--r-2); background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); font-size: 0.88rem; }
