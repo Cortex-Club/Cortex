@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { parseJson } from "@/lib/utils";
 
-export type Memory = { slug: string; title: string; category: string; date: string; cover: string; photos: string[] };
+export type Memory = { slug: string; title: string; category: string; date: string; venue: string | null; coverImage: string | null; photos: string[] };
 
 const fmt = (d: Date, tz: string) => new Intl.DateTimeFormat("en-IN", { timeZone: tz, day: "numeric", month: "short", year: "numeric" }).format(d);
 
@@ -11,13 +11,11 @@ export async function listMemories(take?: number): Promise<Memory[]> {
     where: { published: true, startsAt: { lt: new Date() }, NOT: { photos: "[]" } },
     orderBy: { startsAt: "desc" },
     take,
-    select: { slug: true, title: true, category: true, startsAt: true, timezone: true, photos: true },
+    select: { slug: true, title: true, category: true, startsAt: true, timezone: true, venue: true, coverImage: true, photos: true },
   });
-  // The album card (4:5) shows the first memory photo, not the event poster: posters are usually wide and are
-  // already the event page's cover. Put the picture you want on the card first in the event's Memories.
   return rows.flatMap((e) => {
     const photos = parseJson<string[]>(e.photos, []);
-    return photos.length ? [{ slug: e.slug, title: e.title, category: e.category, date: fmt(e.startsAt, e.timezone), cover: photos[0], photos }] : [];
+    return photos.length ? [{ slug: e.slug, title: e.title, category: e.category, date: fmt(e.startsAt, e.timezone), venue: e.venue, coverImage: e.coverImage, photos }] : [];
   });
 }
 
