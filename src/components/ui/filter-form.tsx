@@ -8,14 +8,12 @@ import type { ReactNode } from "react";
  */
 export function FilterForm({ children, action, active = false }: { children: ReactNode; action: string; active?: boolean }) {
   return (
-    <details className="filters-disclosure" open={active}>
-      <summary className="filters-toggle">
+    <details className="filters-disclosure" open={active} data-active={active ? "true" : undefined}>
+      <summary className="filters-toggle" aria-label="Show or hide search and filters" title="Search and filters">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="10.8" cy="10.8" r="6.6" /><path d="m16 16 4.4 4.4" />
         </svg>
-        <span>Search and filters</span>
-        {active && <span className="filters-active">Active</span>}
-        <svg className="filters-chevron" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 7.5 5 5 5-5" /></svg>
+        <span className="sr-only">Search and filters</span>
       </summary>
       <form method="get" action={action} className="filters"
         onChange={(e) => { if (e.target instanceof HTMLSelectElement) e.currentTarget.requestSubmit(); }}>

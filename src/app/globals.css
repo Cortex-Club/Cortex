@@ -189,8 +189,7 @@
   .ok { color: var(--fg); font-weight: 700; }
   .err { color: var(--accent); }
   .cover { position: relative; aspect-ratio: 16 / 9; border-radius: var(--r-2); overflow: hidden; background: var(--bg-2); margin-bottom: 16px; display: grid; place-items: center; }
-  .cover img { width: 100%; height: 100%; object-fit: cover; transition: transform 1s var(--ease-out-expo); }
-  .card:hover .cover img { transform: scale(1.02); }
+  .cover img { width: 100%; height: 100%; object-fit: contain; }
   .cover .mono-c { width: 40px; color: var(--line-strong); }
   .avatar { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 999px; overflow: hidden; background: var(--bg-2); border: 1px solid var(--line); font: 600 0.7rem/1 var(--font-mono); color: var(--muted); }
   .avatar.md { width: 44px; height: 44px; }
@@ -271,14 +270,13 @@
   .help.count { align-self: flex-end; font-variant-numeric: tabular-nums; }
   .honeypot { position: absolute !important; left: -9999px !important; width: 1px; height: 1px; overflow: hidden; }
   .filters-disclosure { margin-bottom: var(--s-6); }
-  .filters-toggle { display: inline-flex; width: fit-content; min-height: 40px; align-items: center; gap: 9px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-2); color: var(--fg); background: color-mix(in srgb, var(--surface) 70%, transparent); font-size: 0.86rem; font-weight: 600; cursor: pointer; list-style: none; transition: border-color .2s, background .2s; }
+  .filters-toggle { position: relative; display: inline-flex; width: 42px; height: 42px; min-height: 42px; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-2); color: var(--fg); background: color-mix(in srgb, var(--surface) 70%, transparent); cursor: pointer; list-style: none; transition: color .2s, border-color .2s, background .2s; }
   .filters-toggle::-webkit-details-marker { display: none; }
-  .filters-toggle:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
+  .filters-toggle svg { color: currentColor; }
+  .filters-toggle:hover { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
   .filters-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-  .filters-disclosure[open] .filters-toggle { border-color: color-mix(in srgb, var(--accent) 60%, var(--line-strong)); }
-  .filters-active { padding: 2px 7px; border-radius: 999px; color: var(--accent); background: color-mix(in srgb, var(--accent) 11%, transparent); font-size: 0.7rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
-  .filters-chevron { margin-left: 2px; color: var(--muted); transition: transform .2s; }
-  .filters-disclosure[open] .filters-chevron { transform: rotate(180deg); }
+  .filters-disclosure[open] .filters-toggle { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 60%, var(--line-strong)); }
+  .filters-disclosure[data-active="true"] .filters-toggle::after { content: ""; position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); }
   .filters { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: end; margin: 10px 0 0; padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-2); background: color-mix(in srgb, var(--surface) 58%, transparent); }
   /* flex-basis only on bare controls: inside a .field (a column) it would set the height, not the width */
   .filters > .input, .filters > input, .filters > select { flex: 1 1 180px; }

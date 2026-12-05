@@ -6,7 +6,7 @@ import { getViewer } from "@/lib/auth";
 import { getMember } from "@/server/profiles";
 import { memberActivity, type Badge } from "@/server/member-activity";
 import { getGitHubContributions } from "@/server/github-contributions";
-import { Avatar, fmtDate } from "@/components/ui/misc";
+import { Avatar } from "@/components/ui/misc";
 import { PROFILE_INTERESTS } from "@/lib/constants";
 import { RoleBadge, VerifiedTick } from "@/components/ui/role-badge";
 import { JsonLd, ORG, abs } from "@/components/seo/json-ld";
@@ -35,13 +35,14 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
   const isOwner = viewer?.slug === p.slug;
   const [a, github] = await Promise.all([memberActivity(slug, isOwner), getGitHubContributions(p.githubUrl)]);
   if (!a) notFound();
+  const hasMainContent = !!github || p.skills.length > 0 || p.interests.length > 0;
   const canSeeContact = !!viewer?.isMember;
   const months = github?.days.flatMap((day, i) => day.date.slice(8) === "01" ? [{ col: Math.floor(i / 7), label: new Date(`${day.date}T00:00:00Z`).toLocaleString("en-US", { month: "short", timeZone: "UTC" }) }] : []) ?? [];
 
   return (
     <div className="profile">
       <div className="profile-banner" aria-hidden="true" />
-      <div className="container profile-grid">
+      <div className={`container profile-grid${hasMainContent ? "" : " profile-grid-single"}`}>
         <aside className="profile-side">
           <Breadcrumbs trail={[["Members", "/members"]]} />
           {/* Only what the page shows everyone: no contact details. */}
@@ -102,12 +103,6 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
         </aside>
 
         <div className="profile-main">
-          <div className="tiles">
-            <div className="tile"><b>{a.counts.articles}</b><span>Articles</span></div>
-            {isOwner && <div className="tile"><b>{a.counts.topics}</b><span>Topics completed</span></div>}
-            <div className="tile"><b>{a.counts.teams}</b><span>Teams</span></div>
-          </div>
-
           {github && <section className="profile-section" aria-labelledby="gh-h">
             <div className="section-top"><h2 id="gh-h">{github.total} GitHub contributions</h2><a href={p.githubUrl!} target="_blank" rel="noopener noreferrer nofollow" className="link">@{github.login} <span aria-hidden="true">↗</span></a></div>
             <div className="github-graph-scroll">
@@ -122,20 +117,6 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
           </section>
           }
 
-          <section className="profile-section" aria-labelledby="art-h">
-            <h2 id="art-h">Articles</h2>
-            {m.posts.length === 0 ? <p className="muted small">No published articles yet.</p> : (
-              <ul className="list-rows">
-                {m.posts.map((post) => (
-                  <li key={post.slug} className="list-row">
-                    <Link href={`/insights/${post.slug}`} className="link">{post.title}</Link>
-                    <span className="small muted">{post.category ? `${post.category.name} · ` : ""}{fmtDate(post.publishedAt)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
           {(p.skills.length > 0 || p.interests.length > 0) && (
             <section className="profile-section profile-tags" aria-label="Skills and interests">
               {p.skills.length > 0 && <div><h2>Skills</h2><div className="chips">{p.skills.map((s) => <Link key={s} className="chip" href={`/members?skill=${encodeURIComponent(s)}`}>{s}</Link>)}</div></div>}
@@ -146,12 +127,6 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
             </section>
           )}
 
-          <section className="profile-section" aria-labelledby="team-h">
-            <h2 id="team-h">Teams &amp; projects</h2>
-            {m.teams.length === 0 ? <p className="muted small">Not part of any team yet.</p> : (
-              <ul className="list-rows">{m.teams.map((t) => <li key={t.slug} className="list-row"><Link href={`/teams/${t.slug}`} className="link">{t.name}</Link><span className="small muted">{t.role} · {t.status}</span></li>)}</ul>
-            )}
-          </section>
         </div>
       </div>
     </div>

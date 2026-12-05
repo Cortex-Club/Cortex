@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EnvelopeSimple } from "@phosphor-icons/react/ssr";
 import { cachedSetting } from "@/server/public-data";
 import { CookieSettingsButton } from "@/components/site/cookie-consent";
 import { MazeC } from "@/components/brand/logo";
@@ -11,6 +12,7 @@ const COLUMNS = [
 
 export async function SiteFooter() {
   const c = await cachedSetting("contact");
+  const email = c.email || "thecortex.aiml26@gmail.com";
   return (
     <footer className="site-footer" id="contact" data-scene="quiet">
       <div className="container">
@@ -28,7 +30,7 @@ export async function SiteFooter() {
           <div>
             <h2 className="footer-heading">Contact</h2>
             <ul>
-              {c.email && <li><a href={`mailto:${c.email}`}>{c.email}</a></li>}
+              <li><a className="footer-contact-link" href={`mailto:${email}`}><EnvelopeSimple size={17} aria-hidden="true" />{email}</a></li>
               {([["Instagram", c.instagram], ["LinkedIn", c.linkedin], ["GitHub", c.github], ["X", c.x]] as const).map(([label, href]) =>
                 href ? <li key={label}><a href={href} rel="noopener noreferrer me" target="_blank">{label}</a></li> : null)}
               <li className="muted">{c.location}</li>
