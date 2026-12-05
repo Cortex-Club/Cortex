@@ -1,6 +1,7 @@
 import { z } from "zod";
 import fs from "node:fs/promises";
 import path from "node:path";
+import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { HttpError, grantRole, revokeRole, type Viewer } from "@/lib/auth";
 import { audit } from "@/lib/audit";
@@ -37,7 +38,10 @@ admin.get("/users", async (c) => {
   need(c, "user.manage");
   const q = c.req.query();
   const term = q.q?.trim();
-  const where = term ? { OR: [{ email: { contains: term, mode: "insensitive" as const } }, { profile: { displayName: { contains: term, mode: "insensitive" as const } } }] } : {};
+  const where: Prisma.UserWhereInput = term ? { OR: [{ email: { contains: term, mode: "insensitive" } }, { profile: { displayName: { contains: term, mode: "insensitive" } } }] } : {};
+  if (q.membership) where.membershipStatus = q.membership;
+  if (q.status) where.accountStatus = q.status;
+  if (q.role) where.roles = { some: { role: { key: q.role } } };
   const page = Math.max(1, Number(q.page) || 1);
   const [rows, total] = await Promise.all([
     db.user.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * 25, take: 25, include: { profile: true, roles: { include: { role: true, division: true } } } }),
