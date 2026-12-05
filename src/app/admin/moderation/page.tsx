@@ -8,10 +8,9 @@ import { fmtDate } from "@/components/ui/misc";
 
 export const metadata: Metadata = { title: "Moderation" };
 
-export default async function Moderation({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+export default async function Moderation() {
   const v = await getViewer();
   if (!v || !(v.perms.has("discussion.moderate") || v.perms.has("blog.moderate"))) notFound();
-  const { status } = await searchParams;
   const canComments = v.perms.has("discussion.moderate");
   const canPosts = v.perms.has("blog.moderate");
 
@@ -24,7 +23,7 @@ export default async function Moderation({ searchParams }: { searchParams: Promi
     const c = await db.comment.findUnique({ where: { id: r.targetId }, select: { body: true, status: true, post: { select: { slug: true } } } });
     return { ...r, preview: c?.body.slice(0, 220) ?? "(deleted)", slug: c?.post.slug, state: c?.status };
   }));
-  const posts = canPosts ? await db.post.findMany({ where: status ? { status } : {}, orderBy: { updatedAt: "desc" }, take: 60, include: { author: { select: { profile: { select: { displayName: true } } } }, _count: { select: { comments: true } } } }) : [];
+  const posts = canPosts ? await db.post.findMany({ orderBy: { updatedAt: "desc" }, take: 200, include: { author: { select: { profile: { select: { displayName: true } } } }, _count: { select: { comments: true } } } }) : [];
 
   return (
     <div className="stack">
@@ -50,7 +49,6 @@ export default async function Moderation({ searchParams }: { searchParams: Promi
       {canPosts && (
         <section className="stack" aria-labelledby="pst">
           <h2 id="pst">Articles</h2>
-          <div className="tabs">{[["", "All"], ["published", "Published"], ["draft", "Drafts"], ["removed", "Removed"]].map(([s, l]) => <Link key={s} href={`/admin/moderation${s ? `?status=${s}` : ""}`} aria-current={(status ?? "") === s ? "page" : undefined}>{l}</Link>)}</div>
           <div className="table-wrap"><table className="table"><thead><tr><th>Title</th><th>Author</th><th>Status</th><th>Q&amp;A</th><th>Actions</th></tr></thead><tbody>
             {posts.map((p) => (
               <tr key={p.id}>

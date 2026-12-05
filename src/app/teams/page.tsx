@@ -1,20 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getViewer } from "@/lib/auth";
-import { TEAM_STATUS } from "@/lib/constants";
 import { listTeams } from "@/server/teams";
-import { Empty, FilterForm, Pagination } from "@/components/ui/misc";
+import { Empty, Pagination } from "@/components/ui/misc";
 import { PageHead } from "@/components/ui/page-head";
 
 export const metadata: Metadata = { title: "Teams", description: "Find CORTEX project teams, see what they are building and discover open roles." };
 export const dynamic = "force-dynamic";
 
-type SP = { status?: string; skill?: string; page?: string };
+type SP = { page?: string };
 
 export default async function TeamsPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const viewer = await getViewer();
-  const res = await listTeams({ status: sp.status, skill: sp.skill, page: Number(sp.page) || 1 });
+  const res = await listTeams({ page: Number(sp.page) || 1 });
   const canCreate = !!viewer?.perms.has("team.create");
   return (
     <>
@@ -22,10 +21,6 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
         Project teams bring members together across divisions. Anyone can browse; approved members can create teams, request to join and collaborate.
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
-        <FilterForm action="/teams" active={!!(sp.status || sp.skill)}>
-          <div className="field"><label htmlFor="skill">Skill</label><input id="skill" className="input" name="skill" defaultValue={sp.skill} placeholder="e.g. PyTorch" /></div>
-          <div className="field"><label htmlFor="status">Status</label><select id="status" name="status" className="input" defaultValue={sp.status ?? ""}><option value="">Not archived</option>{TEAM_STATUS.map((s) => <option key={s} value={s}>{s}</option>)}</select></div>
-        </FilterForm>
         <h2 className="sr-only">Teams</h2>
         {res.items.length ? (
           <div className="grid c3">
@@ -40,7 +35,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
             ))}
           </div>
         ) : <Empty>No teams yet. {canCreate && <Link href="/teams/new" className="link">Start the first one.</Link>}</Empty>}
-        <Pagination page={res.page} pages={res.pages} base="/teams" params={{ skill: sp.skill, status: sp.status }} />
+      <Pagination page={res.page} pages={res.pages} base="/teams" params={{}} />
       </div>
     </>
   );

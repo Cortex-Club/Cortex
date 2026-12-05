@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { PROFILE_INTERESTS } from "@/lib/constants";
 import { titleRank } from "@/lib/leadership";
 import { Avatar, Empty } from "@/components/ui/misc";
 
@@ -22,13 +21,6 @@ export type TeamShowcaseMember = {
   branch: string | null;
   academicYear: string | null;
 };
-
-function InterestLink({ interest }: { interest: string }) {
-  const known = PROFILE_INTERESTS.includes(interest as (typeof PROFILE_INTERESTS)[number]);
-  return known
-    ? <Link className="chip on" href={`/members?scope=all&interest=${encodeURIComponent(interest)}`}>{interest}</Link>
-    : <span className="chip on">{interest}</span>;
-}
 
 export function TeamShowcase({ members }: { members: TeamShowcaseMember[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -139,7 +131,7 @@ export function TeamShowcase({ members }: { members: TeamShowcaseMember[] }) {
               </div>
             </div>
             {activeMember.bio && <section><h3>About</h3><p className="team-profile-bio">{activeMember.bio}</p></section>}
-            {activeMember.interests.length > 0 && <section><h3>Interests</h3><div className="chips">{activeMember.interests.map((interest) => <InterestLink key={interest} interest={interest} />)}</div></section>}
+            {activeMember.interests.length > 0 && <section><h3>Interests</h3><div className="chips">{activeMember.interests.map((interest) => <span className="chip on" key={interest}>{interest}</span>)}</div></section>}
             {(activeMember.githubUrl || activeMember.xUrl || activeMember.linkedinUrl) && <nav className="row team-profile-links" aria-label={`${activeMember.name} links`}>
               {activeMember.githubUrl && <a href={activeMember.githubUrl} target="_blank" rel="noopener noreferrer nofollow" className="link">GitHub ↗</a>}
               {activeMember.xUrl && <a href={activeMember.xUrl} target="_blank" rel="noopener noreferrer nofollow" className="link">X ↗</a>}

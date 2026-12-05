@@ -9,12 +9,11 @@ import { ApplicationAnswers } from "./answers";
 
 export const metadata: Metadata = { title: "Applications" };
 
-export default async function Applications({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+export default async function Applications() {
   const v = await getViewer();
   if (!v?.perms.has("membership.review")) notFound();
-  const { status = "pending" } = await searchParams;
   const [rows, divisions, fields, reviewers] = await Promise.all([
-    db.membershipApplication.findMany({ where: { status }, orderBy: { createdAt: status === "pending" ? "asc" : "desc" }, take: 100, include: { user: { select: { email: true, profile: { select: { slug: true } } } } } }),
+    db.membershipApplication.findMany({ orderBy: { createdAt: "desc" }, take: 200, include: { user: { select: { email: true, profile: { select: { slug: true } } } } } }),
     db.division.findMany(),
     db.applicationField.findMany(),
     db.profile.findMany({ select: { userId: true, displayName: true } }),
@@ -28,10 +27,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
         <h1>Membership applications</h1>
         <p>Select someone only after they have done the audition for this round.</p>
       </header>
-      <div className="tabs">
-        {["pending", "approved", "rejected"].map((s) => <Link key={s} href={`/admin/applications?status=${s}`} aria-current={status === s ? "page" : undefined}>{s[0].toUpperCase() + s.slice(1)}</Link>)}
-      </div>
-      {rows.length === 0 && <div className="empty">No {status} applications.</div>}
+      {rows.length === 0 && <div className="empty">No applications yet.</div>}
       {rows.map((a) => {
         return (
           <article key={a.id} className="review">

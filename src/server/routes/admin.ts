@@ -1,7 +1,6 @@
 import { z } from "zod";
 import fs from "node:fs/promises";
 import path from "node:path";
-import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { HttpError, grantRole, revokeRole, type Viewer } from "@/lib/auth";
 import { audit } from "@/lib/audit";
@@ -37,14 +36,10 @@ admin.get("/stats", async (c) => {
 admin.get("/users", async (c) => {
   need(c, "user.manage");
   const q = c.req.query();
-  const where: Prisma.UserWhereInput = {};
-  if (q.membership) where.membershipStatus = q.membership;
-  if (q.status) where.accountStatus = q.status;
-  if (q.role) where.roles = { some: { role: { key: q.role } } };
   const page = Math.max(1, Number(q.page) || 1);
   const [rows, total] = await Promise.all([
-    db.user.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * 25, take: 25, include: { profile: true, roles: { include: { role: true, division: true } } } }),
-    db.user.count({ where }),
+    db.user.findMany({ orderBy: { createdAt: "desc" }, skip: (page - 1) * 25, take: 25, include: { profile: true, roles: { include: { role: true, division: true } } } }),
+    db.user.count(),
   ]);
   return c.json({
     total,
@@ -414,9 +409,7 @@ admin.delete("/divisions/:id", async (c) => {
 // ───────────── Membership applications ─────────────
 admin.get("/applications", async (c) => {
   need(c, "membership.review");
-  const status = c.req.query("status");
   const rows = await db.membershipApplication.findMany({
-    where: status ? { status } : {},
     orderBy: [{ status: "asc" }, { createdAt: "desc" }],
     include: { user: { select: { email: true, profile: { select: { slug: true } } } } },
     take: 200,
@@ -475,8 +468,7 @@ admin.delete("/application-fields/:id", async (c) => {
 // ───────────── Content moderation ─────────────
 admin.get("/posts", async (c) => {
   need(c, "blog.moderate");
-  const status = c.req.query("status");
-  const rows = await db.post.findMany({ where: status ? { status } : {}, orderBy: { updatedAt: "desc" }, take: 200, include: { author: { select: { profile: { select: { displayName: true } } } }, _count: { select: { comments: true } } } });
+  const rows = await db.post.findMany({ orderBy: { updatedAt: "desc" }, take: 200, include: { author: { select: { profile: { select: { displayName: true } } } }, _count: { select: { comments: true } } } });
   return c.json({ items: rows.map((p) => ({ id: p.id, slug: p.slug, title: p.title, status: p.status, featured: p.featured, author: p.author.profile?.displayName ?? "Member", comments: p._count.comments, updatedAt: p.updatedAt, removedReason: p.removedReason })) });
 });
 
@@ -520,8 +512,7 @@ admin.post("/comments/:id/moderate", async (c) => {
 
 admin.get("/reports", async (c) => {
   need(c, "discussion.moderate");
-  const status = c.req.query("status") ?? "open";
-  const rows = await db.report.findMany({ where: { status }, orderBy: { createdAt: "desc" }, take: 200, include: { reporter: { select: { profile: { select: { displayName: true } } } } } });
+  const rows = await db.report.findMany({ where: { status: "open" }, orderBy: { createdAt: "desc" }, take: 200, include: { reporter: { select: { profile: { select: { displayName: true } } } } } });
   const items = await Promise.all(
     rows.map(async (r) => {
       let preview = "";
@@ -784,8 +775,7 @@ admin.get("/audit", async (c) => {
   need(c, "audit.view");
   const q = c.req.query();
   const page = Math.max(1, Number(q.page) || 1);
-  const where: Prisma.AuditLogWhereInput = q.action ? { action: { startsWith: q.action } } : {};
-  const [rows, total] = await Promise.all([db.auditLog.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * 50, take: 50 }), db.auditLog.count({ where })]);
+  const [rows, total] = await Promise.all([db.auditLog.findMany({ orderBy: { createdAt: "desc" }, skip: (page - 1) * 50, take: 50 }), db.auditLog.count()]);
   const actors = new Map((await db.profile.findMany({ where: { userId: { in: rows.map((r) => r.actorId).filter(Boolean) as string[] } }, select: { userId: true, displayName: true } })).map((p) => [p.userId, p.displayName]));
   return c.json({ total, page, pages: Math.max(1, Math.ceil(total / 50)), items: rows.map((r) => ({ id: r.id, action: r.action, actor: r.actorId ? actors.get(r.actorId) ?? r.actorId : "system", targetType: r.targetType, targetId: r.targetId, meta: JSON.parse(r.meta || "{}"), createdAt: r.createdAt })) });
 });

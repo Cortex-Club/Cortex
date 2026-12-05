@@ -1,16 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getViewer } from "@/lib/auth";
-import { DIFFICULTY } from "@/lib/constants";
 import { listRoadmaps } from "@/server/roadmaps";
 import { RoadmapCard } from "@/components/cards";
-import { Empty, FilterForm, Pagination } from "@/components/ui/misc";
+import { Empty, Pagination } from "@/components/ui/misc";
 import { PageHead } from "@/components/ui/page-head";
 
 export const metadata: Metadata = { title: "Learning Hub", description: "Structured learning roadmaps for AI and machine learning." };
 export const dynamic = "force-dynamic";
 
-type SP = { topic?: string; level?: string; page?: string };
+type SP = { page?: string };
 const PER_PAGE = 12;
 
 export default async function LearnPage({ searchParams }: { searchParams: Promise<SP> }) {
@@ -19,15 +18,9 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
   const roadmaps = await listRoadmaps(null);
   const canManage = !!viewer && (viewer.perms.has("roadmap.manage") || (viewer.perms.has("roadmap.manage_division") && viewer.isLead));
 
-  // ponytail: filtered in memory; the published list is small. Move into the query if it grows past a few hundred.
-  const topics = [...new Set(roadmaps.map((r) => r.topic))].sort();
-  const shown = roadmaps.filter((r) =>
-    (!sp.topic || r.topic === sp.topic) &&
-    (!sp.level || r.difficulty.toLowerCase() === sp.level));
-  const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
+  const pages = Math.max(1, Math.ceil(roadmaps.length / PER_PAGE));
   const page = Math.min(pages, Math.max(1, Number(sp.page) || 1));
-  const slice = shown.slice((page - 1) * PER_PAGE, page * PER_PAGE);
-  const filtered = !!(sp.topic || sp.level);
+  const slice = roadmaps.slice((page - 1) * PER_PAGE, page * PER_PAGE);
   return (
     <>
       <PageHead kind="learning" eyebrow="Learning Hub" title="Learning roadmaps"
@@ -35,17 +28,11 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
         Ordered stages with reading, video, documentation and practice for each topic. Browse the material and follow each roadmap at your own pace.
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
-        <FilterForm action="/learn" active={!!(sp.topic || sp.level)} showToggle={false}>
-          <div className="field"><label htmlFor="topic">Topic</label>
-            <select id="topic" name="topic" className="input" defaultValue={sp.topic ?? ""}><option value="">All topics</option>{topics.map((topic) => <option key={topic} value={topic}>{topic}</option>)}</select></div>
-          <div className="field"><label htmlFor="level">Level</label>
-            <select id="level" name="level" className="input" defaultValue={sp.level ?? ""}><option value="">Any level</option>{DIFFICULTY.map((d) => <option key={d} value={d}>{d[0].toUpperCase() + d.slice(1)}</option>)}</select></div>
-        </FilterForm>
-        <h2 className="rm-heading">{filtered ? `${shown.length} ${shown.length === 1 ? "match" : "matches"}` : "All roadmaps"}</h2>
+        <h2 className="rm-heading">All roadmaps</h2>
         {slice.length
           ? <div className="grid c3">{slice.map((r) => <RoadmapCard key={r.id} r={r} />)}</div>
-          : <Empty>{roadmaps.length ? <>No roadmaps match. <Link href="/learn" className="link">Clear filters</Link></> : "No roadmaps have been published yet."}</Empty>}
-        <Pagination page={page} pages={pages} base="/learn" params={{ topic: sp.topic, level: sp.level }} />
+          : <Empty>No roadmaps have been published yet.</Empty>}
+        <Pagination page={page} pages={pages} base="/learn" params={{}} />
       </div>
     </>
   );

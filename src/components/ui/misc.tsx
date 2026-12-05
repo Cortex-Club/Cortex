@@ -2,7 +2,6 @@ import Link from "next/link";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { initials } from "@/lib/utils";
-export { FilterForm } from "./filter-form";
 
 export function Avatar({ name, src, size }: { name: string; src?: string | null; size?: "md" | "lg" | "xl" }) {
   const localMedia = !!src && src.startsWith("/media/");

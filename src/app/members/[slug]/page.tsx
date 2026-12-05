@@ -7,7 +7,6 @@ import { getMember } from "@/server/profiles";
 import { memberActivity, type Badge } from "@/server/member-activity";
 import { getGitHubContributions } from "@/server/github-contributions";
 import { Avatar } from "@/components/ui/misc";
-import { PROFILE_INTERESTS } from "@/lib/constants";
 import { RoleBadge, VerifiedTick } from "@/components/ui/role-badge";
 import { JsonLd, ORG, abs } from "@/components/seo/json-ld";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
@@ -119,11 +118,8 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
 
           {(p.skills.length > 0 || p.interests.length > 0) && (
             <section className="profile-section profile-tags" aria-label="Skills and interests">
-              {p.skills.length > 0 && <div><h2>Skills</h2><div className="chips">{p.skills.map((s) => <Link key={s} className="chip" href={`/members?skill=${encodeURIComponent(s)}`}>{s}</Link>)}</div></div>}
-              {p.interests.length > 0 && <div><h2>Interests</h2><div className="chips">{p.interests.map((s) => {
-                const known = PROFILE_INTERESTS.includes(s as (typeof PROFILE_INTERESTS)[number]);
-                return <Link key={s} className="chip on" href={known ? `/members?scope=all&interest=${encodeURIComponent(s)}` : `/members?scope=all&skill=${encodeURIComponent(s)}`}>{s}</Link>;
-              })}</div></div>}
+              {p.skills.length > 0 && <div><h2>Skills</h2><div className="chips">{p.skills.map((s) => <span key={s} className="chip">{s}</span>)}</div></div>}
+              {p.interests.length > 0 && <div><h2>Interests</h2><div className="chips">{p.interests.map((s) => <span key={s} className="chip on">{s}</span>)}</div></div>}
             </section>
           )}
 

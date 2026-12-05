@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { Prisma } from "@/generated/prisma/client";
 import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Act } from "@/components/ui/act";
 import { AutoForm } from "@/components/ui/auto-form";
-import { Avatar, FilterForm, Pagination, fmtDate } from "@/components/ui/misc";
+import { Avatar, Pagination, fmtDate } from "@/components/ui/misc";
 import { ACADEMIC_YEARS, BRANCHES, skillOptions } from "@/lib/constants";
 import { parseJson, parseList } from "@/lib/utils";
 import { RoleEditor } from "./role-editor";
@@ -20,22 +19,18 @@ const ORDER = ["president", "vice_president", "junior_president", "junior_vice_p
 const rank = (key: string) => (ORDER.includes(key) ? ORDER.indexOf(key) : ["cortex_team_lead", "division_lead"].includes(key) ? 1000 : 100);
 const ACCESS_HINT: Record<string, string> = { admin: "Everything, including other people's access", event_registrations: "Attendee lists and registrations" };
 
-type SP = { membership?: string; status?: string; role?: string; page?: string };
+type SP = { page?: string };
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<SP> }) {
   const v = await getViewer();
   if (!v?.perms.has("user.manage")) notFound();
-  const sp = await searchParams;
+  const { page: pageParam } = await searchParams;
   const canRoles = v.perms.has("role.assign");
   const can = { createTitle: v.perms.has("settings.manage"), createDivision: v.perms.has("site.manage"), membership: v.perms.has("membership.review") };
-  const where: Prisma.UserWhereInput = {};
-  if (sp.membership) where.membershipStatus = sp.membership;
-  if (sp.status) where.accountStatus = sp.status;
-  if (sp.role) where.roles = { some: { role: { key: sp.role } } };
-  const page = Math.max(1, Number(sp.page) || 1);
+  const page = Math.max(1, Number(pageParam) || 1);
   const [rows, total, divisions, welcomeQs, allRoles] = await Promise.all([
-    db.user.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * 25, take: 25, include: { profile: true, roles: { include: { role: true, division: true } } } }),
-    db.user.count({ where }),
+    db.user.findMany({ orderBy: { createdAt: "desc" }, skip: (page - 1) * 25, take: 25, include: { profile: true, roles: { include: { role: true, division: true } } } }),
+    db.user.count(),
     db.division.findMany({ orderBy: { sortOrder: "asc" } }),
     db.applicationField.findMany({ where: { form: "welcome" }, select: { key: true, label: true } }),
     db.role.findMany({ where: { key: { notIn: AUTOMATIC } }, orderBy: { name: "asc" }, select: { key: true, name: true, kind: true, isSystem: true } }),
@@ -68,11 +63,6 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         <p>Every account, its membership and what it can do.</p>
       </header>
       <details className="how"><summary>How accounts and roles work</summary><p>People create a Learner account at <Link href="/register" className="link">Sign up</Link> and apply during an open audition window. You can assign roles to any active account, including an unverified one; its permissions stay inactive until email verification. Add an account directly as an Associate only after their selection has been completed outside the application form, and keep the account verified and active. Team Leads also need approved Community membership and a division.</p></details>
-      <FilterForm action="/admin/users" active={!!(sp.membership || sp.status || sp.role)}>
-        <div className="field"><label htmlFor="membership">Membership</label><select id="membership" name="membership" className="input" defaultValue={sp.membership ?? ""}><option value="">Any</option><option value="none">Not applied</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>
-        <div className="field"><label htmlFor="role">Title or access</label><select id="role" name="role" className="input" defaultValue={sp.role ?? ""}><option value="">Any</option><optgroup label="Titles">{titles.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}</optgroup><optgroup label="Access levels">{access.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}<option value="associate">Community member · Associate</option><option value="member">Community member (legacy)</option></optgroup></select></div>
-        <div className="field"><label htmlFor="status">Account</label><select id="status" name="status" className="input" defaultValue={sp.status ?? ""}><option value="">Any</option><option value="active">Active</option><option value="suspended">Suspended</option></select></div>
-      </FilterForm>
       <p className="small muted">{total} account{total === 1 ? "" : "s"}</p>
       {rows.map((u) => (
         <details key={u.id} className="panel">
@@ -160,7 +150,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           </div>
         </details>
       ))}
-      <Pagination page={page} pages={Math.max(1, Math.ceil(total / 25))} base="/admin/users" params={{ membership: sp.membership, status: sp.status, role: sp.role }} />
+      <Pagination page={page} pages={Math.max(1, Math.ceil(total / 25))} base="/admin/users" params={{}} />
     </div>
   );
 }
