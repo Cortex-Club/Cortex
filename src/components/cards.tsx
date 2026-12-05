@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { CaretDown } from "@phosphor-icons/react/ssr";
 import type { PostCard as PostCardData } from "@/server/posts";
 import type { ResourceItem } from "@/server/resources";
 import { Avatar, Cover, DifficultyChip, fmtDate } from "./ui/misc";
@@ -65,21 +64,27 @@ export function PostCardList({ posts }: { posts: PostCardData[] }) {
 }
 
 export function ResourceCard({ r }: { r: ResourceItem }) {
+  const level = ["beginner", "intermediate", "advanced"].indexOf(r.difficulty.toLowerCase());
+  const difficulty = r.difficulty.charAt(0).toUpperCase() + r.difficulty.slice(1);
+  const source = [r.publisher?.trim(), r.publishedOn ? fmtDate(r.publishedOn) : null, r.readMinutes ? `${r.readMinutes} min read` : null].filter(Boolean).join(" · ");
+  const whyRead = r.whyRead?.trim();
   return (
-    <article className="resource-card">
-      <h3 className="resource-title">
-        <a href={r.url} target="_blank" rel="noopener noreferrer">{r.title}<span className="resource-external" aria-hidden="true">↗</span></a>
-      </h3>
-      <details className="res-details">
-        <summary aria-label={`Show details for ${r.title}`} title="Show resource details"><CaretDown size={16} aria-hidden="true" /></summary>
-        <div className="res-details-body">
-          <p className="res-meta">{[r.topic, r.difficulty.charAt(0).toUpperCase() + r.difficulty.slice(1), r.readMinutes ? `${r.readMinutes} min` : null].filter(Boolean).join(" · ")}</p>
-          <p className="res-by">{r.publisher}{r.publishedOn ? ` · ${fmtDate(r.publishedOn)}` : ""}</p>
-          <p className="res-sum">{r.summary}</p>
-          {r.whyRead && <p className="res-why">{r.whyRead}</p>}
-        </div>
-      </details>
-    </article>
+    <a href={r.url} target="_blank" rel="noopener noreferrer" className="resource-card">
+      <span className="res-meta">
+        <span className="res-topic">{r.topic}</span>
+        <span className="res-difficulty">
+          <span className="res-level-bars" aria-hidden="true">{[0, 1, 2].map((bar) => <span key={bar} className={level >= bar ? "is-filled" : ""} />)}</span>
+          <span>{difficulty}</span>
+        </span>
+      </span>
+      <div className="resource-title-row">
+        <h3 className="resource-title">{r.title}</h3>
+        <span className="resource-external" aria-hidden="true">↗</span>
+      </div>
+      {source && <span className="res-by">{source}</span>}
+      {r.summary?.trim() && <span className="res-description">{r.summary}</span>}
+      {whyRead && <span className="res-why"><span className="res-why-label">WHY READ</span><span className="res-why-copy">{whyRead}</span></span>}
+    </a>
   );
 }
 

@@ -362,24 +362,40 @@ details.topic .body { padding: 0 0 14px; }
 
 /* Cards: a category chip is taller than plain meta text, so reserve its height to keep titles level across a row. */
 .post-card > .meta:first-of-type { min-height: 0; }
-.resource-external { margin-left: 0.25em; }
-/* Research Radar: ruled entries, not boxes. One mono line of facts, the title, the source, then what it is and why read it. */
-.resource-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 20px; border-top: 1px solid var(--line-strong); }
-.res-meta { margin: 0; font: 500 0.68rem/1.4 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.resource-title { margin: 0; font-size: clamp(1.15rem, 1.5vw, 1.35rem); line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
-.resource-title a:hover { color: var(--accent); }
-.res-by { margin: 0; font-size: 0.84rem; color: var(--muted); }
-.res-details { width: 100%; }
-.res-details > summary { display: inline-flex; width: 34px; height: 34px; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 7px; color: var(--muted); cursor: pointer; list-style: none; }
-.res-details > summary::-webkit-details-marker { display: none; }
-.res-details > summary:hover, .res-details[open] > summary { color: var(--fg); border-color: var(--line-strong); }
-.res-details > summary svg { transition: transform .2s ease; }
-.res-details[open] > summary svg { transform: rotate(180deg); }
-.res-details-body { display: grid; gap: 8px; padding-top: 10px; }
-.res-sum { margin: 0; font-size: 0.93rem; line-height: 1.55; }
-.res-why { margin: 0; padding-left: 12px; border-left: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); font-size: 0.86rem; line-height: 1.5; color: var(--muted); }
-@media (prefers-reduced-motion: reduce) { .res-details > summary svg { transition: none; } }
-.res-foot { margin-top: auto; padding-top: 12px; display: flex; justify-content: flex-end; }
+/* Research Radar: full reading details in a token-based masonry list. */
+.reading-list-page.container { max-width: 1200px; padding-top: clamp(48px, 6vw, 76px); padding-bottom: 80px; }
+.reading-list-header { max-width: 760px; margin: 0 0 28px; }
+.reading-list-label { margin: 0 0 10px; color: var(--muted); font: 500 .75rem/1.3 var(--font-mono); letter-spacing: .13em; text-transform: uppercase; }
+.reading-list-header h1 { margin: 0; color: var(--fg); font: 700 clamp(2rem, 4vw, 3rem)/1.05 var(--font-display); letter-spacing: -.035em; }
+.reading-list-header > p:last-child { margin: 12px 0 0; max-width: 680px; color: var(--muted); font-size: .95rem; line-height: 1.6; }
+.reading-list-active-tag { margin: 14px 0 18px; }
+.resource-masonry { column-count: 3; column-gap: 20px; }
+.resource-card { display: flex; width: 100%; min-width: 0; flex-direction: column; gap: 12px; margin: 0 0 20px; padding: 24px; break-inside: avoid;
+  border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--fg); text-decoration: none;
+  transition: background-color .2s, border-color .2s, transform .3s var(--ease-out-expo); }
+.resource-card:hover { transform: translateY(-2px); border-color: var(--line-strong); background: color-mix(in srgb, var(--fg) 3%, var(--surface)); }
+.resource-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.res-meta { display: flex; width: 100%; min-width: 0; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px;
+  margin: 0; color: var(--muted); font: 500 .75rem/1.4 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.res-topic { min-width: 0; color: var(--accent); overflow-wrap: anywhere; }
+.res-difficulty { display: inline-flex; flex: none; align-items: center; gap: 8px; color: var(--muted); letter-spacing: 0; text-transform: none; }
+.res-level-bars { display: inline-flex; align-items: center; gap: 3px; }
+.res-level-bars > span { display: block; width: 12px; height: 4px; border-radius: 99px; background: var(--line-strong); }
+.res-level-bars > span.is-filled { background: var(--accent); }
+.resource-title-row { display: flex; width: 100%; min-width: 0; align-items: flex-start; gap: 10px; }
+.resource-title { flex: 1; min-width: 0; margin: 0; color: var(--fg); font-size: 1.375rem; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; transition: color .2s; }
+.resource-card:hover .resource-title { color: var(--accent); }
+.resource-external { display: grid; flex: none; width: 28px; height: 28px; place-items: center; margin-top: 1px; border: 1px solid var(--line-strong); border-radius: 50%;
+  color: var(--muted); font-size: .88rem; line-height: 1; transition: color .2s, border-color .2s, background-color .2s; }
+.resource-card:hover .resource-external { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: color-mix(in srgb, var(--accent) 7%, transparent); color: var(--accent); }
+.res-by { margin: 0; color: var(--muted); font-size: .875rem; line-height: 1.45; overflow-wrap: anywhere; }
+.res-description { margin: 0; color: var(--fg); font-size: .9375rem; line-height: 1.65; overflow-wrap: anywhere; }
+.res-why { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding: 2px 0 2px 14px; border-left: 2px solid var(--accent); }
+.res-why-label { color: var(--accent); font: 500 .75rem/1.35 var(--font-mono); letter-spacing: .12em; }
+.res-why-copy { color: var(--muted); font-size: .875rem; line-height: 1.55; overflow-wrap: anywhere; }
+@media (max-width: 999px) { .resource-masonry { column-count: 2; } }
+@media (max-width: 639px) { .resource-masonry { column-count: 1; } .resource-card { padding: 24px; } }
+@media (prefers-reduced-motion: reduce) { .resource-card, .resource-title, .resource-external { transition: none; } }
 
 .form-stack { display: grid; gap: 18px; } /* AutoForm without columns: same field rhythm as .form-grid */
 /* The first row of cards draws its own top rule: no second line under the filter bar. */
@@ -1151,7 +1167,7 @@ details[open]::details-content { block-size: auto; }
    The mono caps labels (event type, dates, photo counts, research meta, stages, badges) sit at 9.5–11px on desktop,
    which is hard to read on a phone: 12px from 700px down. */
 @media (max-width: 700px) {
-  .kind, .kind-tag, .res-meta, .stage-mark, .mem-status, .album-cover-type, .album-cover-date, .ps-count, .hero-stats dt,
+.kind, .kind-tag, .res-meta, .res-why-label, .stage-mark, .mem-status, .album-cover-type, .album-cover-date, .ps-count, .hero-stats dt,
   .hero-kicker, .site-footer .footer-heading { font-size: 0.75rem; }
   .role-badge.rb-sm { font-size: 0.68rem; }
 }
