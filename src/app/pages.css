@@ -233,8 +233,11 @@ details.panel summary .avatar { width: 26px; height: 26px; vertical-align: middl
 .welcome-form .interest-options legend { width: 100%; }
 .choice-row .chip { padding: 8px 14px; font-size: 0.82rem; }
 
-/* Articles: cards follow their content; actions under a post sit apart from the text. */
-.post-card { align-self: start; display: flex; flex-direction: column; gap: var(--s-2); height: fit-content; min-height: 0; }
+/* Article cards flow independently, so a tall sibling cannot leave a blank grid row beside short cards. */
+.article-card-grid { display: block; column-gap: var(--s-5); column-width: 290px; }
+.article-card-grid.c2 { column-width: 340px; }
+.article-card-grid > .post-card { display: inline-flex; width: 100%; margin: 0 0 var(--s-5); vertical-align: top; break-inside: avoid; }
+.post-card { display: flex; flex-direction: column; gap: var(--s-2); }
 .post-card h3 { margin: var(--s-1) 0 0; }
 .post-card p { margin: 0; }
 .post-card .cover { margin-bottom: var(--s-2); }
@@ -361,7 +364,7 @@ details.topic > summary .topic-title { flex: 1; font-weight: 600; }
 details.topic .body { padding: 0 0 14px; }
 
 /* Cards: a category chip is taller than plain meta text, so reserve its height to keep titles level across a row. */
-.post-card > .meta:first-of-type { min-height: 26px; }
+.post-card > .meta:first-of-type { min-height: 0; }
 .resource-external { margin-left: 0.25em; }
 /* Research Radar: ruled entries, not boxes. One mono line of facts, the title, the source, then what it is and why read it. */
 .resource-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 20px; border-top: 1px solid var(--line-strong); }
@@ -776,7 +779,7 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
 @media (max-width: 480px) { .filters .field { flex-basis: 100%; } } /* two half-width dropdowns ran their labels into the chevron */
 /* Related articles: cards keep a column's width instead of one card stretching across the page. */
 .related-h { margin: 0 0 var(--s-5); }
-.related-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
+.related-grid { column-width: 290px; }
 /* Instant press feedback on the public site's big link targets (buttons already squeeze). */
 .event-row, .bento-cell, .mem-card, .ev-next, .nf-places a { -webkit-tap-highlight-color: transparent; }
 .event-row:active { background: color-mix(in srgb, var(--fg) 7%, transparent); transition-duration: .05s; }

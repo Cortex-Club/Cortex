@@ -28,7 +28,7 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
             <select id="difficulty" name="difficulty" className="input" defaultValue={sp.difficulty ?? ""}><option value="">Any</option>{DIFFICULTY.map((d) => <option key={d} value={d}>{d[0].toUpperCase() + d.slice(1)}</option>)}</select></div>
           {sp.tag && <input type="hidden" name="tag" value={sp.tag} />}
         </FilterForm>
-        {sp.tag && <p><Link href="/research" className="chip solid">#{sp.tag} ✕</Link></p>}
+        {sp.tag && <p><Link href="/research" className="chip solid">{sp.tag} ✕</Link></p>}
         <h2 className="sr-only">Resources</h2>
         {res.items.length ? <div className="grid c3">{res.items.map((r) => <ResourceCard key={r.id} r={r} />)}</div> : <Empty>Nothing matches those filters. <Link href="/research" className="link">Reset</Link></Empty>}
         <Pagination page={res.page} pages={res.pages} base="/research" params={{ q: sp.q, topic: sp.topic, difficulty: sp.difficulty, tag: sp.tag }} />
