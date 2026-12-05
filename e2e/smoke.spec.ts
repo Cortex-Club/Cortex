@@ -123,8 +123,18 @@ test("admin user search applies while typing, without pressing Enter", async ({ 
   await expect(page).toHaveURL(/[?&]q=zzqx-nobody/);
   await expect(page.getByText("No accounts match")).toBeVisible();
   await expect(page.locator("#q")).toBeFocused(); // typing is not interrupted by the refresh
+  await expect(page.getByText("No matching accounts")).toBeVisible(); // the suggestions box says so too
   await page.getByRole("button", { name: "Clear all" }).click();
   await expect(page).not.toHaveURL(/[?&]q=/);
   await expect(page.locator("#q")).toHaveValue("");
+  // suggestions: the seed admin shows up under the box, and picking it narrows the list to that account
+  const adminEmail = process.env.SEED_ADMIN_EMAIL ?? "admin@cortex.local";
+  await page.locator("#q").pressSequentially(adminEmail.slice(0, 8), { delay: 30 });
+  const option = page.getByRole("option").filter({ hasText: adminEmail });
+  await expect(option).toBeVisible();
+  await option.click();
+  await expect(page.locator("#q")).toHaveValue(adminEmail);
+  await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe(adminEmail);
+  await expect(page.getByRole("option")).toHaveCount(0); // the box closes after a pick
   await ctx.close();
 });

@@ -1,8 +1,8 @@
 import { z } from "zod";
 import fs from "node:fs/promises";
 import path from "node:path";
-import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import { userSearchWhere } from "@/server/user-search";
 import { HttpError, grantRole, revokeRole, type Viewer } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { notifyUser, sendTemplate } from "@/lib/email";
@@ -37,11 +37,7 @@ admin.get("/stats", async (c) => {
 admin.get("/users", async (c) => {
   need(c, "user.manage");
   const q = c.req.query();
-  const term = q.q?.trim();
-  const where: Prisma.UserWhereInput = term ? { OR: [{ email: { contains: term, mode: "insensitive" } }, { profile: { displayName: { contains: term, mode: "insensitive" } } }] } : {};
-  if (q.membership) where.membershipStatus = q.membership;
-  if (q.status) where.accountStatus = q.status;
-  if (q.role) where.roles = { some: { role: { key: q.role } } };
+  const where = userSearchWhere(q);
   const page = Math.max(1, Number(q.page) || 1);
   const [rows, total] = await Promise.all([
     db.user.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * 25, take: 25, include: { profile: true, roles: { include: { role: true, division: true } } } }),
@@ -51,7 +47,7 @@ admin.get("/users", async (c) => {
     total,
     page,
     pages: Math.max(1, Math.ceil(total / 25)),
-    items: rows.map((u) => ({ id: u.id, email: u.email, name: u.profile?.displayName, slug: u.profile?.slug, verified: !!u.emailVerifiedAt, status: u.accountStatus, membership: u.membershipStatus, createdAt: u.createdAt, roles: u.roles.map((r) => ({ key: r.role.key, division: r.division?.name ?? null })) })),
+    items: rows.map((u) => ({ id: u.id, email: u.email, name: u.profile?.displayName, slug: u.profile?.slug, avatarUrl: u.profile?.avatarUrl ?? null, verified: !!u.emailVerifiedAt, status: u.accountStatus, membership: u.membershipStatus, createdAt: u.createdAt, roles: u.roles.map((r) => ({ key: r.role.key, division: r.division?.name ?? null })) })),
   });
 });
 

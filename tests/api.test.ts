@@ -198,6 +198,7 @@ d("CORTEX API", () => {
       expect((await admin.get(`/api/admin/users?q=${encodeURIComponent(m.email)}`)).data.items.some((u: any) => u.id === m.id)).toBe(true);
       expect((await admin.get(`/api/admin/users?q=${encodeURIComponent(m.email)}&membership=approved&status=active`)).data.items.some((u: any) => u.id === m.id)).toBe(true);
       expect((await admin.get(`/api/admin/users?q=${encodeURIComponent(m.email)}&status=suspended`)).data.items).toHaveLength(0);
+      expect((await admin.get(`/api/admin/users?q=${m.id}`)).data.items.map((u: any) => u.id)).toEqual([m.id]); // account ID search, same rule as the page
       expect((await m.c.post("/api/posts", { title: "Before suspension", content: "hello world", status: "draft" })).status).toBe(200);
       expect((await admin.post(`/api/admin/users/${m.id}/status`, { action: "suspend", reason: "test" })).status).toBe(200);
       expect((await m.c.post("/api/posts", { title: "After suspension", content: "hello world", status: "draft" })).status).toBe(401);
