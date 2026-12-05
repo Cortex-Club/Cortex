@@ -516,6 +516,8 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
 .ps-card:hover { transform: translateY(-3px); border-color: var(--line-strong); }
 .ps-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .ps-frame { position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden; background: var(--bg-2); }
+/* The archive uses compact landscape covers so desktop cards don't dominate the page. */
+.ps-grid .ps-frame { aspect-ratio: 4 / 3; }
 .album-cover { position: absolute; inset: 0; width: 100%; height: 100%; }
 .album-cover { container-type: inline-size; isolation: isolate; display: flex; flex-direction: column; align-items: center; overflow: hidden;
   padding: clamp(16px, 5.8cqi, 34px); color: var(--fg); background: var(--bg-2); text-align: center; }
