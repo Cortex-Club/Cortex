@@ -128,7 +128,7 @@ export default async function Home() {
           <SplitTitle id="explore-h" text="A society that ships" className="explore-title" />
           <div className="bento">
             <Reveal className="bento-cell bento-insights">
-              <Link href={post ? `/insights/${post.slug}` : "/insights"} className="bento-link">
+              <Link href={post ? `/articles/${post.slug}` : "/articles"} className="bento-link">
                 <div className="bento-media">
                   {post?.coverUrl ? <Image src={post.coverUrl} alt="" fill sizes="(max-width: 768px) 100vw, 55vw" /> : (
                     // No cover: the article's own opening, set as a pull quote on a dark plate.

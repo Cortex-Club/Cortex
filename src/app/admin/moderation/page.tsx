@@ -35,7 +35,7 @@ export default async function Moderation({ searchParams }: { searchParams: Promi
           {enriched.length === 0 && <div className="empty">No open reports.</div>}
           {enriched.map((r) => (
             <article key={r.id} className="card stack">
-              <div className="row between"><span className="small"><span className="chip solid">{r.targetType}</span> <b>{r.reason}</b> · reported by {r.reporter.profile?.displayName} · {fmtDate(r.createdAt)}</span>{r.slug && <Link className="link small" href={`/insights/${r.slug}`}>Open ↗</Link>}</div>
+              <div className="row between"><span className="small"><span className="chip solid">{r.targetType}</span> <b>{r.reason}</b> · reported by {r.reporter.profile?.displayName} · {fmtDate(r.createdAt)}</span>{r.slug && <Link className="link small" href={`/articles/${r.slug}`}>Open ↗</Link>}</div>
               <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{r.preview}</p>
               {r.details && <p className="small muted" style={{ margin: 0 }}>Reporter: {r.details}</p>}
               <div className="row">
@@ -54,7 +54,7 @@ export default async function Moderation({ searchParams }: { searchParams: Promi
           <div className="table-wrap"><table className="table"><thead><tr><th>Title</th><th>Author</th><th>Status</th><th>Q&amp;A</th><th>Actions</th></tr></thead><tbody>
             {posts.map((p) => (
               <tr key={p.id}>
-                <td>{p.status === "published" ? <Link href={`/insights/${p.slug}`} className="link">{p.title}</Link> : p.title}{p.featured && <span className="chip on" style={{ marginLeft: 8 }}>featured</span>}</td>
+                <td>{p.status === "published" ? <Link href={`/articles/${p.slug}`} className="link">{p.title}</Link> : p.title}{p.featured && <span className="chip on" style={{ marginLeft: 8 }}>featured</span>}</td>
                 <td>{p.author.profile?.displayName}</td>
                 <td><span className={`chip ${p.status === "published" ? "on" : p.status === "removed" ? "solid" : ""}`}>{p.status}</span></td>
                 <td>{p._count.comments}</td>

@@ -3,7 +3,7 @@ import { ArrowRight, ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
 
 const PLACES = [
   { href: "/events", label: "Events", note: "Talks, workshops and sessions" },
-  { href: "/insights", label: "Articles", note: "Writing from members" },
+  { href: "/articles", label: "Articles", note: "Writing from members" },
   { href: "/learn", label: "Learning Hub", note: "Structured roadmaps" },
 ];
 

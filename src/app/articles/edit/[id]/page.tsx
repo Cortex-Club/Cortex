@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function EditPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const v = await getViewer();
-  if (!v) redirect(`/login?next=/insights/edit/${id}`);
+  if (!v) redirect(`/login?next=/articles/edit/${id}`);
   const p = await db.post.findUnique({ where: { id }, include: { tags: { include: { tag: true } } } });
   if (!p || p.authorId !== v.id || !v.perms.has("blog.create")) notFound();
   return (

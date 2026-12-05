@@ -36,7 +36,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
     <article className="container article-detail" style={{ paddingTop: 48, paddingBottom: 80 }}>
       {published && <ViewPing id={post.id} />}
       {published && <JsonLd data={{
-        "@type": "Article", headline: post.title, description: post.excerpt ?? undefined, url: abs(`/insights/${post.slug}`),
+        "@type": "Article", headline: post.title, description: post.excerpt ?? undefined, url: abs(`/articles/${post.slug}`),
         datePublished: (post.publishedAt ?? post.updatedAt).toISOString(), dateModified: post.updatedAt.toISOString(),
         image: post.coverUrl ? abs(post.coverUrl) : abs("/opengraph-image"), articleSection: post.category?.name,
         author: { "@type": "Person", name: post.author.name, ...(post.author.bio && { description: post.author.bio }), ...(post.author.avatarUrl && { image: abs(post.author.avatarUrl) }), ...(post.author.slug && { url: abs(`/members/${post.author.slug}`) }) },
@@ -48,9 +48,9 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
         </div>
       )}
       <div style={{ maxWidth: 780, margin: "0 auto" }}>
-        <Breadcrumbs trail={[["Articles", "/insights"]]} />
+        <Breadcrumbs trail={[["Articles", "/articles"]]} />
         <div className="meta row" style={{ gap: 10, color: "var(--muted)", fontSize: "0.82rem" }}>
-          {post.category && <Link href={`/insights?category=${post.category.slug}`} className="chip on">{post.category.name}</Link>}
+          {post.category && <Link href={`/articles?category=${post.category.slug}`} className="chip on">{post.category.name}</Link>}
           <span>{fmtDate(post.publishedAt ?? post.updatedAt)}</span>
           <span>· {readingMinutes(post.content)} min read</span>
           {post.updatedAt > (post.publishedAt ?? post.updatedAt) && post.publishedAt && post.updatedAt.getTime() - post.publishedAt.getTime() > 60_000 && <span>· updated {fmtDate(post.updatedAt)}</span>}
@@ -82,7 +82,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
           </aside>
         )}
         <div className="row post-actions">
-          {post.isOwner && <Link href={`/insights/edit/${post.id}`} className="btn sm">Edit article</Link>}
+          {post.isOwner && <Link href={`/articles/edit/${post.id}`} className="btn sm">Edit article</Link>}
           {published && <ReportButton type="post" id={post.id} signedIn={!!viewer?.perms.has("report.create")} />}
           {canModerate && published && (
             <>
@@ -104,7 +104,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               signedIn={!!viewer}
               verified={!!viewer?.emailVerified}
               canModerate={!!viewer?.perms.has("discussion.moderate")}
-              postHref={`/insights/${post.slug}`}
+              postHref={`/articles/${post.slug}`}
             />
           </section>
         )}

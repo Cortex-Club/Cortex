@@ -10,7 +10,7 @@ test("another user cannot open someone's draft or its editor", async ({ page, br
   const other = await browser.newContext({ baseURL });
   const otherPage = await other.newPage();
   await makeMember(otherPage, browser, baseURL!, "Nosy Member");
-  for (const path of [`/insights/edit/${id}`, `/insights/${slug}`]) {
+  for (const path of [`/articles/edit/${id}`, `/articles/${slug}`]) {
     // These routes stream (loading.tsx), so the status is already sent; the not-found page is what matters.
     await otherPage.goto(path);
     await expect(otherPage.getByRole("heading", { name: "This page isn’t here." }), path).toBeVisible();
@@ -22,7 +22,7 @@ test("another user cannot open someone's draft or its editor", async ({ page, br
   // Signed-out visitors are sent to sign in, not shown the editor.
   const anon = await browser.newContext({ baseURL });
   const anonPage = await anon.newPage();
-  await anonPage.goto(`/insights/edit/${id}`);
+  await anonPage.goto(`/articles/edit/${id}`);
   await expect(anonPage).toHaveURL(/\/login/);
   await anon.close();
 });

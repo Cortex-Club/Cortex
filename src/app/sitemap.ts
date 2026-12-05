@@ -23,12 +23,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
   const fixed: MetadataRoute.Sitemap = [
     ["", "weekly", 1], ["/privacy", "yearly", 0.25], ["/terms", "yearly", 0.25],
-    ["/events", "weekly", 0.8], ["/insights", "daily", 0.8], ["/research", "weekly", 0.8],
+    ["/events", "weekly", 0.8], ["/articles", "daily", 0.8], ["/research", "weekly", 0.8],
     ["/learn", "weekly", 0.8], ["/teams", "daily", 0.7], ["/team", "monthly", 0.7], ["/members", "weekly", 0.6], ["/join", "monthly", 0.6],
     ["/memories", "monthly", 0.6], ["/brand", "yearly", 0.3],
   ].map(([path, changeFrequency, priority]) => ({ url: `${base}${path}`, changeFrequency: changeFrequency as MetadataRoute.Sitemap[number]["changeFrequency"], priority: priority as number }));
   const dynamic: MetadataRoute.Sitemap = [
-    ...posts.map((x) => ({ url: `${base}/insights/${x.slug}`, lastModified: x.updatedAt, changeFrequency: "weekly" as const, priority: 0.7 })),
+    ...posts.map((x) => ({ url: `${base}/articles/${x.slug}`, lastModified: x.updatedAt, changeFrequency: "weekly" as const, priority: 0.7 })),
     ...events.map((x) => ({ url: `${base}/events/${x.slug}`, lastModified: x.updatedAt, changeFrequency: "weekly" as const, priority: 0.7 })),
     ...roadmaps.map((x) => ({ url: `${base}/learn/${x.slug}`, lastModified: x.updatedAt, changeFrequency: "monthly" as const, priority: 0.7 })),
     ...teams.map((x) => ({ url: `${base}/teams/${x.slug}`, lastModified: x.updatedAt, changeFrequency: "weekly" as const, priority: 0.6 })),

@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function WritePage() {
   const v = await getViewer();
-  if (!v) redirect("/login?next=/insights/write");
+  if (!v) redirect("/login?next=/articles/write");
   if (!v.perms.has("blog.create")) {
     const join = await getSetting("join");
     return (

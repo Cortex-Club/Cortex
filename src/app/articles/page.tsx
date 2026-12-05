@@ -30,12 +30,12 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
         kind="insights"
         eyebrow="CORTEX Articles"
         title="Articles"
-        actions={canWrite ? <Link href="/insights/write" className="btn primary">Write an article</Link> : <Link href="/join" className="btn">Write for CORTEX</Link>}
+        actions={canWrite ? <Link href="/articles/write" className="btn primary">Write an article</Link> : <Link href="/join" className="btn">Write for CORTEX</Link>}
       >
         Technical writing from CORTEX Community members. Anyone can read; Learners can ask questions and reply.
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
-        <FilterForm action="/insights" active={!!(sp.q || sp.category || sp.tag)}>
+        <FilterForm action="/articles" active={!!(sp.q || sp.category || sp.tag)}>
           <div className="field grow"><label htmlFor="q">Search</label><input id="q" className="input" name="q" defaultValue={sp.q} placeholder="Search titles and content" /></div>
           {sp.category && <input type="hidden" name="category" value={sp.category} />}
           {sp.tag && <input type="hidden" name="tag" value={sp.tag} />}
@@ -53,10 +53,10 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
           {latest.length ? (
             <PostCardGrid posts={latest} />
           ) : (
-            <Empty>No articles match. <Link href="/insights" className="link">Clear filters</Link></Empty>
+            <Empty>No articles match. <Link href="/articles" className="link">Clear filters</Link></Empty>
           )}
         </> : null}
-        <Pagination page={res.page} pages={res.pages} base="/insights" params={{ q: sp.q, category: sp.category, tag: sp.tag }} />
+        <Pagination page={res.page} pages={res.pages} base="/articles" params={{ q: sp.q, category: sp.category, tag: sp.tag }} />
       </div>
     </>
   );

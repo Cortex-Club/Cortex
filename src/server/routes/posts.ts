@@ -175,7 +175,7 @@ posts.post("/:id/comments", async (c) => {
   }
   const comment = await db.comment.create({ data: { postId: post.id, authorId: v.id, parentId: parent?.id ?? null, kind, body: d.body } });
 
-  const url = `${appUrl()}/insights/${post.slug}#c-${comment.id}`;
+  const url = `${appUrl()}/articles/${post.slug}#c-${comment.id}`;
   const excerpt = excerptOf(d.body, 220);
   if (!parent) {
     if (post.authorId !== v.id)

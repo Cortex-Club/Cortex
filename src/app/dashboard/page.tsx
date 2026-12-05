@@ -135,12 +135,12 @@ export default async function Dashboard() {
           ) : <p className="small muted">Nothing coming up. <Link href="/events" className="link">Browse events</Link>.</p>}
         </Panel>
 
-        <Panel id="qa" title="Recent activity" action={<Link href="/insights" className="link small">Articles →</Link>}>
-          {myComments.length === 0 ? <p className="small muted">You have not joined a discussion yet. Open an <Link href="/insights" className="link">article</Link> and ask a question.</p> : (
+        <Panel id="qa" title="Recent activity" action={<Link href="/articles" className="link small">Articles →</Link>}>
+          {myComments.length === 0 ? <p className="small muted">You have not joined a discussion yet. Open an <Link href="/articles" className="link">article</Link> and ask a question.</p> : (
             <ul className="list-rows">
               {myComments.map((c) => (
                 <li key={c.id} className="list-row stacked">
-                  <span className="small"><span className="kind-tag">{c.kind === "followup" ? "Follow-up" : c.kind}</span> on <Link href={`/insights/${c.post.slug}#c-${c.id}`} className="link">{c.post.title}</Link></span>
+                  <span className="small"><span className="kind-tag">{c.kind === "followup" ? "Follow-up" : c.kind}</span> on <Link href={`/articles/${c.post.slug}#c-${c.id}`} className="link">{c.post.title}</Link></span>
                   <span className="small muted">{c.body.slice(0, 120)}{c.body.length > 120 ? "…" : ""}</span>
                 </li>
               ))}
