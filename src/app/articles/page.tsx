@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getViewer } from "@/lib/auth";
 import { listPosts } from "@/server/posts";
-import { PostCardGrid } from "@/components/cards";
+import { FeaturedPostGrid, PostCardGrid, PostCardList } from "@/components/cards";
 import { Empty, FilterForm, Pagination } from "@/components/ui/misc";
 import { PageHead } from "@/components/ui/page-head";
 
@@ -17,12 +17,14 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
   const page = Number(sp.page) || 1;
   const [res, featured] = await Promise.all([
     listPosts({ q: sp.q, category: sp.category, tag: sp.tag, page }),
-    page === 1 && !sp.q && !sp.category && !sp.tag ? listPosts({ featured: true, take: 2 }) : Promise.resolve(null),
+    page === 1 && !sp.q && !sp.category && !sp.tag ? listPosts({ featured: true, take: 3 }) : Promise.resolve(null),
   ]);
   const canWrite = !!viewer?.perms.has("blog.create");
   // Featured posts are shown once, above: never again under Latest.
   const shown = new Set(featured?.items.map((p) => p.id));
   const latest = res.items.filter((p) => !shown.has(p.id));
+  const latestGrid = latest.slice(0, 3);
+  const moreArticles = latest.slice(3);
 
   return (
     <>
@@ -35,26 +37,32 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
         Technical writing from CORTEX Community members. Anyone can read; Learners can ask questions and reply.
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
-        <FilterForm action="/articles" active={!!(sp.q || sp.category || sp.tag)}>
+        <FilterForm action="/articles" active={!!(sp.q || sp.category || sp.tag)} showToggle={false}>
           <div className="field grow"><label htmlFor="q">Search</label><input id="q" className="input" name="q" defaultValue={sp.q} placeholder="Search titles and content" /></div>
           {sp.category && <input type="hidden" name="category" value={sp.category} />}
           {sp.tag && <input type="hidden" name="tag" value={sp.tag} />}
         </FilterForm>
 
         {featured && featured.items.length > 0 && (
-          <section aria-labelledby="feat" style={{ marginBottom: 44 }}>
-            <h2 id="feat" className="label-head">Featured</h2>
-            <PostCardGrid posts={featured.items} />
+          <section className="article-section" aria-labelledby="feat">
+            <h2 id="feat" className="article-section-label">Featured</h2>
+            <FeaturedPostGrid posts={featured.items} />
           </section>
         )}
 
         {latest.length || !shown.size ? <>
-          <h2 className="label-head">{sp.q || sp.category || sp.tag ? `${res.total} result${res.total === 1 ? "" : "s"}` : "Latest"}</h2>
-          {latest.length ? (
-            <PostCardGrid posts={latest} />
-          ) : (
-            <Empty>No articles match. <Link href="/articles" className="link">Clear filters</Link></Empty>
-          )}
+          <section className="article-section" aria-labelledby="latest">
+            <h2 id="latest" className="article-section-label">{sp.q || sp.category || sp.tag ? `${res.total} result${res.total === 1 ? "" : "s"}` : "Latest"}</h2>
+            {latestGrid.length ? (
+              <PostCardGrid posts={latestGrid} variant="latest" />
+            ) : (
+              <Empty>No articles match. <Link href="/articles" className="link">Clear filters</Link></Empty>
+            )}
+          </section>
+          {moreArticles.length > 0 && <section className="article-section" aria-labelledby="more-articles">
+            <h2 id="more-articles" className="article-section-label">More articles</h2>
+            <PostCardList posts={moreArticles} />
+          </section>}
         </> : null}
         <Pagination page={res.page} pages={res.pages} base="/articles" params={{ q: sp.q, category: sp.category, tag: sp.tag }} />
       </div>
