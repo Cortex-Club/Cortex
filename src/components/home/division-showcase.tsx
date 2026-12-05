@@ -50,30 +50,17 @@ export function DivisionShowcase({ divisions }: { divisions: ShowcaseDivision[] 
     mm.add("(max-width: 640px)", () => {
       const el = root.current!.querySelector<HTMLElement>(".dsl")!;
       const track = el.querySelector<HTMLElement>(".dsl-track")!;
-      const section = el.closest("section") ?? el;
-      el.classList.add("is-live");
-      const distance = () => Math.max(0, track.scrollWidth - window.innerWidth);
-      const slide = gsap.to(track, {
-        x: () => -distance(),
-        ease: "none",
-        scrollTrigger: {
-          trigger: section,
-          start: "top top",
-          end: () => `+=${distance()}`,
-          pin: true,
-          scrub: 0.6,
-          invalidateOnRefresh: true,
-          onUpdate: (st) => gsap.set(el.querySelector(".dsl-bar i"), { scaleX: st.progress }),
-        },
+      gsap.fromTo(el.querySelector(".dsl-bar i"), { scaleX: 0 }, { scaleX: 1, ease: "none", scrollTrigger: {
+        trigger: track, scroller: el, horizontal: true, start: "left left", end: "right right", scrub: true, invalidateOnRefresh: true,
+      } });
+      gsap.utils.toArray<HTMLElement>(".dsl-panel", el).forEach((panel) => {
+        gsap.fromTo(panel.querySelector(".dsl-num .f"), { clipPath: "inset(100% 0 0 0)" }, { clipPath: "inset(0% 0 0 0)", ease: "none", scrollTrigger: {
+          trigger: panel, scroller: el, horizontal: true, start: "left 75%", end: "left 15%", scrub: true, invalidateOnRefresh: true,
+        } });
+        gsap.from(panel.querySelectorAll(".dsl-info > *"), { y: 28, opacity: 0, stagger: 0.06, ease: "none", scrollTrigger: {
+          trigger: panel, scroller: el, horizontal: true, start: "left 75%", end: "left 15%", scrub: true, invalidateOnRefresh: true,
+        } });
       });
-      gsap.utils.toArray<HTMLElement>(".dsl-panel", el).forEach((panel, i) => {
-        const trigger = i === 0
-          ? { trigger: section, start: "top 70%", end: "top top", scrub: true }
-          : { trigger: panel, containerAnimation: slide, start: "left 75%", end: "left 15%", scrub: true };
-        gsap.fromTo(panel.querySelector(".dsl-num .f"), { clipPath: "inset(100% 0 0 0)" }, { clipPath: "inset(0% 0 0 0)", ease: "none", scrollTrigger: trigger });
-        gsap.from(panel.querySelectorAll(".dsl-info > *"), { y: 28, opacity: 0, stagger: 0.06, ease: "none", scrollTrigger: trigger });
-      });
-      return () => el.classList.remove("is-live");
     });
     mm.add("(min-width: 641px)", () => {
       gsap.from(".dck-card", { xPercent: 30, y: 40, rotate: 3, opacity: 0, stagger: 0.12, duration: 1.3, ease: "expo.out",

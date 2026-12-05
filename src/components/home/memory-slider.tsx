@@ -7,7 +7,7 @@ import type { Memory } from "@/server/memories";
 
 /**
  * Phones: the homepage memories as a one-at-a-time slider of landscape cards. Swipe, or use the arrows; the
- * counter and dots follow the scroll position. Native scroll snapping does the sliding.
+ * counter and dots follow the scroll position. Swipe scrolling is native and has no forced snap points.
  */
 export function MemorySlider({ memories }: { memories: Memory[] }) {
   const wrap = useRef<HTMLDivElement>(null);
