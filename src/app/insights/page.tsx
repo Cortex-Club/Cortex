@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getViewer } from "@/lib/auth";
 import { listPosts } from "@/server/posts";
-import { PostCard } from "@/components/cards";
+import { PostCardGrid } from "@/components/cards";
 import { Empty, FilterForm, Pagination } from "@/components/ui/misc";
 import { PageHead } from "@/components/ui/page-head";
 
@@ -44,14 +44,14 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
         {featured && featured.items.length > 0 && (
           <section aria-labelledby="feat" style={{ marginBottom: 44 }}>
             <h2 id="feat" className="label-head">Featured</h2>
-            <div className="grid c2 article-card-grid">{featured.items.map((p) => <PostCard key={p.id} post={p} />)}</div>
+            <PostCardGrid posts={featured.items} />
           </section>
         )}
 
         {latest.length || !shown.size ? <>
           <h2 className="label-head">{sp.q || sp.category || sp.tag ? `${res.total} result${res.total === 1 ? "" : "s"}` : "Latest"}</h2>
           {latest.length ? (
-            <div className="grid c3 article-card-grid">{latest.map((p) => <PostCard key={p.id} post={p} />)}</div>
+            <PostCardGrid posts={latest} />
           ) : (
             <Empty>No articles match. <Link href="/insights" className="link">Clear filters</Link></Empty>
           )}

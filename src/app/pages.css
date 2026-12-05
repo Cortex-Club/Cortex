@@ -233,12 +233,12 @@ details.panel summary .avatar { width: 26px; height: 26px; vertical-align: middl
 .welcome-form .interest-options legend { width: 100%; }
 .choice-row .chip { padding: 8px 14px; font-size: 0.82rem; }
 
-/* Article cards flow independently, so a tall sibling cannot leave a blank grid row beside short cards. */
-.article-card-grid { display: block; column-count: 3; column-gap: var(--s-5); column-width: auto; }
-.article-card-grid.c2 { column-count: 2; }
-.article-card-grid > .post-card { display: inline-flex; width: 100%; margin: 0 0 var(--s-5); vertical-align: top; break-inside: avoid; }
-@media (max-width: 900px) { .article-card-grid.c3 { column-count: 2; } }
-@media (max-width: 560px) { .article-card-grid { column-count: 1; } }
+/* Independent card stacks avoid blank space from the tallest card in a shared grid row. */
+.article-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5); align-items: start; }
+.article-card-grid.one-column { grid-template-columns: minmax(0, 1fr); }
+.article-card-column { display: flex; flex-direction: column; gap: var(--s-5); min-width: 0; }
+.article-card-column > .post-card { min-width: 0; }
+@media (max-width: 560px) { .article-card-grid { grid-template-columns: minmax(0, 1fr); } .article-card-column { display: contents; } }
 .post-card { display: flex; flex-direction: column; gap: var(--s-2); }
 .post-card h3 { margin: var(--s-1) 0 0; }
 .post-card p { margin: 0; }
@@ -781,7 +781,6 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
 @media (max-width: 480px) { .filters .field { flex-basis: 100%; } } /* two half-width dropdowns ran their labels into the chevron */
 /* Related articles: cards keep a column's width instead of one card stretching across the page. */
 .related-h { margin: 0 0 var(--s-5); }
-.related-grid { column-width: 290px; }
 /* Instant press feedback on the public site's big link targets (buttons already squeeze). */
 .event-row, .bento-cell, .mem-card, .ev-next, .nf-places a { -webkit-tap-highlight-color: transparent; }
 .event-row:active { background: color-mix(in srgb, var(--fg) 7%, transparent); transition-duration: .05s; }
