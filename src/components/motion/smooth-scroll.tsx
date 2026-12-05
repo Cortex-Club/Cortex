@@ -14,9 +14,7 @@ export function SmoothScroll() {
   const app = /^\/(admin|dashboard)(\/|$)/.test(path);
 
   useEffect(() => {
-    // Keep touch devices on native scrolling. Inertial smoothing is for mouse/trackpad users; on phones it can make
-    // scroll-linked sections feel as if they are pulling the page toward another position after release.
-    if (app || matchMedia("(prefers-reduced-motion: reduce), (max-width: 767px), (pointer: coarse)").matches) return;
+    if (app || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let stop = () => {};
     let cancelled = false;
     // Lenis and GSAP arrive just after the page is interactive instead of in its first download.
