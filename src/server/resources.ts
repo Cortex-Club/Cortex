@@ -4,13 +4,10 @@ import { parseList } from "@/lib/utils";
 
 // Read queries shared by the API routes and server components (no HTTP concerns here).
 
-export type ResourceFilters = { topic?: string; difficulty?: string; tag?: string; featured?: boolean; page?: number; take?: number };
+export type ResourceListOptions = { featured?: boolean; page?: number; take?: number };
 
-export async function listResources(f: ResourceFilters, userId?: string) {
+export async function listResources(f: ResourceListOptions, userId?: string) {
   const where: Prisma.ResourceWhereInput = { status: "published" };
-  if (f.topic) where.topic = f.topic;
-  if (f.difficulty) where.difficulty = f.difficulty;
-  if (f.tag) where.tags = { contains: `"${f.tag}"` };
   if (f.featured) where.featured = true;
   const take = f.take ?? 12;
   const page = Math.max(1, f.page ?? 1);
@@ -48,8 +45,3 @@ export async function listResources(f: ResourceFilters, userId?: string) {
   };
 }
 export type ResourceItem = Awaited<ReturnType<typeof listResources>>["items"][number];
-
-export async function resourceTopics() {
-  const rows = await db.resource.findMany({ where: { status: "published" }, select: { topic: true }, distinct: ["topic"], orderBy: { topic: "asc" } });
-  return rows.map((r) => r.topic);
-}

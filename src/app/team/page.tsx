@@ -11,42 +11,37 @@ import { PageHead } from "@/components/ui/page-head";
 export const metadata: Metadata = { title: "Team", description: "The people who run CORTEX, year by year: society leadership, division leads and team members." };
 export const dynamic = "force-dynamic";
 
-export default async function TeamPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
-  const sp = await searchParams;
+export default async function TeamPage() {
   const years = await teamYears();
   const now = new Date().getFullYear();
   const current = currentTeamYear(years, now);
-  const asked = Number(sp.year);
-  const year = years.includes(asked) ? asked : current;
-  const team = years.length ? await getTeam(year) : [];
-  // Seats still to be filled are a list of roles, not a row of empty portrait cards.
-  const filled = team.filter((m) => !isPlaceholder(m.name));
-  const open = team.filter((m) => isPlaceholder(m.name)).sort((a, b) => titleRank(a.title) - titleRank(b.title));
   const label = (y: number) => (y > now ? `${y} · Upcoming` : y === current ? `${y} · Current` : String(y));
+  const teams = await Promise.all(years.map(async (year) => ({ year, members: await getTeam(year) })));
 
   return (
     <>
       <PageHead eyebrow="People" title="The team">
-        The people who run CORTEX each year.{filled.length > 0 && " Tap a card to turn it over."} {year > now && "This team takes over when its year begins."}
+        The people who run CORTEX each year. Tap a card to turn it over.
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
-        {years.length > 1 && (
-          <nav className="tabs" aria-label="Team year">
-            {years.map((y) => (
-              <Link key={y} href={y === current ? "/team" : `/team?year=${y}`} aria-current={y === year ? "page" : undefined}>{label(y)}</Link>
-            ))}
-          </nav>
-        )}
-        {filled.length ? <TeamGrid members={filled} /> : !open.length && <Empty>The {year} team will appear here once it is announced.</Empty>}
-        {open.length > 0 && (
-          <section className="seats" aria-labelledby="seats-h">
-            <h2 id="seats-h" className="label-head">Open seats</h2>
-            <ul className="seats-list" role="list">
-              {open.map((m, i) => <li key={`${m.title}-${i}`}><span className="seats-role">{m.title}</span>{m.division && <span className="seats-div">{m.division}</span>}</li>)}
-            </ul>
-            <p className="small muted">Filled through the next selection round. <Link href="/join" className="link">How joining works</Link></p>
-          </section>
-        )}
+        {teams.length ? teams.map(({ year, members }) => {
+          // Seats still to be filled are a list of roles, not a row of empty portrait cards.
+          const filled = members.filter((m) => !isPlaceholder(m.name));
+          const open = members.filter((m) => isPlaceholder(m.name)).sort((a, b) => titleRank(a.title) - titleRank(b.title));
+          return <section key={year} className="team-year-section stack" aria-labelledby={`team-year-${year}`}>
+            <h2 id={`team-year-${year}`} className="label-head">{label(year)}</h2>
+            {filled.length ? <TeamGrid members={filled} /> : !open.length && <Empty>The {year} team will appear here once it is announced.</Empty>}
+            {open.length > 0 && (
+              <section className="seats" aria-labelledby={`seats-h-${year}`}>
+                <h3 id={`seats-h-${year}`} className="label-head">Open seats</h3>
+                <ul className="seats-list" role="list">
+                  {open.map((m, i) => <li key={`${m.title}-${i}`}><span className="seats-role">{m.title}</span>{m.division && <span className="seats-div">{m.division}</span>}</li>)}
+                </ul>
+                <p className="small muted">Filled through the next selection round. <Link href="/join" className="link">How joining works</Link></p>
+              </section>
+            )}
+          </section>;
+        }) : <Empty>The team has not been announced yet.</Empty>}
       </div>
     </>
   );

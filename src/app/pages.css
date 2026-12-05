@@ -43,8 +43,6 @@
 @media (prefers-reduced-motion: reduce) { .auth-card { animation: none; } }
 .chip.solid { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); }
 
-.filters .field { flex: 1 1 160px; }
-.filters .field.grow { flex: 2 1 240px; }
 .table-wrap { overflow-x: auto; border-top: 1px solid var(--line); }
 .table-wrap table td:first-child, .table-wrap table th:first-child { padding-left: 0; }
 tbody tr { transition: background .2s; }
@@ -368,7 +366,6 @@ details.topic .body { padding: 0 0 14px; }
 .reading-list-label { margin: 0 0 10px; color: var(--muted); font: 500 .75rem/1.3 var(--font-mono); letter-spacing: .13em; text-transform: uppercase; }
 .reading-list-header h1 { margin: 0; color: var(--fg); font: 700 clamp(2rem, 4vw, 3rem)/1.05 var(--font-display); letter-spacing: -.035em; }
 .reading-list-header > p:last-child { margin: 12px 0 0; max-width: 680px; color: var(--muted); font-size: .95rem; line-height: 1.6; }
-.reading-list-active-tag { margin: 14px 0 18px; }
 .resource-masonry { column-count: 3; column-gap: 20px; }
 .resource-card { display: flex; width: 100%; min-width: 0; flex-direction: column; gap: 12px; margin: 0 0 20px; padding: 24px; break-inside: avoid;
   border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--fg); text-decoration: none;
@@ -398,8 +395,6 @@ details.topic .body { padding: 0 0 14px; }
 @media (prefers-reduced-motion: reduce) { .resource-card, .resource-title, .resource-external { transition: none; } }
 
 .form-stack { display: grid; gap: 18px; } /* AutoForm without columns: same field rhythm as .form-grid */
-/* The first row of cards draws its own top rule: no second line under the filter bar. */
-.filters:has(+ .grid), .filters:has(+ .sr-only + .grid) { border-bottom: 0; }
 
 /* Admin: wide tables scroll inside their wrapper on phones instead of squeezing a column to one letter. */
 .admin-shell .table-wrap table { min-width: 640px; } /* admin tables are wider */
@@ -720,7 +715,6 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
 /* Dashboard, settings and admin are tools, not posters: compact controls on one 32/38/40px scale. */
 .app-main .btn { height: 38px; padding: 0 16px; font-size: 0.875rem; }
 .app-main .btn.sm { height: 32px; padding: 0 12px; font-size: 0.8rem; gap: 6px; }
-.app-main .filters .btn { height: 40px; }
 .app-main .input, .app-main .field input:where(:not([type="checkbox"]):not([type="radio"]):not([type="file"])), .app-main .field select, .app-main .field textarea {
   min-height: 40px; padding: 8px 12px; border-radius: 8px; font-size: 0.92rem; }
 .app-main .field input:where(:not([type="checkbox"]):not([type="radio"]):not([type="file"])):hover, .app-main .field textarea:hover, .app-main .input:hover { border-color: color-mix(in srgb, var(--fg) 40%, transparent); }
@@ -770,9 +764,6 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
 /* Membership dot: brand ink and red only, no stray green. */
 .mem-status.on::before { background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
 /* Header figures: proportional numerals. Bricolage's tabular "1" has a typewriter foot that read as a mono font. */
-/* Filter dropdowns never wrap their label onto a second line inside the pill (it spilled out on phones). */
-.filters select { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 480px) { .filters .field { flex-basis: 100%; } } /* two half-width dropdowns ran their labels into the chevron */
 /* Related articles: cards keep a column's width instead of one card stretching across the page. */
 .related-h { margin: 0 0 var(--s-5); }
 /* Instant press feedback on the public site's big link targets (buttons already squeeze). */
@@ -1121,7 +1112,6 @@ details[open]::details-content { block-size: auto; }
 .app-main .needs { border-top: 0; }
 .app-main .needs-h { margin-bottom: 6px; }
 .app-main .table-wrap { border-top: 0; }
-.app-main .filters { border-bottom: 0; padding-bottom: 0; margin-bottom: 28px; }
 .app-main .tabs + * { margin-top: 28px; }
 .app-head + details.how, .app-head + .stack > details.how:first-child { margin-top: 10px; }
 .app-main details.how + * { margin-top: 24px; }

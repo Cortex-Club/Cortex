@@ -92,7 +92,7 @@ export function DivisionShowcase({ divisions }: { divisions: ShowcaseDivision[] 
               </h3>
               <div className="dck-more">
                 {d.description && <p className="dck-desc">{d.description}</p>}
-                <Link href={`/members?division=${d.slug}`} className="dck-go" tabIndex={active === i ? 0 : -1}>View members <ArrowRight size={14} aria-hidden="true" /></Link>
+                <Link href="/members" className="dck-go" tabIndex={active === i ? 0 : -1}>Browse members <ArrowRight size={14} aria-hidden="true" /></Link>
               </div>
             </div>
           </article>
@@ -108,7 +108,7 @@ export function DivisionShowcase({ divisions }: { divisions: ShowcaseDivision[] 
                 {d.tagline && <p className="dsl-tag">{d.tagline}</p>}
                 <h3 className="dsl-name">{d.name}</h3>
                 {d.description && <p className="dsl-desc">{d.description}</p>}
-                <Link href={`/members?division=${d.slug}`} className="dsl-go">View members <ArrowRight size={14} aria-hidden="true" /></Link>
+                <Link href="/members" className="dsl-go">Browse members <ArrowRight size={14} aria-hidden="true" /></Link>
               </div>
             </article>
           ))}

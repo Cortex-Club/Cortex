@@ -1,15 +1,13 @@
-import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { type Viewer } from "@/lib/auth";
 import { parseList } from "@/lib/utils";
 
 // Read queries shared by the API routes and server components (no HTTP concerns here).
 
-export type TeamFilters = { status?: string; skill?: string; page?: number; take?: number };
+export type TeamListOptions = { page?: number; take?: number };
 
-export async function listTeams(f: TeamFilters) {
-  const where: Prisma.TeamWhereInput = { status: f.status ? f.status : { not: "archived" } };
-  if (f.skill) where.skills = { contains: f.skill, mode: "insensitive" };
+export async function listTeams(f: TeamListOptions) {
+  const where = { status: { not: "archived" } };
   const take = f.take ?? 12;
   const page = Math.max(1, f.page ?? 1);
   const [rows, total] = await Promise.all([

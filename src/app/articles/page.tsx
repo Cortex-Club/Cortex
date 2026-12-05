@@ -8,15 +8,15 @@ import { Empty, Pagination } from "@/components/ui/misc";
 export const metadata: Metadata = { title: "Articles", description: "Technical articles from CORTEX members on AI, machine learning and systems." };
 export const dynamic = "force-dynamic";
 
-type SP = { category?: string; tag?: string; page?: string };
+type SP = { page?: string };
 
 export default async function ArticlesPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const viewer = await getViewer();
   const page = Number(sp.page) || 1;
   const [res, featured] = await Promise.all([
-    listPosts({ category: sp.category, tag: sp.tag, page }),
-    page === 1 && !sp.category && !sp.tag ? listPosts({ featured: true, take: 3 }) : Promise.resolve(null),
+    listPosts({ page }),
+    page === 1 ? listPosts({ featured: true, take: 3 }) : Promise.resolve(null),
   ]);
   const canWrite = !!viewer?.perms.has("blog.create");
   const writeAction = canWrite
@@ -45,13 +45,13 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
       {latest.length || !shown.size ? <>
         <section className="article-section" aria-labelledby="latest">
           <div className="article-section-heading">
-            <h2 id="latest" className="article-section-label">{sp.category || sp.tag ? `${res.total} result${res.total === 1 ? "" : "s"}` : "Latest"}</h2>
+            <h2 id="latest" className="article-section-label">Latest</h2>
             {!featured?.items.length && writeAction}
           </div>
           {latestGrid.length ? (
             <PostCardGrid posts={latestGrid} variant="latest" />
           ) : (
-            <Empty>No articles match. <Link href="/articles" className="link">Clear filters</Link></Empty>
+            <Empty>No articles have been published yet.</Empty>
           )}
         </section>
         {moreArticles.length > 0 && <section className="article-section" aria-labelledby="more-articles">
@@ -59,7 +59,7 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
           <PostCardList posts={moreArticles} />
         </section>}
       </> : null}
-      <Pagination page={res.page} pages={res.pages} base="/articles" params={{ category: sp.category, tag: sp.tag }} />
+      <Pagination page={res.page} pages={res.pages} base="/articles" params={{}} />
     </div>
   );
 }

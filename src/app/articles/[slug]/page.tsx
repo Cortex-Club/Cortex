@@ -50,7 +50,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
       <div style={{ maxWidth: 780, margin: "0 auto" }}>
         <Breadcrumbs trail={[["Articles", "/articles"]]} />
         <div className="meta row" style={{ gap: 10, color: "var(--muted)", fontSize: "0.82rem" }}>
-          {post.category && <Link href={`/articles?category=${post.category.slug}`} className="chip on">{post.category.name}</Link>}
+          {post.category && <span className="chip on">{post.category.name}</span>}
           <span>{fmtDate(post.publishedAt ?? post.updatedAt)}</span>
           <span>· {readingMinutes(post.content)} min read</span>
           {post.updatedAt > (post.publishedAt ?? post.updatedAt) && post.publishedAt && post.updatedAt.getTime() - post.publishedAt.getTime() > 60_000 && <span>· updated {fmtDate(post.updatedAt)}</span>}

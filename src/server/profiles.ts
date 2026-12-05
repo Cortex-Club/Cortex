@@ -88,23 +88,15 @@ export function profileCompletion(p: { displayName: string; avatarUrl: string | 
   return { percent: Math.round((done / checks.length) * 100), missing: checks.filter(([, ok]) => !ok).map(([l]) => l) };
 }
 
-export type DirectoryFilters = { division?: string; branch?: string; year?: string; skill?: string; interest?: string; scope?: "members" | "all"; page?: number };
 const PAGE = 24;
 
-export async function listMembers(viewer: Viewer | null, f: DirectoryFilters) {
+export async function listMembers(viewer: Viewer | null, options: { page?: number } = {}) {
   const where: Prisma.ProfileWhereInput = {
-    user: { accountStatus: "active", emailVerifiedAt: { not: null }, ...((f.scope ?? "members") === "members" ? { membershipStatus: "approved" } : {}) },
+    user: { accountStatus: "active", emailVerifiedAt: { not: null }, membershipStatus: "approved" },
     isPublic: true,
   };
-  const and: Prisma.ProfileWhereInput[] = [];
-  if (f.division) and.push({ division: { slug: f.division } });
-  if (f.branch) and.push({ branch: f.branch });
-  if (f.year) and.push({ academicYear: f.year });
-  if (f.skill) and.push({ OR: [{ skills: { contains: f.skill, mode: "insensitive" } }, { interests: { contains: f.skill, mode: "insensitive" } }] });
-  if (f.interest) and.push({ interests: { contains: JSON.stringify(f.interest) } });
-  if (and.length) where.AND = and;
 
-  const page = Math.max(1, f.page ?? 1);
+  const page = Math.max(1, options.page ?? 1);
   const [rows, total] = await Promise.all([
     db.profile.findMany({
       where,
