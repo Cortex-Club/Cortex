@@ -506,9 +506,9 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
 .mem-title { margin: 4px 0 0; }
 /* Memories: generated event covers with real text, plus a small always-visible album footer. */
 .ps { list-style: none; margin: 0; padding: 0; }
-.ps-row { display: flex; justify-content: safe center; gap: clamp(14px, 1.6vw, 22px); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
-  padding: 8px clamp(16px, 4vw, 40px) 24px; scroll-padding-inline: clamp(16px, 4vw, 40px); scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
-.ps-row .ps-item { flex: none; width: clamp(280px, 30vw, 420px); scroll-snap-align: start; }
+.ps-row { display: flex; justify-content: safe center; gap: clamp(14px, 1.6vw, 22px); overflow-x: auto; overscroll-behavior-x: contain;
+  padding: 8px clamp(16px, 4vw, 40px) 24px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.ps-row .ps-item { flex: none; width: clamp(280px, 30vw, 420px); }
 .ps-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .ps-card { position: relative; display: flex; min-width: 0; flex-direction: column; overflow: hidden; isolation: isolate; color: var(--fg);
   border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-decoration: none; transition: transform .35s var(--ease-out-expo), border-color .25s; }
@@ -548,10 +548,9 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
 
 /* The homepage shows the strip of tall cards on wider screens and a one-card slider on phones. */
 .mem-phone { display: none; }
-.ps-slide { display: flex; gap: 32px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; padding: 0 16px;
-  scroll-padding-inline: 16px; scrollbar-width: none; }
+.ps-slide { display: flex; gap: 32px; overflow-x: auto; overscroll-behavior-x: contain; padding: 0 16px; scrollbar-width: none; }
 .ps-slide::-webkit-scrollbar { display: none; }
-.ps-slide .ps-item { flex: 0 0 100%; scroll-snap-align: start; }
+.ps-slide .ps-item { flex: 0 0 100%; }
 .mslide-bar { display: flex; align-items: center; gap: 10px; padding: 14px 16px 0; }
 .mslide-dots { display: flex; gap: 6px; flex: 1; }
 .mslide-dots i { width: 6px; height: 6px; border-radius: 999px; background: var(--line-strong); transition: width .4s var(--ease-out-expo), background .3s; }
@@ -567,7 +566,7 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
 @media (max-width: 640px) {
   .mem-desk { display: none; }
   .mem-phone { display: block; }
-  .ps-row { flex-direction: column; overflow: visible; scroll-snap-type: none; padding: 0 16px; gap: 10px; }
+  .ps-row { flex-direction: column; overflow: visible; padding: 0 16px; gap: 10px; }
   .ps-row .ps-item { width: auto; }
   .ps-grid { grid-template-columns: 1fr; gap: 12px; }
 }
