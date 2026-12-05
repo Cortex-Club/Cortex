@@ -18,6 +18,10 @@ export function DivisionShowcase({ divisions }: { divisions: ShowcaseDivision[] 
   const root = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<number | null>(null);
   const count = Math.max(divisions.length, 2);
+  const openOrToggle = (index: number) => {
+    const hoverCapable = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    setActive((current) => hoverCapable ? index : current === index ? null : index);
+  };
 
   useGSAP(() => {
     if (reducedMotion()) return;
@@ -82,13 +86,23 @@ export function DivisionShowcase({ divisions }: { divisions: ShowcaseDivision[] 
       <div className="dck" style={{ ["--n" as string]: count }}>
         {divisions.map((d, i) => (
           <article key={d.id} className={`dck-card${active === i ? " on" : ""}`} style={{ ["--i" as string]: i, zIndex: i + 1 }}
-            onClick={(e) => { if (!(e.target as HTMLElement).closest("a")) setActive(active === i ? null : i); }}>
+            onPointerEnter={(e) => { if (e.pointerType !== "touch") setActive(i); }}
+            onPointerLeave={(e) => {
+              if (e.pointerType === "touch" || e.currentTarget.contains(document.activeElement)) return;
+              setActive((current) => current === i ? null : current);
+            }}
+            onFocus={() => setActive(i)}
+            onBlur={(e) => {
+              if (e.currentTarget.contains(e.relatedTarget as Node | null) || e.currentTarget.matches(":hover")) return;
+              setActive((current) => current === i ? null : current);
+            }}
+            onClick={(e) => { if (!(e.target as HTMLElement).closest("a, button")) openOrToggle(i); }}>
             <Num i={i} className="dck-num" />
             <DivisionLogos slug={d.slug} name={d.name} />
             <div className="dck-body">
               {d.tagline && <p className="dck-tag">{d.tagline}</p>}
               <h3 className="dck-name">
-                <button type="button" aria-expanded={active === i} onClick={(e) => { e.stopPropagation(); setActive(active === i ? null : i); }}>{d.name}</button>
+                <button type="button" aria-expanded={active === i} onClick={(e) => { e.stopPropagation(); openOrToggle(i); }}>{d.name}</button>
               </h3>
               <div className="dck-more">
                 {d.description && <p className="dck-desc">{d.description}</p>}

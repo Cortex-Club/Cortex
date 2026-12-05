@@ -9,6 +9,7 @@ import { cachedAnnouncements } from "@/server/public-data";
 import { NOTICE_COOKIE, appUrl } from "@/lib/utils";
 import { NoticeBar } from "@/components/site/notice-bar";
 import { SiteHeader } from "@/components/site/header";
+import { HoverScale } from "@/components/site/hover-scale";
 import { Loader } from "@/components/site/loader";
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
 import { SceneMount } from "@/components/scene/scene-mount";
@@ -61,6 +62,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Loader />
         <SceneMount />
         <SmoothScroll />
+        <HoverScale />
         <a className="skip-link" href="#main">Skip to content</a>
         {latest?.pinned && latest.id !== closed && <NoticeBar key={latest.id} id={latest.id} title={latest.title} body={latest.body} />}
         <SiteHeader />
