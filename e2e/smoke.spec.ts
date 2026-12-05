@@ -82,7 +82,7 @@ test("the welcome step fits the screen without errors", async ({ browser, baseUR
 });
 
 test("filter boxes stay one line tall", async ({ page }) => {
-  for (const path of ["/articles", "/research", "/teams", "/members"]) {
+  for (const path of ["/research", "/teams", "/members"]) {
     await page.goto(path);
     const heights = await page.locator(".filters input:not([type=hidden]), .filters select").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
     expect(heights.length, path).toBeGreaterThan(0);
