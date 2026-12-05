@@ -30,15 +30,6 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
   const page = Math.min(pages, Math.max(1, Number(sp.page) || 1));
   const slice = shown.slice((page - 1) * PER_PAGE, page * PER_PAGE);
   const filtered = !!(q || sp.topic || sp.level);
-  const chipHref = (topic?: string) => {
-    const p = new URLSearchParams();
-    if (sp.q) p.set("q", sp.q);
-    if (sp.level) p.set("level", sp.level);
-    if (topic) p.set("topic", topic);
-    const s = p.toString();
-    return s ? `/learn?${s}` : "/learn";
-  };
-
   return (
     <>
       <PageHead kind="learning" eyebrow="Learning Hub" title="Learning roadmaps"
@@ -48,16 +39,11 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
       <div className="container" style={{ paddingBottom: 80 }}>
         <FilterForm action="/learn" active={!!(sp.q || sp.topic || sp.level)}>
           <div className="field grow"><label htmlFor="q">Search</label><input id="q" className="input" name="q" defaultValue={sp.q} placeholder="Python, transformers, statistics…" /></div>
+          <div className="field"><label htmlFor="topic">Topic</label>
+            <select id="topic" name="topic" className="input" defaultValue={sp.topic ?? ""}><option value="">All topics</option>{topics.map((topic) => <option key={topic} value={topic}>{topic}</option>)}</select></div>
           <div className="field"><label htmlFor="level">Level</label>
             <select id="level" name="level" className="input" defaultValue={sp.level ?? ""}><option value="">Any level</option>{DIFFICULTY.map((d) => <option key={d} value={d}>{d[0].toUpperCase() + d.slice(1)}</option>)}</select></div>
-          {sp.topic && <input type="hidden" name="topic" value={sp.topic} />}
         </FilterForm>
-        {topics.length > 1 && (
-          <nav className="chips rm-topics" aria-label="Topics">
-            <Link href={chipHref()} className={`chip ${sp.topic ? "" : "on"}`} aria-current={sp.topic ? undefined : "page"}>All topics</Link>
-            {topics.map((t) => <Link key={t} href={chipHref(t)} className={`chip ${sp.topic === t ? "on" : ""}`} aria-current={sp.topic === t ? "page" : undefined}>{t}</Link>)}
-          </nav>
-        )}
         <h2 className="rm-heading">{filtered ? `${shown.length} ${shown.length === 1 ? "match" : "matches"}` : "All roadmaps"}</h2>
         {slice.length
           ? <div className="grid c3">{slice.map((r) => <RoadmapCard key={r.id} r={r} />)}</div>

@@ -141,8 +141,6 @@ html.menu-open { overflow: hidden; }
 .site-footer .footer-heading { font: 500 0.72rem/1 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 18px; }
 .site-footer ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 0.94rem; }
 .site-footer ul a:hover { color: var(--accent); }
-.footer-contact-link { display: inline-flex; align-items: center; gap: 9px; }
-.footer-contact-link svg { flex: none; color: var(--fg); }
 /* Sized from the footer's own width: "CORTEX" in Orbitron 800 is 4.69em wide, so 100cqi / 4.72 fills the line exactly. */
 .site-footer > .container { container-type: inline-size; }
 .footer-mark { display: flex; justify-content: space-between; margin: 64px 0 0; overflow: hidden; font: 800 calc(100cqi / 4.72)/0.8 var(--font-footer-mark, var(--font-mark)); letter-spacing: -0.02em; color: color-mix(in srgb, var(--fg) 92%, transparent); user-select: none; }

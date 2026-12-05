@@ -4,9 +4,9 @@ import type { PostCard as PostCardData } from "@/server/posts";
 import type { ResourceItem } from "@/server/resources";
 import { Avatar, Cover, DifficultyChip, fmtDate } from "./ui/misc";
 
-export function PostCard({ post }: { post: PostCardData }) {
+export function PostCard({ post, order }: { post: PostCardData; order?: number }) {
   return (
-    <article className="card hover post-card">
+    <article className="card hover post-card" style={order === undefined ? undefined : { order }}>
       {post.coverUrl && <Link href={`/insights/${post.slug}`} aria-label={post.title}>
         <Cover src={post.coverUrl} alt={`${post.title} cover image`} />
       </Link>}
@@ -22,6 +22,23 @@ export function PostCard({ post }: { post: PostCardData }) {
         {post.comments > 0 && <span>· {post.comments} {post.comments === 1 ? "response" : "responses"}</span>}
       </div>
     </article>
+  );
+}
+
+/** Two independent card stacks avoid shared grid-row heights and preserve normal order on narrow screens. */
+export function PostCardGrid({ posts }: { posts: PostCardData[] }) {
+  if (!posts.length) return null;
+  const groups = Array.from({ length: Math.min(2, posts.length) }, () => [] as { post: PostCardData; index: number }[]);
+  posts.forEach((post, index) => groups[index % groups.length].push({ post, index }));
+
+  return (
+    <div className={`article-card-grid${groups.length === 1 ? " one-column" : ""}`}>
+      {groups.map((group, column) => (
+        <div key={column} className="article-card-column">
+          {group.map(({ post, index }) => <PostCard key={post.id} post={post} order={index} />)}
+        </div>
+      ))}
+    </div>
   );
 }
 

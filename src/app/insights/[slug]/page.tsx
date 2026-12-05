@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { getDiscussion, getPostForViewer, relatedPosts } from "@/server/posts";
 import { Markdown } from "@/components/ui/markdown";
 import { Avatar, Cover, fmtDate } from "@/components/ui/misc";
-import { PostCard } from "@/components/cards";
+import { PostCardGrid } from "@/components/cards";
 import { Act } from "@/components/ui/act";
 import { Discussion } from "./discussion";
 import { ReportButton } from "./report-button";
@@ -113,7 +113,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
       {related.length > 0 && (
         <section style={{ marginTop: 72 }} aria-labelledby="rel">
           <h2 id="rel" className="label-mono related-h">Related articles</h2>
-          <div className="grid c3 article-card-grid related-grid">{related.map((p) => <PostCard key={p.id} post={p} />)}</div>
+          <PostCardGrid posts={related} />
         </section>
       )}
     </article>
