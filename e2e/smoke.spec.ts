@@ -119,6 +119,8 @@ test("admin user search applies while typing, without pressing Enter", async ({ 
   const page = await ctx.newPage();
   await page.addInitScript(() => { try { sessionStorage.setItem("cortex-v2-loader", "1"); localStorage.setItem("cortex-cookie-choice", "rejected"); } catch {} });
   await page.goto("/admin/users");
+  await expect(page.locator("#q")).toBeVisible(); // the list streams in; typing into the not-yet-shown copy goes nowhere
+  await page.waitForLoadState("networkidle").catch(() => {}); // hydrated: text typed before that is reset by React
   await page.locator("#q").pressSequentially("zzqx-nobody", { delay: 30 });
   await expect(page).toHaveURL(/[?&]q=zzqx-nobody/);
   await expect(page.getByText("No accounts match")).toBeVisible();
