@@ -509,6 +509,7 @@ form > .alert, .auth-card form > .alert { margin-bottom: 16px; }
 .ps-row { display: flex; justify-content: safe center; gap: clamp(14px, 1.6vw, 22px); overflow-x: auto; overscroll-behavior-x: contain;
   padding: 8px clamp(16px, 4vw, 40px) 24px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 .ps-row .ps-item { flex: none; width: clamp(280px, 30vw, 420px); }
+.ps-row .ps-frame { aspect-ratio: 4 / 3; }
 .ps-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .ps-card { position: relative; display: flex; min-width: 0; flex-direction: column; overflow: hidden; isolation: isolate; color: var(--fg);
   border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-decoration: none; transition: transform .35s var(--ease-out-expo), border-color .25s; }
