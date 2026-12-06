@@ -3,7 +3,7 @@ import Image from "next/image";
 import { ArrowRight, ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
 import { getViewer } from "@/lib/auth";
 import { listResources } from "@/server/resources";
-import { cachedAnonResources, cachedAnonRoadmaps, cachedCurrentTeam, cachedDivisions, cachedMemberCount, cachedMemories, cachedPosts, cachedSetting, cachedUpcomingEvents } from "@/server/public-data";
+import { cachedAnonResources, cachedAnonRoadmaps, cachedCurrentTeam, cachedDivisions, cachedMemories, cachedPosts, cachedSetting, cachedUpcomingEvents } from "@/server/public-data";
 import { isPlaceholder } from "@/lib/constants";
 import { Avatar, fmtDate } from "@/components/ui/misc";
 import { Hero } from "@/components/home/hero";
@@ -24,7 +24,7 @@ const lead = (s: string) => { const m = s.match(/^.{20,170}?[.!?](?=\s|$)/); ret
 
 export default async function Home() {
   const viewer = await getViewer();
-  const [hero, about, join, divisionSection, memorySetting, divisions, { year: teamYear, team }, posts, resources, roadmaps, memberCount, events, memories] = await Promise.all([
+  const [hero, about, join, divisionSection, memorySetting, divisions, { year: teamYear, team }, posts, resources, roadmaps, events, memories] = await Promise.all([
     cachedSetting("hero"),
     cachedSetting("about"),
     cachedSetting("join"),
@@ -36,12 +36,10 @@ export default async function Home() {
     // Signed-in visitors see their own progress and access, so only anonymous views come from the shared cache.
     viewer ? listResources({ featured: true, take: 3 }, viewer.id) : cachedAnonResources({ featured: true, take: 3 }),
     cachedAnonRoadmaps({ take: 3 }),
-    cachedMemberCount(),
     cachedUpcomingEvents(4), // a calendar: strictly by date
     cachedMemories(8),
   ]);
 
-  const members = memberCount;
   const post = posts.items[0];
   const resource = resources.items[0];
   const roadmap = roadmaps[0];
@@ -51,7 +49,6 @@ export default async function Home() {
     <>
       <Hero
         kicker={hero.kicker} title={hero.title} highlight={hero.highlight} intro={hero.intro} cta={hero.ctaLabel}
-        members={members} divisions={divisions.length}
         nextEvent={events[0] ? { title: events[0].title, slug: events[0].slug, startsAt: events[0].startsAt.toISOString() } : null}
       />
 
@@ -63,12 +60,6 @@ export default async function Home() {
           <div className="about-sticky">
             <SplitTitle id="about-h" text={about.heading} />
             <Reveal><p className="about-purpose">{about.purpose}</p></Reveal>
-            <Reveal delay={0.1}>
-              <dl className="about-stats">
-                <div><dt>Community members</dt><dd>{members}</dd></div>
-                <div><dt>Divisions</dt><dd>{divisions.length}</dd></div>
-              </dl>
-            </Reveal>
           </div>
           <div className="about-principles">
             {principles.map(([k, v], i) => (

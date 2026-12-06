@@ -17,14 +17,6 @@ export const cachedPosts = publicCache(listPosts, "posts");
 export const cachedMemories = publicCache(listMemories, "memories");
 export const cachedAnonResources = publicCache((f: Parameters<typeof listResources>[0]) => listResources(f), "resources-anon");
 export const cachedAnonRoadmaps = publicCache((opts: Parameters<typeof listRoadmaps>[1]) => listRoadmaps(null, opts), "roadmaps-anon");
-export const cachedMemberCount = publicCache(() => db.user.count({
-  where: {
-    membershipStatus: "approved",
-    accountStatus: "active",
-    emailVerifiedAt: { not: null },
-    roles: { some: { role: { key: { in: ["member", "associate", "cortex_team_lead", "division_lead"] } } } },
-  },
-}), "member-count");
 export const cachedUpcomingEvents = publicCache(
   (take: number) => db.event.findMany({ where: { published: true, archived: false, startsAt: { gte: new Date() } }, orderBy: { startsAt: "asc" }, take }),
   "upcoming-events",
