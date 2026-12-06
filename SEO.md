@@ -50,7 +50,7 @@ Everything comes from real site data. Nothing has been made up: no ratings, no r
 2. Verify the domain in one of two ways:
    - **DNS (recommended):** add the TXT record Google shows at your domain registrar.
    - **HTML tag:** copy only the `content` value of the meta tag Google gives you. In Vercel → Project → Settings → Environment Variables, set `GOOGLE_SITE_VERIFICATION` to that value for Production, then redeploy. The layout outputs the tag automatically. For Bing, use `BING_SITE_VERIFICATION` the same way.
-3. **Sitemaps** → submit `https://www.cortexdce.club/sitemap.xml`.
+3. **Sitemaps** → submit `https://www.cortexdce.club/sitemap.xml`. If it stays on "Couldn't fetch" with no "Last read" date even though the file opens fine, Google has stopped retrying that entry: submit it under a new address such as `sitemap.xml?v=2` (same file), then remove the old row. That is how it was fixed on 6 Dec 2026.
 4. **URL inspection** → inspect `/`, `/about`, `/events`, `/teams`, `/team`, `/memories` and `/join`, then click **Request indexing** for each.
 5. Watch these each week:
    - **Pages** (indexing errors);
@@ -71,7 +71,7 @@ Indexing and sitelinks take days to weeks. Nothing in the code can make them hap
 
 ## Known limitations
 
-- **Apex domain redirects.** `http://cortexdce.club` takes two redirect hops to reach `https://www.cortexdce.club`. To make it one, set `cortexdce.club` to redirect straight to `https://www.cortexdce.club` in Vercel → Domains.
+- **Apex domain redirects (expected).** `http://cortexdce.club` takes two hops: Vercel first upgrades every domain to HTTPS on the same host (automatic, can't be changed), then the Vercel domain setting sends `cortexdce.club` to `https://www.cortexdce.club`. This is the shortest possible chain and the standard secure order. Nothing to fix.
 - **Unknown slugs.** For example `/events/does-not-exist`. Because the page streams, it returns HTTP 200 instead of 404. It carries `noindex`, so Google won't index it, but Search Console may list it as a "soft 404".
 - **No production Lighthouse here.** Measure Core Web Vitals in Search Console (**Core Web Vitals** report) or PageSpeed Insights once the site has traffic.
 - **Fill in the location.** If the contact location in Admin → Site content is empty, `/about` leaves it out. Setting it adds local context for search engines.
