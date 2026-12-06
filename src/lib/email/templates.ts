@@ -19,7 +19,9 @@ function layout(opts: { title: string; paragraphs: string[]; cta?: { label: stri
     <tr><td style="padding:10px 28px 6px"><h1 style="margin:0 0 16px;font-size:20px;color:#090909">${esc(title)}</h1>${body}${button}</td></tr>
     <tr><td style="padding:14px 28px 24px;font-size:12px;color:#888;border-top:1px solid #eee">${footnote ?? "You are receiving this because of your CORTEX account."}</td></tr>
   </table></td></tr></table></body></html>`;
-  const text = [title, "", ...paragraphs.map((p) => p.replace(/<[^>]+>/g, "")), cta ? `\n${cta.label}: ${cta.url}` : ""].join("\n");
+  // Plain text keeps line breaks, a blank line between paragraphs, and real characters (not &amp;).
+  const plain = (p: string) => p.replace(/<br>/g, "\n").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+  const text = [title, "", paragraphs.map(plain).join("\n\n"), cta ? `\n${cta.label}: ${cta.url}` : ""].join("\n");
   return { html, text };
 }
 

@@ -5,9 +5,10 @@ import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { DAILY_LIMIT, sentLastDay } from "@/lib/email";
 import { Act } from "@/components/ui/act";
-import { AutoForm } from "@/components/ui/auto-form";
+import Link from "next/link";
 import { LiveFilters } from "@/components/ui/live-filters";
-import { Pagination, fmtDateTime } from "@/components/ui/misc";
+import { Pagination, fmtDate, fmtDateTime } from "@/components/ui/misc";
+import { SendEmail } from "./send-form";
 
 export const metadata: Metadata = { title: "Email" };
 
@@ -31,11 +32,13 @@ const AUTOMATIC: { key: string; when: string; to: string; optOut?: string }[] = 
   { key: "message", when: "An admin sends one from this page", to: "Whoever was picked", optOut: "Announcements (groups only)" },
 ];
 const STATUSES = ["queued", "sent", "failed"];
+/** The admin's own words back out of a sent message's plain text (between "Hi <name>," and the button link). */
+const bodyOf = (text: string) => text.match(/^[^\n]*\n\nHi [^\n]*,\n+([\s\S]*?)\n+Open CORTEX: \S+\s*$/)?.[1] ?? "";
 
-export default async function Emails({ searchParams }: { searchParams: Promise<{ page?: string; q?: string; template?: string; status?: string }> }) {
+export default async function Emails({ searchParams }: { searchParams: Promise<{ page?: string; q?: string; template?: string; status?: string; use?: string; again?: string }> }) {
   const v = await getViewer();
   if (!v?.roles.includes("admin")) notFound(); // Email is for Administrators only
-  const { q: rawQ, template, status, page: rawPage } = await searchParams;
+  const { q: rawQ, template, status, page: rawPage, use, again } = await searchParams;
   const q = rawQ?.trim() || undefined;
   const page = Math.max(1, Number(rawPage) || 1);
   const where: Prisma.EmailOutboxWhereInput = {
@@ -44,7 +47,7 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
     ...(status ? { status } : {}),
   };
   const verified = { accountStatus: "active", emailVerifiedAt: { not: null } };
-  const [rows, total, lastDay, queued, failed, byTemplate, members, pending, everyone] = await Promise.all([
+  const [rows, total, lastDay, queued, failed, byTemplate, members, pending, everyone, events, teams, divisions, chapters, reuse] = await Promise.all([
     // Never the body: verification and reset emails carry live sign-in links.
     db.emailOutbox.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * 50, take: 50, select: { id: true, toEmail: true, template: true, subject: true, status: true, attempts: true, lastError: true, createdAt: true, sentAt: true } }),
     db.emailOutbox.count({ where }),
@@ -55,14 +58,23 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
     db.user.count({ where: { ...verified, membershipStatus: "approved" } }),
     db.user.count({ where: { ...verified, membershipStatus: "pending" } }),
     db.user.count({ where: verified }),
+    db.event.findMany({ where: { archived: false }, orderBy: { startsAt: "desc" }, take: 40, select: { id: true, title: true, startsAt: true, _count: { select: { registrations: { where: { status: "confirmed" } } } } } }),
+    db.team.findMany({ where: { status: { not: "archived" } }, orderBy: { name: "asc" }, select: { id: true, name: true, _count: { select: { members: true } } } }),
+    db.division.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true } }),
+    db.chapter.findMany({ where: { status: "active" }, orderBy: [{ batch: "desc" }, { name: "asc" }], select: { id: true, name: true, batch: true } }),
+    // "Send again" / "Use as template" from the log: only messages written on this page, never automatic ones.
+    use ? db.emailOutbox.findFirst({ where: { id: use, template: "message" }, select: { toEmail: true, subject: true, text: true } }) : null,
   ]);
+  // Only admin-written messages can be opened in the log; automatic ones can carry sign-in links.
+  const mine = rows.filter((r) => r.template === "message").map((r) => r.id);
+  const texts = new Map((mine.length ? await db.emailOutbox.findMany({ where: { id: { in: mine } }, select: { id: true, text: true } }) : []).map((r) => [r.id, r.text]));
   const used = Object.fromEntries(byTemplate.map((t) => [t.template, t._count]));
   const left = Math.max(0, DAILY_LIMIT - lastDay);
 
   return (
     <div className="stack">
       <h1 className="admin-title">Email</h1>
-      <details className="how"><summary>How this works</summary><p>Every email the site sends goes through a queue and is listed in the log at the bottom, newest first, with times in IST. A failed send is retried 6 times (after 1, 5, 15, 60, 240 and 720 minutes) before it is marked failed. Message bodies are never shown, because some carry sign-in links.</p></details>
+      <details className="how"><summary>How this works</summary><p>Every email the site sends goes through a queue and is listed in the log at the bottom, newest first, with times in IST. A failed send is retried 6 times (after 1, 5, 15, 60, 240 and 720 minutes) before it is marked failed. Bodies of automatic emails are never shown, because some carry sign-in links. Messages sent from this page can be opened, sent again or used as a template.</p></details>
 
       {!process.env.SMTP_HOST && <p className="small"><b>Sending isn&rsquo;t set up on this server.</b> <span className="muted">Emails are only written to the server log until SMTP settings are added.</span></p>}
       <dl className="keynums">
@@ -72,22 +84,26 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
         <div className="keynum"><dd><b>{failed}</b></dd><dt>Failed</dt></div>
       </dl>
 
-      <section className="card stack">
+      <section className="card stack" id="send" style={{ scrollMarginTop: 80 }}>
         <h2>Send an email</h2>
-        <p className="small muted">Groups only include verified, active accounts that haven&rsquo;t turned off announcement emails, except pending applicants, who always get mail about their application. One person gets it even if they have. {left} more can go out today.</p>
-        <AutoForm url="/api/admin/emails/send" submitLabel="Send email" reset refresh successMessage="Queued. It appears in the log below." initial={{ audience: "one" }}
-          fields={[
-            { name: "audience", label: "Send to", type: "select", options: [
-              { value: "one", label: "One person" },
-              { value: "members", label: `All Community members (${members})` },
-              { value: "pending", label: `Pending applicants (${pending})` },
-              { value: "everyone", label: `Everyone with an account (${everyone})` },
-            ] },
-            { name: "to", label: "Their account email", type: "email", help: "Only for “One person”." },
-            { name: "subject", label: "Subject", required: true, max: 140 },
-            { name: "body", label: "Message", type: "textarea", rows: 6, required: true, max: 8000, help: "Plain text. A blank line starts a new paragraph. It begins with “Hi <their name>,”." },
-            { name: "confirm", label: "Yes, email the whole group now. This can’t be undone.", type: "checkbox", help: "Needed only when sending to a group." },
-          ]} />
+        <p className="small muted">Groups only include verified, active accounts that haven&rsquo;t turned off announcement emails. Pending applicants and event attendees always get it, because it&rsquo;s about their application or seat, and so do people you pick. {left} more can go out today.</p>
+        {use && !reuse && <p className="small"><b>That message can&rsquo;t be reused.</b> <span className="muted">Only messages sent from this page can.</span></p>}
+        <SendEmail key={reuse ? `${use}:${again ?? ""}` : "new"} draft={`admin-email:${v.id}`} reused={!!reuse}
+          initial={reuse ? { audience: "one", to: again ? [reuse.toEmail] : [], subject: reuse.subject.replace(/^\[Test\] /, ""), body: bodyOf(reuse.text) } : { audience: "one" }}
+          audiences={[
+            { value: "one", label: "Specific people" },
+            { value: "members", label: `All Community members (${members})` },
+            { value: "pending", label: `Pending applicants (${pending})` },
+            { value: "everyone", label: `Everyone with an account (${everyone})` },
+            { value: "event", label: "People registered for an event" },
+            { value: "team", label: "Members of a team" },
+            { value: "division", label: "Members of a division" },
+            { value: "chapter", label: "Members of a chapter" },
+          ]}
+          events={events.map((e) => ({ value: e.id, label: `${e.title} · ${fmtDate(e.startsAt)} (${e._count.registrations} registered)` }))}
+          teams={teams.map((t) => ({ value: t.id, label: `${t.name} (${t._count.members})` }))}
+          divisions={divisions.map((d) => ({ value: d.id, label: d.name }))}
+          chapters={chapters.map((c) => ({ value: c.id, label: `${c.name} · ${c.batch}` }))} />
       </section>
 
       <section className="card stack">
@@ -134,7 +150,19 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
           <tr key={r.id}>
             <td className="small" style={{ whiteSpace: "nowrap" }}>{fmtDateTime(r.createdAt)}</td>
             <td className="small" style={{ overflowWrap: "anywhere" }}>{r.toEmail}</td>
-            <td><span className="mono small">{r.template}</span><br /><span className="small muted">{r.subject}</span></td>
+            <td>
+              <span className="mono small">{r.template}</span><br /><span className="small muted">{r.subject}</span>
+              {texts.has(r.id) && (
+                <details className="mail-open">
+                  <summary className="small">Open message</summary>
+                  <p className="small" style={{ whiteSpace: "pre-wrap", margin: "8px 0" }}>{texts.get(r.id)}</p>
+                  <div className="row" style={{ gap: 8 }}>
+                    <Link className="btn sm" href={`/admin/emails?use=${r.id}&again=1#send`}>Send again</Link>
+                    <Link className="btn sm" href={`/admin/emails?use=${r.id}#send`}>Use as template</Link>
+                  </div>
+                </details>
+              )}
+            </td>
             <td><span className={`chip ${r.status === "sent" ? "on" : ""}`}>{r.status}</span>{r.sentAt && <div className="small muted">{fmtDateTime(r.sentAt)}</div>}</td>
             <td className="small" data-label="Tries">{r.attempts}</td>
             <td className="small mono muted" style={{ maxWidth: 300, overflowWrap: "anywhere" }}>{r.lastError ?? ""}</td>

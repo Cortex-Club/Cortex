@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api-client";
 import { FilePicker } from "@/components/ui/file-picker";
 import { Combobox, type ComboCreate, type ComboOption } from "@/components/ui/combobox";
+import { AccountsField } from "@/components/ui/user-suggest";
 
 export type FieldDef = {
   name: string; // dotted names build nested objects: "answers.heard_about"
   label: string;
-  type?: "text" | "email" | "password" | "textarea" | "select" | "radio" | "checkboxes" | "number" | "tel" | "checkbox" | "list" | "date" | "datetime-local" | "url" | "image" | "images" | "combo" | "tags";
+  type?: "text" | "email" | "password" | "textarea" | "select" | "radio" | "checkboxes" | "number" | "tel" | "checkbox" | "list" | "date" | "datetime-local" | "url" | "image" | "images" | "combo" | "tags" | "accounts"; // accounts: emails picked by searching name, email or @username (admins only)
   options?: ComboOption[]; // select, radio, checkboxes; combo and tags also show sub-lines and photos
   help?: string;
   placeholder?: string;
@@ -74,7 +75,7 @@ function toPayload(fields: FieldDef[], values: Values, extra?: Values): Values {
       case "select": case "radio": v = raw === "" || raw === undefined ? null : raw; break;
       case "checkboxes": v = Array.isArray(raw) ? raw : []; break;
       case "image": v = raw ? raw : null; break;
-      case "images": case "tags": v = Array.isArray(raw) ? raw : []; break;
+      case "images": case "tags": case "accounts": v = Array.isArray(raw) ? raw : []; break;
       case "combo": v = raw === "" || raw === undefined ? (f.required ? "" : null) : raw; break; // a required one lets the server say what is missing
       default: v = raw ?? "";
     }
@@ -89,7 +90,7 @@ export function initialValues(fields: FieldDef[], data: Values = {}): Values {
     const raw = getDeep(data, f.name);
     if (f.type === "list") setDeep(v, f.name, Array.isArray(raw) ? raw.join(", ") : "");
     else if (f.type === "checkbox") setDeep(v, f.name, !!raw);
-    else if (f.type === "checkboxes" || f.type === "images" || f.type === "tags") setDeep(v, f.name, Array.isArray(raw) ? raw : []);
+    else if (f.type === "checkboxes" || f.type === "images" || f.type === "tags" || f.type === "accounts") setDeep(v, f.name, Array.isArray(raw) ? raw : []);
     else if (f.type === "date") setDeep(v, f.name, raw ? new Date(raw as string).toISOString().slice(0, 10) : "");
     else if (f.type === "datetime-local") setDeep(v, f.name, datetimeInputValue(raw, f.timezoneField ? String(getDeep(data, f.timezoneField) ?? "") : undefined));
     else setDeep(v, f.name, raw ?? "");
@@ -331,6 +332,8 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
                     <Combobox id={id} value={f.type === "tags" ? (Array.isArray(val) ? val as string[] : []) : String(val ?? "")} onChange={(v) => set(f.name, v)} options={f.options ?? []}
                       multiple={f.type === "tags"} placeholder={f.placeholder} none={f.none} creatable={f.creatable} create={f.create} max={f.type === "tags" ? f.max ?? undefined : undefined}
                       invalid={!!err} describedBy={err ? `${id}-err` : undefined} />
+                  ) : f.type === "accounts" ? (
+                    <AccountsField id={id} value={Array.isArray(val) ? val as string[] : []} onChange={(v) => set(f.name, v)} placeholder={f.placeholder} />
                   ) : f.type === "select" ? (
                     <select className="input" {...common} value={String(val ?? "")} onChange={(e) => set(f.name, e.target.value)}>
                       <option value="">{f.placeholder ?? "Select…"}</option>

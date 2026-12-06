@@ -16,8 +16,10 @@ function Mark({ text, term }: { text: string; term: string }) {
 /**
  * The admin account search box with live suggestions underneath. Picking one puts that account's email in the box
  * and submits the surrounding form, so the list narrows to that person. Arrow keys, Enter and Escape work.
+ * With `onChange` the box is controlled instead (a form field): picking fills in the email and does not submit.
+ * With `onPick` picking hands over the account instead.
  */
-export function UserSuggest({ id, name, defaultValue, placeholder }: { id: string; name: string; defaultValue?: string; placeholder?: string }) {
+export function UserSuggest({ id, name, defaultValue, placeholder, value, onChange, onPick }: { id: string; name: string; defaultValue?: string; placeholder?: string; value?: string; onChange?: (v: string) => void; onPick?: (h: Hit) => void }) {
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
   const [term, setTerm] = useState("");
@@ -45,9 +47,11 @@ export function UserSuggest({ id, name, defaultValue, placeholder }: { id: strin
   }, [term]);
 
   const pick = (h: Hit) => {
+    setOpen(false);
+    if (onPick) return onPick(h);
+    if (onChange) return onChange(h.email);
     const el = input.current!;
     el.value = h.email;
-    setOpen(false);
     el.form?.requestSubmit();
   };
 
@@ -62,14 +66,14 @@ export function UserSuggest({ id, name, defaultValue, placeholder }: { id: strin
         className="input"
         autoComplete="off"
         spellCheck={false}
-        defaultValue={defaultValue}
+        {...(onChange ? { value: value ?? "" } : { defaultValue })}
         placeholder={placeholder}
         role="combobox"
         aria-expanded={shown && hits.length > 0}
         aria-controls={listId}
         aria-autocomplete="list"
         aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
-        onChange={(e) => { setTerm(e.target.value); setOpen(true); }}
+        onChange={(e) => { onChange?.(e.target.value); setTerm(e.target.value); setOpen(true); }}
         onFocus={(e) => { setTerm(e.target.value); setOpen(true); }} // the box may have been cleared or filled by the form
         onBlur={() => setOpen(false)}
         onKeyDown={(e) => {
@@ -104,6 +108,27 @@ export function UserSuggest({ id, name, defaultValue, placeholder }: { id: strin
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/** Several accounts as removable chips, added by searching: the "To" line of an admin email. */
+export function AccountsField({ id, value, onChange, placeholder }: { id: string; value: string[]; onChange: (v: string[]) => void; placeholder?: string }) {
+  const [text, setText] = useState("");
+  const names = useRef(new Map<string, string>());
+  return (
+    <div onKeyDownCapture={(e) => { if (e.key === "Enter") e.preventDefault(); }}>{/* Enter picks a suggestion, never sends the email */}
+      {value.length > 0 && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+          {value.map((em) => (
+            <span key={em} className="chip on cb-chip" title={em}>{names.current.get(em) ?? em}
+              <button type="button" aria-label={`Remove ${names.current.get(em) ?? em}`} onClick={() => onChange(value.filter((x) => x !== em))}>×</button>
+            </span>
+          ))}
+        </div>
+      )}
+      <UserSuggest id={id} name={`${id}-search`} value={text} onChange={setText} placeholder={placeholder}
+        onPick={(h) => { names.current.set(h.email, h.name ?? h.email); if (!value.includes(h.email)) onChange([...value, h.email]); setText(""); }} />
     </div>
   );
 }
