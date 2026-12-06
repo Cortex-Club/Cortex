@@ -26,7 +26,7 @@ export default async function MyArticles() {
         <div className="tile"><b>{published.reduce((n, p) => n + p._count.comments, 0)}</b><span>Questions &amp; replies</span></div>
       </div>
       {posts.length === 0 ? <p className="muted">You have not written anything yet. <Link href="/articles/write" className="link">Start your first article</Link>.</p> : (
-        <div className="table-wrap">
+        <div className="table-wrap cards">
           <table className="table">
             <thead><tr><th>Title</th><th>Status</th><th>Views</th><th>Q&amp;A</th><th>Updated</th><th /></tr></thead>
             <tbody>
@@ -34,9 +34,9 @@ export default async function MyArticles() {
                 <tr key={p.id}>
                   <td>{p.status === "published" ? <Link href={`/articles/${p.slug}`} className="link">{p.title}</Link> : p.title}</td>
                   <td><span className={`chip ${p.status === "published" ? "on" : ""}`}>{p.status}</span></td>
-                  <td>{p.viewCount}</td>
-                  <td>{p._count.comments}</td>
-                  <td className="small muted">{p.updatedAt.toLocaleDateString("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" })}</td>
+                  <td data-label="Views">{p.viewCount}</td>
+                  <td data-label="Q&A">{p._count.comments}</td>
+                  <td className="small muted" data-label="Updated">{p.updatedAt.toLocaleDateString("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" })}</td>
                   <td>{p.status !== "removed" && <Link href={`/articles/edit/${p.id}`} className="link">Edit</Link>}</td>
                 </tr>
               ))}

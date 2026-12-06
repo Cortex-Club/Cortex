@@ -10,7 +10,7 @@ import { fmtDate, Avatar } from "@/components/ui/misc";
 import { hasAdminAccess } from "@/lib/access";
 import { adminTiles } from "@/server/admin-stats";
 import { Notice, Panel, NeedsYou, needsFromTiles, type Need } from "@/components/dashboard/parts";
-import { Hourglass, Sparkle, UsersThree } from "@phosphor-icons/react/ssr";
+import { Article, BookmarkSimple, CalendarBlank, ChatCircleText, Flask, Hourglass, IdentificationCard, Path, Sparkle, UsersThree } from "@phosphor-icons/react/ssr";
 import { RoleBadge, VerifiedTick } from "@/components/ui/role-badge";
 
 export const metadata: Metadata = { title: "Dashboard", robots: { index: false, follow: false } };
@@ -60,9 +60,15 @@ export default async function Dashboard() {
     ...(invitations > 0 ? [{ text: `${invitations} team ${invitations === 1 ? "request is" : "requests are"} waiting for your answer`, href: "/dashboard/teams" }] : []),
     ...needsFromTiles(tiles),
   ];
-  // Personal figures, only the ones above zero.
-  const figures = ([[saves.length, "roadmap saved", "roadmaps saved"], [progressCount.length, "topic done", "topics done"], [eventRegistrations.length, "event ahead", "events ahead"], [bookmarks.length, "saved item", "saved items"]] as const)
-    .filter(([n]) => n > 0).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`);
+  // The home grid: one icon tile per place, with this person's own count when there is one.
+  const apps = [
+    { href: "/learn", label: "Learn", sub: saves.length ? `${saves.length} saved` : "Roadmaps", Icon: Path },
+    { href: "/events", label: "Events", sub: eventRegistrations.length ? `${eventRegistrations.length} ahead` : "What's on", Icon: CalendarBlank },
+    { href: "/articles", label: "Articles", sub: "Read & ask", Icon: Article },
+    { href: "/teams", label: "Teams", sub: invitations ? `${invitations} waiting` : "Projects", Icon: UsersThree },
+    { href: "/research", label: "Research", sub: bookmarks.length ? `${bookmarks.length} saved` : "Radar", Icon: Flask },
+    { href: `/members/${profile.slug}`, label: "Profile", sub: "Public page", Icon: IdentificationCard },
+  ];
 
   // Where this person stands with Community membership (nothing once they are a member).
   const membershipNotice = !v.emailVerified || member ? null : v.membership === "pending" ? (
@@ -92,19 +98,27 @@ export default async function Dashboard() {
             {divisionName && <span className="chip">{divisionName}</span>}
           </div>
         </div>
-        <div className="row dash-hero-actions">
-          <Link href={`/members/${profile.slug}`} className="btn sm">View profile</Link>
-        </div>
       </header>
 
       <NeedsYou items={needs} />
-      {figures.length > 0 && <p className="dash-figures">{figures.join(" · ")}</p>}
       {membershipNotice && <div className="dash-notices">{membershipNotice}</div>}
       {v.isLead && <p className="small muted">You lead a division. <Link href="/lead" className="link">Manage it →</Link></p>}
 
+      <nav className="dash-apps" aria-labelledby="apps-h">
+        <h2 id="apps-h" className="needs-h dash-apps-h">Quick access</h2>
+        {apps.map(({ href, label, sub, Icon }, i) => (
+          <Link key={href} href={href} className="dash-app" style={{ ["--i" as string]: i }}>
+            <span className="dash-ico" aria-hidden="true"><Icon size={22} /></span>
+            <b>{label}</b>
+            <small>{sub}</small>
+          </Link>
+        ))}
+      </nav>
+
+      {/* Only sections with something in them; the tiles above are the way in when they are empty. */}
       <div className="dash-grid">
-        <Panel id="la" title="Continue learning" action={<Link href="/learn" className="link small">Learning Hub →</Link>}>
-          {saves.length === 0 ? <p className="small muted">No saved roadmaps yet. <Link href="/learn" className="link">Pick one to start</Link>.</p> : (
+        {saves.length > 0 && <Panel id="la" title="Continue learning" icon={<Path size={18} />} action={<Link href="/learn" className="link small">Learning Hub →</Link>}>
+          {(
             <ul className="list-rows">
               {saves.map((s) => {
                 const total = s.roadmap.stages.reduce((n, st) => n + st.topics.length, 0);
@@ -120,10 +134,10 @@ export default async function Dashboard() {
               })}
             </ul>
           )}
-        </Panel>
+        </Panel>}
 
-        <Panel id="ev" title="Upcoming events" action={<Link href="/events" className="link small">All events →</Link>}>
-          {eventRegistrations.length ? (
+        {eventRegistrations.length > 0 && <Panel id="ev" title="Upcoming events" icon={<CalendarBlank size={18} />} action={<Link href="/events" className="link small">All events →</Link>}>
+          {(
             <ul className="list-rows">
               {eventRegistrations.map((r) => (
                 <li key={r.id} className="list-row">
@@ -132,11 +146,11 @@ export default async function Dashboard() {
                 </li>
               ))}
             </ul>
-          ) : <p className="small muted">Nothing coming up. <Link href="/events" className="link">Browse events</Link>.</p>}
-        </Panel>
+          )}
+        </Panel>}
 
-        <Panel id="qa" title="Recent activity" action={<Link href="/articles" className="link small">Articles →</Link>}>
-          {myComments.length === 0 ? <p className="small muted">You have not joined a discussion yet. Open an <Link href="/articles" className="link">article</Link> and ask a question.</p> : (
+        {myComments.length > 0 && <Panel id="qa" title="Recent activity" icon={<ChatCircleText size={18} />} action={<Link href="/articles" className="link small">Articles →</Link>}>
+          {(
             <ul className="list-rows">
               {myComments.map((c) => (
                 <li key={c.id} className="list-row stacked">
@@ -146,15 +160,15 @@ export default async function Dashboard() {
               ))}
             </ul>
           )}
-        </Panel>
+        </Panel>}
 
-        <Panel id="saved" title="Saved" action={<Link href="/research" className="link small">Research Radar →</Link>}>
-          {bookmarks.length === 0 ? <p className="small muted">Nothing saved yet. Save papers from the <Link href="/research" className="link">Radar</Link>.</p> : (
+        {bookmarks.length > 0 && <Panel id="saved" title="Saved" icon={<BookmarkSimple size={18} />} action={<Link href="/research" className="link small">Research Radar →</Link>}>
+          {(
             <ul className="list-rows">
               {bookmarks.map((b) => <li key={b.resourceId} className="list-row"><a href={b.resource.url} target="_blank" rel="noopener noreferrer" className="link">{b.resource.title} ↗</a><span className="small muted">Research</span></li>)}
             </ul>
           )}
-        </Panel>
+        </Panel>}
       </div>
     </div>
   );

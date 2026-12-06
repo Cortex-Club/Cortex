@@ -15,10 +15,11 @@ export const metadata: Metadata = { title: "Applications" };
 
 const TABS = [["", "All"], ["pending", "Pending"], ["approved", "Approved"], ["rejected", "Rejected"]] as const;
 
-export default async function Applications({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; branch?: string; year?: string }> }) {
+export default async function Applications({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; branch?: string; year?: string; view?: string }> }) {
   const v = await getViewer();
   if (!v?.perms.has("membership.review")) notFound();
-  const { status: raw, q: rawQ, branch: rawBranch, year: rawYear } = await searchParams;
+  const { status: raw, q: rawQ, branch: rawBranch, year: rawYear, view } = await searchParams;
+  const compact = view === "compact"; // every application folded to its name line
   const status = TABS.some(([k]) => k && k === raw) ? raw : undefined;
   const q = rawQ?.trim().slice(0, 100) || undefined;
   const branch = BRANCHES.find((b) => b === rawBranch);
@@ -28,8 +29,8 @@ export default async function Applications({ searchParams }: { searchParams: Pro
     ...(branch ? { branch } : {}),
     ...(year ? { academicYear: year } : {}),
   };
-  // The tabs keep the search; the search form keeps the tab.
-  const tabHref = (k: string) => { const sp = new URLSearchParams(Object.entries({ status: k, q, branch, year }).filter((e): e is [string, string] => !!e[1])); return `/admin/applications${sp.size ? `?${sp}` : ""}`; };
+  // The tabs keep the search and the view; the search form keeps the tab.
+  const tabHref = (k: string, c = compact) => { const sp = new URLSearchParams(Object.entries({ status: k, q, branch, year, view: c ? "compact" : "" }).filter((e): e is [string, string] => !!e[1])); return `/admin/applications${sp.size ? `?${sp}` : ""}`; };
   const [rows, divisions, fields, reviewers, counts, join] = await Promise.all([
     db.membershipApplication.findMany({ where: { status, ...search }, orderBy: { createdAt: "desc" }, take: 200, include: { user: { select: { email: true, profile: { select: { slug: true } } } } } }),
     db.division.findMany(),
@@ -70,7 +71,9 @@ export default async function Applications({ searchParams }: { searchParams: Pro
       </nav>
       <LiveFilters action="/admin/applications" className="filter-bar">
         {status && <input type="hidden" name="status" value={status} />}
+        {compact && <input type="hidden" name="view" value="compact" />}
         <div className="filter-search">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6" /><path d="m16 16 4.4 4.4" /></svg>
           <label htmlFor="q" className="sr-only">Search applications</label>
           <input id="q" name="q" type="search" className="input" defaultValue={q} placeholder="Search by name or email" autoComplete="off" />
         </div>
@@ -78,6 +81,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
           <div className="field"><label htmlFor="branch">Branch</label><select id="branch" name="branch" className="input" defaultValue={branch ?? ""}><option value="">Any</option>{BRANCHES.map((b) => <option key={b}>{b}</option>)}</select></div>
           <div className="field"><label htmlFor="year">Year</label><select id="year" name="year" className="input" defaultValue={year ?? ""}><option value="">Any</option>{ACADEMIC_YEARS.map((y) => <option key={y}>{y}</option>)}</select></div>
           {(q || branch || year) && <Link href={tabHref(status ?? "")} className="btn sm filter-clear">Clear search</Link>}
+          <Link href={tabHref(status ?? "", !compact)} className="btn sm" scroll={false}>{compact ? "Expand all" : "Collapse all"}</Link>
           {/* A plain link: the browser downloads it with the admin's own session cookie. */}
           <a href={`/api/admin/applications.csv${status ? `?status=${status}` : ""}`} className="btn sm" download>Download {status ?? "all"} as CSV</a>
         </div>
@@ -85,11 +89,11 @@ export default async function Applications({ searchParams }: { searchParams: Pro
       {rows.length === 0 && <div className="empty">{q || branch || year ? "No applications match this search." : status ? `No ${status} applications.` : "No applications yet."}</div>}
       {rows.map((a) => {
         return (
-          <article key={a.id} className="review">
-            <header className="review-head">
+          <details key={a.id} className="review" open={!compact}>
+            <summary className="review-head">
               <div>
                 <h2>{a.fullName}</h2>
-                <p className="small muted">{a.branch} · {a.academicYear} · applied {fmtDate(a.createdAt)}</p>
+                <p className="small muted">{a.branch} · {a.academicYear} · applied {fmtDate(a.createdAt)}{!status && a.status !== "pending" ? ` · ${a.status === "approved" ? "selected" : "not selected"}` : ""}</p>
                 <p className="small muted">{a.user.email}{a.collegeEmail ? ` · college: ${a.collegeEmail}` : ""}</p>
               </div>
               <div className="review-links">
@@ -97,7 +101,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
                 {a.githubUrl && <a href={a.githubUrl} target="_blank" rel="noopener noreferrer nofollow" className="link small">GitHub ↗</a>}
                 {a.xUrl && <a href={a.xUrl} target="_blank" rel="noopener noreferrer nofollow" className="link small">X ↗</a>}
               </div>
-            </header>
+            </summary>
             <ApplicationAnswers a={a} division={div} label={label} />
             {a.status === "pending" ? (
               <div className="review-actions">
@@ -110,7 +114,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
             ) : (
               <p className="review-actions small muted">{a.status === "approved" ? "Selected" : "Not selected"} {fmtDate(a.decidedAt)}{a.reviewerId ? ` by ${who.get(a.reviewerId) ?? "an administrator"}` : ""}{a.reviewNote ? ` · Note: ${a.reviewNote}` : ""}</p>
             )}
-          </article>
+          </details>
         );
       })}
     </div>

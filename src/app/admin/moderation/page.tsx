@@ -49,13 +49,13 @@ export default async function Moderation() {
       {canPosts && (
         <section className="stack" aria-labelledby="pst">
           <h2 id="pst">Articles</h2>
-          <div className="table-wrap"><table className="table"><thead><tr><th>Title</th><th>Author</th><th>Status</th><th>Q&amp;A</th><th>Actions</th></tr></thead><tbody>
+          <div className="table-wrap cards"><table className="table"><thead><tr><th>Title</th><th>Author</th><th>Status</th><th>Q&amp;A</th><th>Actions</th></tr></thead><tbody>
             {posts.map((p) => (
               <tr key={p.id}>
                 <td>{p.status === "published" ? <Link href={`/articles/${p.slug}`} className="link">{p.title}</Link> : p.title}{p.featured && <span className="chip on" style={{ marginLeft: 8 }}>featured</span>}</td>
                 <td>{p.author.profile?.displayName}</td>
                 <td><span className={`chip ${p.status === "published" ? "on" : p.status === "removed" ? "solid" : ""}`}>{p.status}</span></td>
-                <td>{p._count.comments}</td>
+                <td data-label="Q&A">{p._count.comments}</td>
                 <td><span className="row">
                   {p.status === "published" && <Act url={`/api/admin/posts/${p.id}/moderate`} body={{ action: p.featured ? "unfeature" : "feature" }}>{p.featured ? "Unfeature" : "Feature"}</Act>}
                   {p.status === "published" && <Act url={`/api/admin/posts/${p.id}/moderate`} body={{ action: "remove" }} promptReason="Reason (emailed to the author):" className="btn sm danger">Remove</Act>}

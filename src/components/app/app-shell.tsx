@@ -1,10 +1,10 @@
 import { Sidebar, type NavItem } from "./sidebar";
 
 /** Dashboard, Settings and Admin: a fixed sidebar separated from the content by one line. */
-export function AppShell({ items, label, className = "", children }: { items: (NavItem | null)[]; label: string; className?: string; children: React.ReactNode }) {
+export function AppShell({ items, label, tabs, className = "", children }: { items: (NavItem | null)[]; label: string; tabs?: Record<string, string>; className?: string; children: React.ReactNode }) {
   return (
     <div className={`app-shell ${className}`}>
-      <aside className="app-side" data-lenis-prevent><Sidebar items={compactNav(items)} label={label} /></aside>
+      <aside className="app-side" data-lenis-prevent><Sidebar items={compactNav(items)} label={label} tabs={tabs} /></aside>
       <div className="app-main" data-lenis-prevent><div className="app-motion">{children}</div></div>
     </div>
   );
