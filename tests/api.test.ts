@@ -442,6 +442,30 @@ d("CORTEX API", () => {
       expect(one.data.count).toBe(1);
       expect(await db.emailOutbox.count({ where: { toEmail: member.email, template: "message", subject } })).toBe(1);
 
+      // Several people at once; one unknown address stops the whole send.
+      const second = await makeMember(admin, "Mail Second");
+      expect((await admin.post("/api/admin/emails/send", { ...mail, to: [member.email, `nobody-${uniq()}@test.cortex`] })).status).toBe(422);
+      const two = await admin.post("/api/admin/emails/send", { ...mail, subject: `${subject} (two)`, to: [member.email, second.email.toUpperCase(), member.email] });
+      expect(two.status).toBe(200);
+      expect(two.data.count).toBe(2);
+      // The log can show the admin's own words again (plain text keeps paragraphs and real characters).
+      const sent = await db.emailOutbox.findFirstOrThrow({ where: { toEmail: member.email, subject } });
+      expect(sent.text).toContain("We meet in Lab 2 this week.");
+
+      // Live count uses the same rules as the send; a group that needs a choice says so.
+      const count = await admin.post("/api/admin/emails/count", { audience: "one", to: [member.email, second.email] });
+      expect(count.status).toBe(200);
+      expect(count.data.count).toBe(2);
+      expect((await member.c.post("/api/admin/emails/count", { audience: "members" })).status).toBe(403);
+      expect((await admin.post("/api/admin/emails/count", { audience: "event" })).status).toBe(422);
+
+      // A test copy goes only to the admin sending it, marked [Test], with no confirm box.
+      const me = process.env.SEED_ADMIN_EMAIL ?? "admin@cortex.local";
+      const test = await admin.post("/api/admin/emails/send", { audience: "members", subject: `${subject} (try)`, body: mail.body, test: true });
+      expect(test.status).toBe(200);
+      expect(test.data.count).toBe(1);
+      expect((await db.emailOutbox.findMany({ where: { subject: `[Test] ${subject} (try)` }, select: { toEmail: true } })).map((r) => r.toEmail)).toEqual([me]);
+
       // A group needs the confirm box, and skips people who turned announcements off.
       const group = { ...mail, audience: "members", subject: `${subject} (all)` };
       expect((await admin.post("/api/admin/emails/send", group)).status).toBe(422);

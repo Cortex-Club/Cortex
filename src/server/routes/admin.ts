@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Prisma } from "@/generated/prisma/client";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { db } from "@/lib/db";
@@ -7,7 +8,7 @@ import { HttpError, grantRole, revokeRole, type Viewer } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { DAILY_LIMIT, notifyUser, processOutbox, sendTemplate, sendToMany, sentLastDay } from "@/lib/email";
 import { csvCell, parseJson, parseList, slugify, toList, uniqueSlug } from "@/lib/utils";
-import { CHOICE_TYPES, DEFAULT_EMAIL_PREFS, QUESTION_TYPES, type EmailPrefs, type QuestionType } from "@/lib/constants";
+import { ACADEMIC_YEARS, BRANCHES, CHOICE_TYPES, DEFAULT_EMAIL_PREFS, QUESTION_TYPES, type EmailPrefs, type QuestionType } from "@/lib/constants";
 import { body, need, ok, router } from "../core";
 import { decideApplication, appAnswers } from "../membership";
 import { UPLOAD_DIR, mediaInUse } from "../media";
@@ -712,36 +713,82 @@ function needAdministrator(c: Parameters<typeof need>[0]) {
   if (!v.roles.includes("admin")) throw new HttpError(403, "Only Administrators can send email.");
   return v;
 }
-const mailSchema = z.object({
-  audience: z.enum(["one", "members", "pending", "everyone"]),
-  to: z.string().trim().max(254).default(""),
+const optId = z.string().trim().max(40).nullable().optional();
+const recipientSchema = z.object({
+  audience: z.enum(["one", "members", "pending", "everyone", "event", "team", "division", "chapter"]),
+  to: z.union([z.string().trim().max(254), z.array(z.string().trim().max(254)).max(50)]).default(""), // one email or a list
+  branch: z.enum(BRANCHES).nullable().optional(), // narrows a group of accounts
+  year: z.enum(ACADEMIC_YEARS).nullable().optional(),
+  eventId: optId,
+  teamId: optId,
+  divisionId: optId,
+  chapterId: optId,
+});
+const mailSchema = recipientSchema.extend({
   subject: z.string().trim().min(3).max(140),
   body: z.string().trim().min(5).max(8000),
   confirm: z.boolean().default(false),
+  test: z.boolean().default(false), // only to the sender, to check how it looks
 });
-const MAIL_GROUP = { members: { membershipStatus: "approved" }, pending: { membershipStatus: "pending" }, everyone: {} } as const;
+const MAIL_GROUP = { members: { membershipStatus: "approved" }, pending: { membershipStatus: "pending" }, everyone: {}, team: {}, division: {}, chapter: {} } as const;
+const mailPick = { id: true, email: true, emailPrefs: true, profile: { select: { displayName: true } } } as const;
+const mailName = (u: { id: string; email: string; profile: { displayName: string } | null }) => ({ id: u.id, email: u.email, name: u.profile?.displayName ?? "there" });
+const need1 = (id: string | null | undefined, field: string, what: string) => { if (!id) throw new HttpError(422, `Pick ${what}.`, { [field]: `Pick ${what}.` }); return id; };
+
+/** Who an admin email goes to. The live count on /admin/emails and the send use the same list. */
+async function mailRecipients(d: z.infer<typeof recipientSchema>): Promise<{ id: string; email: string; name: string }[]> {
+  if (d.audience === "one") {
+    // A direct message: goes even to an unverified account or one that turned announcements off.
+    const emails = [...new Set((Array.isArray(d.to) ? d.to : [d.to]).map((e) => e.trim().toLowerCase()).filter(Boolean))];
+    const users = emails.length ? await db.user.findMany({ where: { email: { in: emails, mode: "insensitive" }, accountStatus: "active" }, select: mailPick }) : [];
+    const found = new Set(users.map((u) => u.email.toLowerCase()));
+    const missing = emails.filter((e) => !found.has(e));
+    if (!emails.length || missing.length) {
+      const msg = !emails.length ? "Add at least one person." : `No active account uses ${missing.join(", ")}.`;
+      throw new HttpError(422, msg, { to: msg });
+    }
+    return users.map(mailName);
+  }
+  if (d.audience === "event") {
+    // Everyone with a confirmed seat, guests without an account too: it's about their registration, so always sent.
+    const eventId = need1(d.eventId, "eventId", "an event");
+    return (await db.eventRegistration.findMany({ where: { eventId, status: "confirmed" }, select: { id: true, email: true, name: true } }));
+  }
+  const where: Prisma.UserWhereInput = { accountStatus: "active", emailVerifiedAt: { not: null }, ...MAIL_GROUP[d.audience] };
+  if (d.audience === "team") where.teamMemberships = { some: { teamId: need1(d.teamId, "teamId", "a team") } };
+  if (d.audience === "chapter") where.chapterMemberships = { some: { chapterId: need1(d.chapterId, "chapterId", "a chapter"), status: "active" } };
+  const profile: Prisma.ProfileWhereInput = {
+    ...(d.audience === "division" ? { divisionId: need1(d.divisionId, "divisionId", "a division") } : {}),
+    ...(d.branch ? { branch: d.branch } : {}),
+    ...(d.year ? { academicYear: d.year } : {}),
+  };
+  if (Object.keys(profile).length) where.profile = profile;
+  const users = await db.user.findMany({ where, select: mailPick });
+  // Applicants hear about their own application (auditions) whatever their announcement setting.
+  return (d.audience === "pending" ? users : users.filter((u) => ({ ...DEFAULT_EMAIL_PREFS, ...parseJson<Partial<EmailPrefs>>(u.emailPrefs, {}) }).announcements)).map(mailName);
+}
+admin.post("/emails/count", async (c) => {
+  needAdministrator(c);
+  return ok(c, { count: (await mailRecipients(await body(c, recipientSchema))).length });
+});
 admin.post("/emails/send", async (c) => {
   const v = needAdministrator(c);
   const d = await body(c, mailSchema);
-  const pick = { id: true, email: true, accountStatus: true, emailPrefs: true, profile: { select: { displayName: true } } } as const;
   let people;
-  if (d.audience === "one") {
-    // A direct message: goes even to an unverified account or one that turned announcements off.
-    const u = d.to ? await db.user.findFirst({ where: { email: { equals: d.to, mode: "insensitive" } }, select: pick }) : null;
-    if (!u || u.accountStatus !== "active") throw new HttpError(422, "No active account uses that email.", { to: "No active account uses that email." });
-    people = [u];
+  if (d.test) {
+    const me = await db.user.findUniqueOrThrow({ where: { id: v.id }, select: mailPick });
+    people = [mailName(me)];
   } else {
-    if (!d.confirm) throw new HttpError(422, "Tick the box to confirm sending to the whole group.", { confirm: "Needed to email a group." });
-    const users = await db.user.findMany({ where: { accountStatus: "active", emailVerifiedAt: { not: null }, ...MAIL_GROUP[d.audience] }, select: pick });
-    // Applicants hear about their own application (auditions) whatever their announcement setting.
-    people = d.audience === "pending" ? users : users.filter((u) => ({ ...DEFAULT_EMAIL_PREFS, ...parseJson<Partial<EmailPrefs>>(u.emailPrefs, {}) }).announcements);
+    if (d.audience !== "one" && !d.confirm) throw new HttpError(422, "Tick the box to confirm sending to the whole group.", { confirm: "Needed to email a group." });
+    people = await mailRecipients(d);
   }
   if (!people.length) throw new HttpError(422, "Nobody in that group can receive email right now.");
   const left = Math.max(0, DAILY_LIMIT - (await sentLastDay()));
   if (people.length > left) throw new HttpError(422, `That is ${people.length} emails, but only ${left} of the ${DAILY_LIMIT} a day are left. Try again later.`);
   const batch = crypto.randomUUID();
-  const count = await sendToMany("message", people.map((u) => ({ to: u.email, data: { name: u.profile?.displayName ?? "there", subject: d.subject, body: d.body }, dedupeKey: `msg:${batch}:${u.id}` })));
-  await audit(v.id, "email.send", { type: "email", id: batch }, { audience: d.audience, count, subject: d.subject });
+  const subject = d.test ? `[Test] ${d.subject}` : d.subject;
+  const count = await sendToMany("message", people.map((u) => ({ to: u.email, data: { name: u.name, subject, body: d.body }, dedupeKey: `msg:${batch}:${u.id}` })));
+  await audit(v.id, "email.send", { type: "email", id: batch }, { audience: d.test ? "test" : d.audience, branch: d.branch, year: d.year, eventId: d.eventId, teamId: d.teamId, divisionId: d.divisionId, chapterId: d.chapterId, count, subject });
   return ok(c, { count });
 });
 admin.post("/emails/retry", async (c) => {
