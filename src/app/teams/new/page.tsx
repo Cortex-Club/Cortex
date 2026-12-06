@@ -25,6 +25,7 @@ export default async function NewTeamPage() {
       <div className="container" style={{ paddingBottom: 80, maxWidth: 820 }}>
         <div className="card">
           <AutoForm
+            draft={`team-new:${v.id}`}
             columns
             url="/api/teams"
             submitLabel="Create team"

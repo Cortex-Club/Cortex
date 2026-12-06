@@ -158,16 +158,26 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
   const [done, setDone] = useState(false); // the button reads "✓ Saved" for a moment after a successful submit
   const hydrated = useHydrated();
   useEffect(() => { onValues?.(values); }, [values, onValues]);
-  // Restore a draft once on load (after hydration, so the server HTML still matches), then save each change.
-  const restored = useRef(false);
+  // Restore a draft once on load (after hydration, so the server HTML still matches), then save each change the
+  // person makes. "Save draft" does the same on demand and says so.
+  const touched = useRef(false);
   useEffect(() => {
     if (!draft) return;
-    try { const saved = localStorage.getItem(`cortex-draft:${draft}`); if (saved) setValues((cur) => ({ ...cur, ...JSON.parse(saved) })); } catch {}
-    restored.current = true;
+    try {
+      const saved = localStorage.getItem(`cortex-draft:${draft}`);
+      if (saved) { setValues((cur) => ({ ...cur, ...JSON.parse(saved) })); setMessage({ kind: "ok", text: "Draft restored from this device." }); }
+    } catch {}
   }, [draft]);
   useEffect(() => {
-    if (draft && restored.current) try { localStorage.setItem(`cortex-draft:${draft}`, JSON.stringify(values)); } catch {}
+    if (draft && touched.current) try { localStorage.setItem(`cortex-draft:${draft}`, JSON.stringify(values)); } catch {}
   }, [draft, values]);
+  function saveDraft() {
+    try {
+      localStorage.setItem(`cortex-draft:${draft}`, JSON.stringify(values));
+      touched.current = true;
+      setMessage({ kind: "ok", text: `Draft saved at ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. Finish it any time on this device.` });
+    } catch { setMessage({ kind: "err", text: "This browser won’t let us save a draft. Keep the page open, or submit when ready." }); }
+  }
   useEffect(() => {
     if (!done) return;
     const t = setTimeout(() => setDone(false), 2500);
@@ -182,6 +192,7 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
     return next;
   });
   const set = (name: string, v: unknown) => {
+    touched.current = true;
     setDone(false);
     setMessage((current) => current?.kind === "err" ? null : current);
     setValues((cur) => { const n = structuredClone(cur); setDeep(n, name, v); return n; });
@@ -189,6 +200,7 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
   };
 
   async function upload(name: string, file: File) {
+    touched.current = true;
     setBusy(true);
     try {
       const form = new FormData();
@@ -226,7 +238,7 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
       // The button itself says "Saved"; only a message that tells the user something more is shown beside it.
       setMessage(successMessage === "Saved." ? null : { kind: "ok", text: successMessage });
       if (reset) setValues(initialValues(fields, {}));
-      if (draft) { restored.current = false; try { localStorage.removeItem(`cortex-draft:${draft}`); } catch {} }
+      if (draft) { touched.current = false; try { localStorage.removeItem(`cortex-draft:${draft}`); } catch {} }
       onSaved?.();
       const dest = redirect?.replace(/\{(\w+)\}/g, (_, k) => res[k] ?? "");
       if (dest && hard) { window.location.assign(dest); return; }
@@ -379,6 +391,7 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
           {busy ? "Saving…" : done ? <><span aria-hidden="true">✓</span> {doneLabel(submitLabel)}</> : submitLabel}
         </button>
         )}
+        {draft && <button type="button" className="btn" disabled={busy || !hydrated} onClick={saveDraft}>Save draft</button>}
         {secondary}
         <span className="form-note ok small" role="status">{message?.kind === "ok" ? message.text : ""}</span>
       </div>
