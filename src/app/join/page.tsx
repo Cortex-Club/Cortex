@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { ACADEMIC_YEARS, BRANCHES, skillOptions } from "@/lib/constants";
+import { JOIN_STEPS, joinFields } from "@/lib/join-form";
 import { parseList } from "@/lib/utils";
 import { getSetting } from "@/server/site";
-import { AutoForm, type FieldDef } from "@/components/ui/auto-form";
-import { fmtDate } from "@/components/ui/misc";
+import { AutoForm } from "@/components/ui/auto-form";
+import { fmtDate, fmtDateTime } from "@/components/ui/misc";
 import { PageHead } from "@/components/ui/page-head";
 import { JsonLd, OTHER_NAMES, abs } from "@/components/seo/json-ld";
 
@@ -22,18 +22,6 @@ const FAQ: [string, string][] = [
   ["Do I need to be a member to attend CORTEX events?", "No. Event registration is open to visitors; members and Learner accounts are not required unless an event says otherwise."],
 ];
 
-// Admin question types → form controls ("checkbox" questions are a group of boxes; "phone" is a tel input).
-const QUESTION_FIELD: Record<string, FieldDef["type"]> = { text: "text", textarea: "textarea", number: "number", email: "email", url: "url", phone: "tel", date: "date", select: "select", radio: "radio", checkbox: "checkboxes" };
-
-// The application in four steps. Admin questions (answers.<key>, from the detailed_join_form migration) are placed
-// by key; any question an admin adds later goes on the last step.
-const JOIN_STEPS = [
-  { title: "About you", fields: ["fullName", "branch", "academicYear", "collegeEmail", "answers.phone", "answers.roll_number"] },
-  { title: "Skills", fields: ["preferredDivisionId", "interests", "skills", "answers.role", "answers.expertise_level", "answers.expertise", "answers.achievements"] },
-  { title: "Experience", fields: ["githubUrl", "xUrl", "answers.linkedin", "answers.portfolio", "experience", "answers.previous_roles", "answers.helped_others", "answers.teamwork", "answers.unique"] },
-  { title: "Commitment", fields: ["motivation", "answers.idea", "answers.hours_per_week", "answers.commitment_duration", "answers.availability", "answers.offline_events", "answers.other_commitments", "answers.agreement"] },
-];
-
 export const metadata: Metadata = { title: "Join CORTEX", description: "CORTEX welcomes interested students from every branch. Learn how Community membership auditions work and when applications open." };
 export const dynamic = "force-dynamic";
 
@@ -42,26 +30,13 @@ export default async function JoinPage() {
   const [join, divisions, extra] = await Promise.all([
     getSetting("join"),
     db.division.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true } }),
-    db.applicationField.findMany({ where: { active: true, form: "join" }, orderBy: { sortOrder: "asc" } }),
+    db.applicationField.findMany({ where: { active: true, form: "join" }, orderBy: [{ sortOrder: "asc" }, { key: "asc" }] }),
   ]);
   const [app, profile] = v
     ? await Promise.all([db.membershipApplication.findFirst({ where: { userId: v.id }, orderBy: { createdAt: "desc" } }), db.profile.findUnique({ where: { userId: v.id } })])
     : [null, null];
 
-  const fields: FieldDef[] = [
-    { name: "fullName", label: "Full name", required: true },
-    { name: "branch", label: "Branch", type: "select", options: BRANCHES.map((b) => ({ value: b, label: b })), required: true },
-    { name: "academicYear", label: "Academic year", type: "select", options: ACADEMIC_YEARS.map((b) => ({ value: b, label: b })), required: true },
-    { name: "collegeEmail", label: "College email (if you have one)", type: "email" },
-    { name: "preferredDivisionId", label: "Preferred division", type: "select", options: divisions.map((d) => ({ value: d.id, label: d.name })), placeholder: "No preference" },
-    { name: "interests", label: "Technical interests", type: "list", required: true, placeholder: "e.g. NLP, computer vision" },
-    { name: "skills", label: "Skills", type: "tags", options: skillOptions(), creatable: true, max: 30, placeholder: "Pick or type a skill" },
-    { name: "githubUrl", label: "GitHub profile", type: "url", placeholder: "https://github.com/you" },
-    { name: "xUrl", label: "X profile", type: "url", placeholder: "https://x.com/you" },
-    { name: "experience", label: "Projects you have built", type: "textarea", rows: 4, full: true, help: "For each: the problem, your role, the tools you used and the result." },
-    { name: "motivation", label: "Why do you want to join CORTEX?", type: "textarea", rows: 5, required: true, full: true, help: "At least 30 characters." },
-    ...extra.map((f): FieldDef => ({ name: `answers.${f.key}`, label: f.label, help: f.help ?? undefined, required: f.required, type: QUESTION_FIELD[f.type] ?? "text", full: f.type === "textarea" || f.type === "radio" || f.type === "checkbox", min: f.min, max: f.max, options: parseList(f.options).map((o) => ({ value: o, label: o })) })),
-  ];
+  const fields = joinFields(divisions, extra);
 
   return (
     <>
@@ -87,13 +62,15 @@ export default async function JoinPage() {
               <div className="card stack"><span className="chip solid" style={{ alignSelf: "start" }}>In selection</span><h2 style={{ fontSize: "1.1rem" }}>Your application is in</h2><p className="muted">Submitted {app ? fmtDate(app.createdAt) : ""}. CORTEX will contact you about audition arrangements and the selection outcome.</p></div>
             )}
             {v?.emailVerified && (v.membership === "none" || v.membership === "rejected") && !join.applicationsOpen && (
-              <div className="card stack admissions-closed"><span className="chip" style={{ alignSelf: "start" }}>Applications closed</span><h2 style={{ fontSize: "1.1rem" }}>When applications open</h2><p className="muted">We open a new round after each session, or when a seat opens up. The application form appears here when it does.</p><Link href="/members" className="btn">Explore the community</Link></div>
+              <div className="card stack admissions-closed"><span className="chip" style={{ alignSelf: "start" }}>Not published yet</span><h2 style={{ fontSize: "1.1rem" }}>The application form isn&rsquo;t open yet</h2><p className="muted">We open a new round after each session, or when a seat opens up. The form appears here as soon as it&rsquo;s published.</p><Link href="/members" className="btn">Explore the community</Link></div>
             )}
             {v?.emailVerified && join.applicationsOpen && (v.membership === "none" || v.membership === "rejected") && (
               <div className="card">
                 {v.membership === "rejected" && app && <div className="alert">Your previous application was not approved{app.reviewNote ? `: ${app.reviewNote}` : "."} You are welcome to apply again.</div>}
                 <h2 style={{ fontSize: "1.1rem" }}>Membership application</h2>
+                <p className="small muted">{join.closesAt ? <>Applications close on <b>{fmtDateTime(join.closesAt)}</b> IST. </> : null}Your answers are saved on this device as you type, until you submit.</p>
                 <AutoForm
+                  draft={`join:${v.id}`}
                   columns
                   url="/api/membership"
                   submitLabel="Submit application"

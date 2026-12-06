@@ -67,6 +67,7 @@ export const DEFAULT_JOIN = {
   heading: "Become a member",
   intro: "CORTEX is a college-wide community for students interested in AI, software, data and technology. Students from every branch are welcome to learn; Community membership is a separate selective pathway with auditions. Prior technical experience is not required.",
   applicationsOpen: false,
+  closesAt: null as string | null, // ISO time; past it the form counts as closed (see getSetting)
   benefits: [
     "Write and publish approved technical articles",
     "Form project teams across different interests and divisions",

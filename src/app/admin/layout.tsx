@@ -23,6 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin", label: "Dashboard" },
     { group: "People" },
     p("membership.review") ? { href: "/admin/applications", label: "Applications", count: apps } : null,
+    p("settings.manage") ? { href: "/admin/join-form", label: "Join form" } : null,
     p("user.manage") ? { href: "/admin/users", label: "Users & roles" } : null,
     p("event.manage") || p("event.registrations.view") ? { href: "/admin/events", label: p("event.manage") ? "Events & registrations" : "Event registrations" } : null,
     { group: "Content" },

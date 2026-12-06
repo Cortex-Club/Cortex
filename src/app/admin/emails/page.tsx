@@ -7,7 +7,7 @@ import { DAILY_LIMIT, sentLastDay } from "@/lib/email";
 import { Act } from "@/components/ui/act";
 import { AutoForm } from "@/components/ui/auto-form";
 import { LiveFilters } from "@/components/ui/live-filters";
-import { Pagination } from "@/components/ui/misc";
+import { Pagination, fmtDateTime } from "@/components/ui/misc";
 
 export const metadata: Metadata = { title: "Email" };
 
@@ -31,7 +31,6 @@ const AUTOMATIC: { key: string; when: string; to: string; optOut?: string }[] = 
   { key: "message", when: "An admin sends one from this page", to: "Whoever was picked", optOut: "Announcements (groups only)" },
 ];
 const STATUSES = ["queued", "sent", "failed"];
-const ist = (d: Date) => d.toLocaleString("en-GB", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
 
 export default async function Emails({ searchParams }: { searchParams: Promise<{ page?: string; q?: string; template?: string; status?: string }> }) {
   const v = await getViewer();
@@ -45,7 +44,7 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
     ...(status ? { status } : {}),
   };
   const verified = { accountStatus: "active", emailVerifiedAt: { not: null } };
-  const [rows, total, lastDay, queued, failed, byTemplate, members, everyone] = await Promise.all([
+  const [rows, total, lastDay, queued, failed, byTemplate, members, pending, everyone] = await Promise.all([
     // Never the body: verification and reset emails carry live sign-in links.
     db.emailOutbox.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * 50, take: 50, select: { id: true, toEmail: true, template: true, subject: true, status: true, attempts: true, lastError: true, createdAt: true, sentAt: true } }),
     db.emailOutbox.count({ where }),
@@ -54,6 +53,7 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
     db.emailOutbox.count({ where: { status: "failed" } }),
     db.emailOutbox.groupBy({ by: ["template"], where: { createdAt: { gte: new Date(Date.now() - 30 * 86_400_000) } }, _count: true }),
     db.user.count({ where: { ...verified, membershipStatus: "approved" } }),
+    db.user.count({ where: { ...verified, membershipStatus: "pending" } }),
     db.user.count({ where: verified }),
   ]);
   const used = Object.fromEntries(byTemplate.map((t) => [t.template, t._count]));
@@ -73,12 +73,13 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
 
       <section className="card stack">
         <h2>Send an email</h2>
-        <p className="small muted">Groups only include verified, active accounts that haven&rsquo;t turned off announcement emails. One person gets it even if they have. {left} more can go out today.</p>
+        <p className="small muted">Groups only include verified, active accounts that haven&rsquo;t turned off announcement emails, except pending applicants, who always get mail about their application. One person gets it even if they have. {left} more can go out today.</p>
         <AutoForm url="/api/admin/emails/send" submitLabel="Send email" reset refresh successMessage="Queued. It appears in the log below." initial={{ audience: "one" }}
           fields={[
             { name: "audience", label: "Send to", type: "select", options: [
               { value: "one", label: "One person" },
               { value: "members", label: `All Community members (${members})` },
+              { value: "pending", label: `Pending applicants (${pending})` },
               { value: "everyone", label: `Everyone with an account (${everyone})` },
             ] },
             { name: "to", label: "Their account email", type: "email", help: "Only for “One person”." },
@@ -129,10 +130,10 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
       <div className="table-wrap"><table className="table"><thead><tr><th>Created</th><th>To</th><th>Email</th><th>Status</th><th>Tries</th><th>Error</th></tr></thead><tbody>
         {rows.map((r) => (
           <tr key={r.id}>
-            <td className="small" style={{ whiteSpace: "nowrap" }}>{ist(r.createdAt)}</td>
+            <td className="small" style={{ whiteSpace: "nowrap" }}>{fmtDateTime(r.createdAt)}</td>
             <td className="small" style={{ overflowWrap: "break-word" }}>{r.toEmail}</td>
             <td><span className="mono small">{r.template}</span><br /><span className="small muted">{r.subject}</span></td>
-            <td><span className={`chip ${r.status === "sent" ? "on" : ""}`}>{r.status}</span>{r.sentAt && <div className="small muted">{ist(r.sentAt)}</div>}</td>
+            <td><span className={`chip ${r.status === "sent" ? "on" : ""}`}>{r.status}</span>{r.sentAt && <div className="small muted">{fmtDateTime(r.sentAt)}</div>}</td>
             <td className="small">{r.attempts}</td>
             <td className="small mono muted" style={{ maxWidth: 300, overflowWrap: "break-word" }}>{r.lastError ?? ""}</td>
           </tr>

@@ -6,7 +6,7 @@ import { userSearchWhere } from "@/server/user-search";
 import { HttpError, grantRole, revokeRole, type Viewer } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { DAILY_LIMIT, notifyUser, processOutbox, sendTemplate, sendToMany, sentLastDay } from "@/lib/email";
-import { parseJson, parseList, slugify, toList, uniqueSlug } from "@/lib/utils";
+import { csvCell, parseJson, parseList, slugify, toList, uniqueSlug } from "@/lib/utils";
 import { CHOICE_TYPES, DEFAULT_EMAIL_PREFS, QUESTION_TYPES, type EmailPrefs, type QuestionType } from "@/lib/constants";
 import { body, need, ok, router } from "../core";
 import { decideApplication, appAnswers } from "../membership";
@@ -422,6 +422,26 @@ admin.get("/applications", async (c) => {
   });
 });
 
+admin.get("/applications.csv", async (c) => {
+  need(c, "membership.review");
+  const status = c.req.query("status");
+  const [rows, divisions, questions] = await Promise.all([
+    db.membershipApplication.findMany({ where: { status: ["pending", "approved", "rejected"].includes(status ?? "") ? status : undefined }, orderBy: { createdAt: "asc" }, include: { user: { select: { email: true } } } }),
+    db.division.findMany({ select: { id: true, name: true } }),
+    db.applicationField.findMany({ where: { form: "join" }, orderBy: [{ sortOrder: "asc" }, { key: "asc" }] }),
+  ]);
+  const div = new Map(divisions.map((d) => [d.id, d.name]));
+  const head = ["Name", "Account email", "College email", "Branch", "Year", "Status", "Preferred division", "Interests", "Skills", "GitHub", "X", "Projects", "Why join", "Applied (UTC)", "Decided (UTC)", "Review note", ...questions.map((q) => q.label)];
+  const csv = [head, ...rows.map((a) => {
+    const answers = appAnswers(a.answers);
+    return [a.fullName, a.user.email, a.collegeEmail ?? "", a.branch, a.academicYear, a.status, a.preferredDivisionId ? div.get(a.preferredDivisionId) ?? "" : "", parseList(a.interests).join(", "), parseList(a.skills).join(", "), a.githubUrl ?? "", a.xUrl ?? "", a.experience ?? "", a.motivation, a.createdAt.toISOString(), a.decidedAt?.toISOString() ?? "", a.reviewNote ?? "",
+      ...questions.map((q) => { const x = answers[q.key]; return Array.isArray(x) ? x.join(", ") : x == null ? "" : String(x); })];
+  })].map((r) => r.map(csvCell).join(",")).join("\r\n");
+  c.header("Content-Type", "text/csv; charset=utf-8");
+  c.header("Content-Disposition", `attachment; filename="applications${status ? `-${status}` : ""}.csv"`);
+  return c.body(`\uFEFF${csv}`); // the BOM makes Excel read names in other scripts correctly
+});
+
 admin.post("/applications/:id/decision", async (c) => {
   const v = need(c, "membership.review");
   const d = await body(c, z.object({ decision: z.enum(["approve", "reject"]), note: z.string().trim().max(500).optional() }));
@@ -448,6 +468,32 @@ admin.post("/application-fields", async (c) => {
   if (await db.applicationField.findUnique({ where: { key: d.key } })) throw new HttpError(409, "That key is already in use.", { key: "Already in use." });
   await db.applicationField.create({ data: questionData(d) });
   await audit(v.id, "application_field.change", { type: "application_field", id: d.key }, { op: "create" });
+  return ok(c);
+});
+/** Save a new order for one form's questions: `ids` is the full list, top to bottom. */
+admin.post("/application-fields/reorder", async (c) => {
+  const v = need(c, "settings.manage");
+  const { ids } = await body(c, z.object({ ids: z.array(z.string()).min(1).max(200) }));
+  const rows = await db.applicationField.findMany({ where: { id: { in: ids } }, select: { form: true } });
+  if (rows.length !== ids.length || new Set(ids).size !== ids.length || new Set(rows.map((r) => r.form)).size !== 1) throw new HttpError(422, "The question list changed. Reload the page and try again.");
+  await db.$transaction(ids.map((id, i) => db.applicationField.update({ where: { id }, data: { sortOrder: i + 1 } })));
+  await audit(v.id, "application_field.change", { type: "application_field", id: rows[0].form }, { op: "reorder" });
+  return ok(c);
+});
+/** Duplicate a question. The copy starts hidden at the end, so a live form never changes before it is edited. */
+admin.post("/application-fields/:id/copy", async (c) => {
+  const v = need(c, "settings.manage");
+  const f = await db.applicationField.findUnique({ where: { id: c.req.param("id") } });
+  if (!f) throw new HttpError(404, "Field not found.");
+  const taken = new Set((await db.applicationField.findMany({ select: { key: true } })).map((r) => r.key));
+  const base = `${f.key.slice(0, 24)}_copy`;
+  const key = [base, ...Array.from({ length: 98 }, (_, i) => `${base}${i + 2}`)].find((k) => !taken.has(k));
+  if (!key) throw new HttpError(409, "Too many copies of this question already.");
+  const last = await db.applicationField.aggregate({ where: { form: f.form }, _max: { sortOrder: true } });
+  const { id: _id, ...rest } = f;
+  void _id;
+  await db.applicationField.create({ data: { ...rest, key, label: `${f.label} (copy)`.slice(0, 120), active: false, sortOrder: (last._max.sortOrder ?? 0) + 1 } });
+  await audit(v.id, "application_field.change", { type: "application_field", id: key }, { op: "copy", from: f.key });
   return ok(c);
 });
 admin.put("/application-fields/:id", async (c) => {
@@ -610,7 +656,7 @@ const settingSchemas = {
   contact: z.object({ email: z.string().max(200), location: z.string().max(200), instagram: linkOrEmpty(200), linkedin: linkOrEmpty(200), github: linkOrEmpty(200), x: linkOrEmpty(200) }),
   divisionSection: z.object({ title: z.string().trim().min(2).max(100), blurb: z.string().trim().max(400) }),
   memories: z.object({ show: z.boolean().default(true) }),
-  join: z.object({ heading: z.string().trim().min(2).max(100), intro: z.string().trim().max(1000), applicationsOpen: z.boolean().default(false), benefits: z.array(z.string().max(200)).max(10), requirements: z.array(z.string().max(300)).max(12), process: z.array(z.string().max(200)).max(10) }),
+  join: z.object({ heading: z.string().trim().min(2).max(100), intro: z.string().trim().max(1000), applicationsOpen: z.boolean().default(false), closesAt: z.string().datetime({ offset: true }).nullable().optional(), benefits: z.array(z.string().max(200)).max(10), requirements: z.array(z.string().max(300)).max(12), process: z.array(z.string().max(200)).max(10) }),
 } as const;
 
 admin.put("/site/:key", async (c) => {
@@ -618,7 +664,8 @@ admin.put("/site/:key", async (c) => {
   const key = c.req.param("key") as keyof typeof settingSchemas;
   const schema = Object.hasOwn(settingSchemas, key) ? settingSchemas[key] : undefined; // not "constructor", "__proto__"…
   if (!schema || !Object.hasOwn(SETTING_DEFAULTS, key)) throw new HttpError(404, "Unknown setting.");
-  const d = await body(c, schema);
+  // Keep stored fields this form doesn't send (the Website page's Join form has no closing date).
+  const d = { ...parseJson<object>((await db.siteSetting.findUnique({ where: { key } }))?.value, {}), ...(await body(c, schema)) };
   await db.siteSetting.upsert({ where: { key }, update: { value: JSON.stringify(d) }, create: { key, value: JSON.stringify(d) } });
   await audit(v.id, "site.update", { type: "setting", id: key });
   return ok(c);
@@ -665,13 +712,13 @@ function needAdministrator(c: Parameters<typeof need>[0]) {
   return v;
 }
 const mailSchema = z.object({
-  audience: z.enum(["one", "members", "everyone"]),
+  audience: z.enum(["one", "members", "pending", "everyone"]),
   to: z.string().trim().max(254).default(""),
   subject: z.string().trim().min(3).max(140),
   body: z.string().trim().min(5).max(8000),
   confirm: z.boolean().default(false),
 });
-const MAIL_GROUP = { members: { membershipStatus: "approved" }, everyone: {} } as const;
+const MAIL_GROUP = { members: { membershipStatus: "approved" }, pending: { membershipStatus: "pending" }, everyone: {} } as const;
 admin.post("/emails/send", async (c) => {
   const v = needAdministrator(c);
   const d = await body(c, mailSchema);
@@ -685,7 +732,8 @@ admin.post("/emails/send", async (c) => {
   } else {
     if (!d.confirm) throw new HttpError(422, "Tick the box to confirm sending to the whole group.", { confirm: "Needed to email a group." });
     const users = await db.user.findMany({ where: { accountStatus: "active", emailVerifiedAt: { not: null }, ...MAIL_GROUP[d.audience] }, select: pick });
-    people = users.filter((u) => ({ ...DEFAULT_EMAIL_PREFS, ...parseJson<Partial<EmailPrefs>>(u.emailPrefs, {}) }).announcements);
+    // Applicants hear about their own application (auditions) whatever their announcement setting.
+    people = d.audience === "pending" ? users : users.filter((u) => ({ ...DEFAULT_EMAIL_PREFS, ...parseJson<Partial<EmailPrefs>>(u.emailPrefs, {}) }).announcements);
   }
   if (!people.length) throw new HttpError(422, "Nobody in that group can receive email right now.");
   const left = Math.max(0, DAILY_LIMIT - (await sentLastDay()));

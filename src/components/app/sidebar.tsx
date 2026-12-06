@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import {
   Article, Bell, Buildings, CalendarBlank, ClipboardText, ClockCounterClockwise, Compass, Database, EnvelopeSimple, Flag, Flask, GearSix,
-  House, IdentificationBadge, IdentificationCard, Image, LinkSimple, LockKey, Megaphone, Path, ShieldCheck, Sliders, SquaresFour,
+  House, IdentificationBadge, IdentificationCard, Image, LinkSimple, ListChecks, LockKey, Megaphone, Path, ShieldCheck, Sliders, SquaresFour,
   Tag, UserCircle, Users, UsersThree, type Icon,
 } from "@phosphor-icons/react";
 
@@ -14,7 +14,7 @@ const ICONS: [string, Icon][] = [
   ["/dashboard/articles", Article], ["/dashboard/teams", UsersThree], ["/members/", IdentificationCard],
   ["/dashboard/settings/profile", UserCircle], ["/dashboard/settings/account", ShieldCheck], ["/dashboard/settings/notifications", Bell],
   ["/dashboard/settings/privacy", LockKey], ["/dashboard/settings/connections", LinkSimple], ["/dashboard/settings/data", Database],
-  ["/lead", Compass], ["/admin/applications", ClipboardText], ["/admin/users", Users], ["/admin/events", CalendarBlank],
+  ["/lead", Compass], ["/admin/applications", ClipboardText], ["/admin/join-form", ListChecks], ["/admin/users", Users], ["/admin/events", CalendarBlank],
   ["/admin/moderation", Flag], ["/admin/taxonomy", Tag], ["/admin/research", Flask], ["/learn/manage", Path],
   ["/admin/teams", UsersThree], ["/admin/website", House], ["/admin/chapters", Buildings], ["/admin/leadership", IdentificationBadge],
   ["/admin/announcements", Megaphone], ["/admin/media", Image], ["/admin/settings", Sliders], ["/admin/emails", EnvelopeSimple],
