@@ -98,6 +98,11 @@ export const templates = {
     subject: `CORTEX: ${d.title}`,
     ...layout({ title: d.title, paragraphs: [`Hi ${esc(d.name)},`, ...d.body.split(/\n{2,}/).map((p) => esc(p).replace(/\n/g, "<br>"))], cta: { label: "Open CORTEX", url: appUrl() }, footnote: prefsNote }),
   }),
+  // A message an admin writes on /admin/emails, to one person or to many.
+  message: (d: { name: string; subject: string; body: string }): Rendered => ({
+    subject: d.subject,
+    ...layout({ title: d.subject, paragraphs: [`Hi ${esc(d.name)},`, ...d.body.split(/\n{2,}/).map((p) => esc(p).replace(/\n/g, "<br>"))], cta: { label: "Open CORTEX", url: appUrl() }, footnote: prefsNote }),
+  }),
   moderationAction: (d: { name: string; subject: string; message: string }): Rendered => ({
     subject: d.subject,
     ...layout({ title: d.subject, paragraphs: [`Hi ${esc(d.name)},`, esc(d.message)], cta: { label: "Open CORTEX", url: appUrl() }, footnote: prefsNote }),

@@ -39,7 +39,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     p("site.manage") ? { href: "/admin/media", label: "Media" } : null,
     { group: "System" },
     p("settings.manage") ? { href: "/admin/settings", label: "Platform settings" } : null,
-    p("settings.manage") ? { href: "/admin/emails", label: "Email outbox" } : null,
+    v.roles.includes("admin") ? { href: "/admin/emails", label: "Email" } : null, // Administrators only, not custom roles
     p("audit.view") ? { href: "/admin/audit", label: "Audit log" } : null,
     { group: "You" },
     { href: "/dashboard", label: "Your dashboard" },

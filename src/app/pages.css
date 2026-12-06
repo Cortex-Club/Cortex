@@ -1272,7 +1272,8 @@ details[open]::details-content { block-size: auto; }
 }
 
 /* Admin list filters: search applies as you type, dropdowns as they change (components/ui/live-filters.tsx). */
-.filter-bar { display: grid; gap: var(--s-4); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-2); background: color-mix(in srgb, var(--surface) 58%, transparent); }
+/* Its reveal animation leaves a transform, which would let the rows below paint over the suggestion list. */
+.filter-bar { position: relative; z-index: 5; display: grid; gap: var(--s-4); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-2); background: color-mix(in srgb, var(--surface) 58%, transparent); }
 .filter-search { position: relative; }
 .filter-search svg { position: absolute; z-index: 1; left: 14px; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; transition: color .2s; }
 .filter-search .input { width: 100%; min-height: 48px; padding-left: 42px; font-size: 1rem; }

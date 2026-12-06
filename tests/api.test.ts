@@ -387,6 +387,32 @@ d("CORTEX API", () => {
       await admin.del(`/api/admin/leadership/${row.id}`);
     });
 
+    it("sends an admin email to one person or a group, and only admins can", async () => {
+      const member = await makeMember(admin, "Mail Member");
+      const subject = `Room change ${uniq()}`;
+      const mail = { audience: "one", to: member.email.toUpperCase(), subject, body: "We meet in Lab 2 this week." };
+      expect((await member.c.post("/api/admin/emails/send", mail)).status).toBe(403);
+      expect((await admin.post("/api/admin/emails/send", { ...mail, to: `nobody-${uniq()}@test.cortex` })).status).toBe(422);
+      const one = await admin.post("/api/admin/emails/send", mail);
+      expect(one.status).toBe(200);
+      expect(one.data.count).toBe(1);
+      expect(await db.emailOutbox.count({ where: { toEmail: member.email, template: "message", subject } })).toBe(1);
+
+      // A group needs the confirm box, and skips people who turned announcements off.
+      const group = { ...mail, audience: "members", subject: `${subject} (all)` };
+      expect((await admin.post("/api/admin/emails/send", group)).status).toBe(422);
+      const quiet = await makeMember(admin, "Quiet Member");
+      await quiet.c.patch("/api/me/settings", { discussions: true, teams: true, announcements: false, moderation: true });
+      const all = await admin.post("/api/admin/emails/send", { ...group, confirm: true });
+      if (all.status === 422) expect(all.data.error).toMatch(/left/); // this database already used today's limit
+      else {
+        expect(all.status).toBe(200);
+        const to = (await db.emailOutbox.findMany({ where: { subject: group.subject }, select: { toEmail: true } })).map((r) => r.toEmail);
+        expect(to).toContain(member.email);
+        expect(to).not.toContain(quiet.email);
+      }
+    });
+
     it("shows a notice for the time chosen, and hides it from anyone who closed it", async () => {
       const title = `Timed notice ${uniq()}`;
       const created = await admin.post("/api/admin/announcements", { title, body: "Room change for this week.", pinned: true, published: true, showFor: "24" });

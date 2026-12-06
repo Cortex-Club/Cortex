@@ -5,12 +5,12 @@ import { Avatar } from "./misc";
 
 type Hit = { id: string; email: string; name?: string; slug?: string; avatarUrl: string | null; status: string };
 
-/** Bold the first case-insensitive match of `term` inside `text`. */
+/** Bold the first case-insensitive match of `term` inside `text`. One span, so a flex parent doesn't gap the pieces. */
 function Mark({ text, term }: { text: string; term: string }) {
   const t = term.replace(/^@/, "");
   const i = t ? text.toLowerCase().indexOf(t.toLowerCase()) : -1;
-  if (i < 0) return <>{text}</>;
-  return <>{text.slice(0, i)}<b>{text.slice(i, i + t.length)}</b>{text.slice(i + t.length)}</>;
+  if (i < 0) return <span>{text}</span>;
+  return <span>{text.slice(0, i)}<b>{text.slice(i, i + t.length)}</b>{text.slice(i + t.length)}</span>;
 }
 
 /**
