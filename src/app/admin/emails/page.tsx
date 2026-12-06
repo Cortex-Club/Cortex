@@ -102,14 +102,14 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
 
       <section className="card stack">
         <h2>Automatic emails</h2>
-        <div className="table-wrap"><table className="table"><thead><tr><th>Email</th><th>Sent when</th><th>To</th><th>Can be turned off</th><th>Last 30 days</th></tr></thead><tbody>
+        <div className="table-wrap cards"><table className="table"><thead><tr><th>Email</th><th>Sent when</th><th>To</th><th>Can be turned off</th><th>Last 30 days</th></tr></thead><tbody>
           {AUTOMATIC.map((t) => (
             <tr key={t.key}>
               <td className="mono small">{t.key}</td>
               <td className="small">{t.when}</td>
               <td className="small">{t.to}</td>
               <td className="small muted">{t.optOut ?? "No, always sent"}</td>
-              <td className="small">{used[t.key] ?? 0}</td>
+              <td className="small" data-label="Last 30 days">{used[t.key] ?? 0}</td>
             </tr>
           ))}
         </tbody></table></div>
@@ -128,15 +128,15 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
         </div>
       </LiveFilters>
       <p className="small muted">{total} {total === 1 ? "email" : "emails"}</p>
-      <div className="table-wrap"><table className="table"><thead><tr><th>Created</th><th>To</th><th>Email</th><th>Status</th><th>Tries</th><th>Error</th></tr></thead><tbody>
+      <div className="table-wrap cards"><table className="table"><thead><tr><th>Created</th><th>To</th><th>Email</th><th>Status</th><th>Tries</th><th>Error</th></tr></thead><tbody>
         {rows.map((r) => (
           <tr key={r.id}>
             <td className="small" style={{ whiteSpace: "nowrap" }}>{fmtDateTime(r.createdAt)}</td>
-            <td className="small" style={{ overflowWrap: "break-word" }}>{r.toEmail}</td>
+            <td className="small" style={{ overflowWrap: "anywhere" }}>{r.toEmail}</td>
             <td><span className="mono small">{r.template}</span><br /><span className="small muted">{r.subject}</span></td>
             <td><span className={`chip ${r.status === "sent" ? "on" : ""}`}>{r.status}</span>{r.sentAt && <div className="small muted">{fmtDateTime(r.sentAt)}</div>}</td>
-            <td className="small">{r.attempts}</td>
-            <td className="small mono muted" style={{ maxWidth: 300, overflowWrap: "break-word" }}>{r.lastError ?? ""}</td>
+            <td className="small" data-label="Tries">{r.attempts}</td>
+            <td className="small mono muted" style={{ maxWidth: 300, overflowWrap: "anywhere" }}>{r.lastError ?? ""}</td>
           </tr>
         ))}
         {rows.length === 0 && <tr><td colSpan={6} className="muted">No emails match.</td></tr>}

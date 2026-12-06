@@ -21,7 +21,7 @@ export default async function ManageRoadmaps() {
         {all ? "You can manage every roadmap." : "You can manage roadmaps belonging to your division."}
       </PageHead>
       <div className="container" style={{ paddingBottom: 80 }}>
-        <div className="table-wrap">
+        <div className="table-wrap cards">
           <table className="table">
             <thead><tr><th>Title</th><th>Topic</th><th>Division</th><th>Status</th><th>Updated</th><th /></tr></thead>
             <tbody>

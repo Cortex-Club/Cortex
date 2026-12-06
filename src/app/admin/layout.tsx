@@ -46,7 +46,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/dashboard", label: "Your dashboard" },
   ];
   return (
-    <AppShell items={items} label="Administration" className="admin-shell">
+    <AppShell items={items} label="Administration" className="admin-shell"
+      tabs={{ "/admin": "Overview", "/admin/applications": "Applications", "/admin/users": "Users", "/admin/moderation": "Moderation" }}>
       <div data-scene="quiet">
         {children}
       </div>

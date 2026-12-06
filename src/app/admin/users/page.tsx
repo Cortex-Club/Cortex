@@ -72,7 +72,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         <div className="filter-search">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6" /><path d="m16 16 4.4 4.4" /></svg>
           <label htmlFor="q" className="sr-only">Search accounts</label>
-          <UserSuggest id="q" name="q" defaultValue={q} placeholder="Start typing a name, email, @username or account ID" />
+          <UserSuggest id="q" name="q" defaultValue={q} placeholder="Name, email, @username or ID" />
         </div>
         <div className="filter-selects">
           <div className="field"><label htmlFor="membership">Membership</label><select id="membership" name="membership" className="input" defaultValue={membership ?? ""}><option value="">Any</option><option value="none">Not applied</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>

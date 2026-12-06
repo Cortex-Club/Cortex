@@ -15,13 +15,13 @@ export default async function TeamsAdmin() {
   return (
     <div className="stack">
       <h1 className="admin-title">Teams &amp; projects</h1>
-      <div className="table-wrap"><table className="table"><thead><tr><th>Team</th><th>Creator</th><th>Status</th><th>Members</th><th>Updated</th><th /></tr></thead><tbody>
+      <div className="table-wrap cards"><table className="table"><thead><tr><th>Team</th><th>Creator</th><th>Status</th><th>Members</th><th>Updated</th><th /></tr></thead><tbody>
         {rows.map((t) => (
           <tr key={t.id}>
             <td><Link href={`/teams/${t.slug}`} className="link">{t.name}</Link></td>
             <td>{t.creator.profile?.displayName}</td>
             <td><span className={`chip ${t.status === "recruiting" ? "solid" : t.status === "active" ? "on" : ""}`}>{t.status}</span></td>
-            <td>{t._count.members}/{t.maxSize}</td>
+            <td data-label="Members">{t._count.members}/{t.maxSize}</td>
             <td>{fmtDate(t.updatedAt)}</td>
             <td>{t.status !== "archived" && <Act url={`/api/admin/teams/${t.id}/archive`} confirm={`Archive “${t.name}”?`} className="btn sm danger">Archive</Act>}</td>
           </tr>

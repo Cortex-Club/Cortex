@@ -24,18 +24,21 @@ export function UserSuggest({ id, name, defaultValue, placeholder }: { id: strin
   const [hits, setHits] = useState<Hit[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
+  const [busy, setBusy] = useState(false); // a lookup is in flight, so "No matching accounts" would be premature
 
   useEffect(() => {
     const q = term.trim();
-    if (!q) { setHits([]); return; }
+    if (!q) { setHits([]); setBusy(false); return; }
+    setBusy(true);
     const ctrl = new AbortController();
     const t = setTimeout(async () => {
       try {
         const res = await fetch(`/api/admin/users?q=${encodeURIComponent(q)}`, { signal: ctrl.signal });
-        if (!res.ok) return;
+        if (!res.ok) { setBusy(false); return; }
         const data = (await res.json()) as { items: Hit[] };
         setHits(data.items.slice(0, 6));
         setActive(-1);
+        setBusy(false);
       } catch { /* aborted by the next keystroke, or offline: keep the last suggestions */ }
     }, 150);
     return () => { clearTimeout(t); ctrl.abort(); };
@@ -80,7 +83,7 @@ export function UserSuggest({ id, name, defaultValue, placeholder }: { id: strin
       />
       {shown && (
         <ul id={listId} role="listbox" className="suggest-list" aria-label="Matching accounts">
-          {hits.length === 0 && <li className="suggest-empty" role="presentation">No matching accounts</li>}
+          {hits.length === 0 && <li className="suggest-empty" role="presentation">{busy ? "Searching…" : "No matching accounts"}</li>}
           {hits.map((h, i) => (
             <li
               key={h.id}

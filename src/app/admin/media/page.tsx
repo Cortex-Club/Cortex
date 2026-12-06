@@ -18,10 +18,10 @@ export default async function Media() {
       <h1 className="admin-title">Media</h1>
       <p className="muted small">Images uploaded by members and administrators (avatars, covers, team photos). Copy a URL to use it in leadership entries or articles.</p>
       <MediaUploader />
-      <div className="grid c4">
+      <div className="grid c4 media-grid">
         {rows.map((m) => (
           <figure key={m.id} className="card" style={{ margin: 0, padding: 12 }}>
-            <Image src={`/media/${m.filename}`} alt={m.alt ?? m.originalName} width={640} height={640} sizes="(max-width: 700px) 100vw, 28vw" style={{ width: "100%", height: "auto", aspectRatio: "1", objectFit: "cover" }} />
+            <Image src={`/media/${m.filename}`} alt={m.alt ?? m.originalName} width={640} height={640} sizes="(max-width: 700px) 50vw, 28vw" style={{ width: "100%", height: "auto", aspectRatio: "1", objectFit: "cover" }} />
             <figcaption className="small" style={{ marginTop: 8 }}>
               <div className="mono" title={`/media/${m.filename}`} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", userSelect: "all", cursor: "text" }}>/media/{m.filename}</div>
               <div className="muted" style={{ margin: "2px 0 8px" }}>{(m.size / 1024).toFixed(0)} KB · {fmtDate(m.createdAt)}</div>
