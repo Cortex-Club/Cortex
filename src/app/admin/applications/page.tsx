@@ -49,13 +49,13 @@ export default async function Applications({ searchParams }: { searchParams: Pro
         <p>Select someone only after they have done the audition for this round.</p>
       </header>
       <section className="card stack">
-        <h2>Join form: {join.applicationsOpen ? "open" : "closed"}</h2>
-        <p className="small muted">{join.applicationsOpen ? "Anyone with an account can apply on the Join page." : "The Join page says the form isn’t published yet, and nobody can apply."}{join.closesAt && ` ${Date.parse(join.closesAt) > Date.now() ? "Closes automatically on" : "Closed automatically on"} ${fmtDateTime(join.closesAt)} IST.`}</p>
+        <h2>Join form: {join.applicationsOpen ? "Live" : "Not published"}</h2>
+        <p className="small muted">{join.applicationsOpen ? "Anyone with a verified account can apply on the Join page." : "The Join page says the form isn’t published yet, and nobody can apply."}{join.closesAt && ` ${Date.parse(join.closesAt) > Date.now() ? "Closes automatically on" : "Closed automatically on"} ${fmtDateTime(join.closesAt)} IST.`}</p>
         <div className="row">
           {v.perms.has("site.manage") && (
             <Act url="/api/admin/site/join" method="PUT" body={{ ...join, applicationsOpen: !join.applicationsOpen, closesAt: join.closesAt && Date.parse(join.closesAt) > Date.now() ? join.closesAt : null }} className={join.applicationsOpen ? "btn sm" : "btn primary sm"}
-              confirm={join.applicationsOpen ? "Close applications? The Join page will stop taking new ones." : "Open applications? Anyone with an account can apply on the Join page."}>
-              {join.applicationsOpen ? "Close applications" : "Open applications"}
+              confirm={join.applicationsOpen ? "Unpublish the form? The Join page will stop taking applications." : "Publish the form? Anyone with a verified account can apply on the Join page."}>
+              {join.applicationsOpen ? "Unpublish form" : "Publish form"}
             </Act>
           )}
           {v.perms.has("settings.manage") && <Link href="/admin/join-form" className="btn sm">Edit or preview the form</Link>}
