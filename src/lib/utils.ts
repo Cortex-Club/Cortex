@@ -99,3 +99,6 @@ export function describeDevice(ua: string) {
 
 /** Cookie naming the notice someone closed; the layout reads it so the bar does not flash back. A new notice shows again. */
 export const NOTICE_COOKIE = "cortex-notice-closed";
+
+/** One CSV cell. Spreadsheets run cells starting with = + - @ (or a tab / carriage return before them) as formulas, so those get a leading '. */
+export const csvCell = (value: string) => `"${(/^[=+\-@\t\r]/.test(value) ? "'" : "") + value.replace(/"/g, '""')}"`;

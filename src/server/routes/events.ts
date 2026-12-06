@@ -5,7 +5,7 @@ import { randomToken } from "@/lib/crypto";
 import { audit } from "@/lib/audit";
 import { sendTemplate } from "@/lib/email";
 import { rateLimit } from "@/lib/rate-limit";
-import { appUrl, parseJson, slugify, toList, uniqueSlug } from "@/lib/utils";
+import { appUrl, csvCell, parseJson, slugify, toList, uniqueSlug } from "@/lib/utils";
 import { body, clientIp, need, router } from "../core";
 
 type RegistrationField = { key: string; label: string; required: boolean };
@@ -195,9 +195,7 @@ adminEvents.get("/:id/registrations.csv", async (c) => {
   const event = await db.event.findUnique({ where: { id: c.req.param("id") } });
   if (!event) throw new HttpError(404, "Event not found.");
   const rows = await db.eventRegistration.findMany({ where: { eventId: event.id }, orderBy: { createdAt: "asc" } });
-  // Spreadsheets run cells starting with = + - @ (and tab / carriage return before them) as formulas.
-  const quote = (value: string) => `"${(/^[=+\-@\t\r]/.test(value) ? "'" : "") + value.replace(/"/g, '""')}"`;
-  const csv = ["Name,Email,Status,Registration code,Registered at,Answers", ...rows.map((r) => [r.name, r.email, r.status, r.status === "pending" ? "" : r.code, r.createdAt.toISOString(), JSON.stringify(parseJson<Record<string, string>>(r.answers, {}))].map(quote).join(","))].join("\r\n");
+  const csv = ["Name,Email,Status,Registration code,Registered at,Answers", ...rows.map((r) => [r.name, r.email, r.status, r.status === "pending" ? "" : r.code, r.createdAt.toISOString(), JSON.stringify(parseJson<Record<string, string>>(r.answers, {}))].map(csvCell).join(","))].join("\r\n");
   c.header("Content-Type", "text/csv; charset=utf-8");
   c.header("Content-Disposition", `attachment; filename="${event.slug}-registrations.csv"`);
   return c.body(csv);

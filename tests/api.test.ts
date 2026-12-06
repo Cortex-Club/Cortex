@@ -243,6 +243,50 @@ d("CORTEX API", () => {
       }
     });
 
+    it("closes the form by itself after its closing date, even when another page saves the join text", async () => {
+      const u = await registerVerified("Too Late");
+      const form = { fullName: "Too Late", branch: "CSE", academicYear: "2nd year", interests: ["ai"], motivation: "I would like to join the community and take part in an audition." };
+      try {
+        expect((await admin.put("/api/admin/site/join", { ...DEFAULT_JOIN, applicationsOpen: true, closesAt: new Date(Date.now() - 60_000).toISOString() })).status).toBe(200);
+        expect((await u.c.post("/api/membership", form)).status).toBe(409);
+        const { closesAt: _c, ...noDate } = DEFAULT_JOIN; // the Website page's form, which has no closing date
+        void _c;
+        expect((await admin.put("/api/admin/site/join", { ...noDate, applicationsOpen: true })).status).toBe(200);
+        expect((await u.c.post("/api/membership", form)).status).toBe(409); // the stored date still applies
+      } finally {
+        expect((await admin.put("/api/admin/site/join", { ...DEFAULT_JOIN, applicationsOpen: true, closesAt: null })).status).toBe(200);
+      }
+    });
+
+    it("copies questions hidden, reorders one form at a time and exports applications as CSV", async () => {
+      const key = `q${Date.now().toString(36)}`;
+      const q = { label: "Favourite paper", type: "text", required: false, active: true, sortOrder: 999 };
+      expect((await admin.post("/api/admin/application-fields", { ...q, key, form: "join" })).status).toBe(200);
+      expect((await admin.post("/api/admin/application-fields", { ...q, key: `${key}w`, form: "welcome" })).status).toBe(200);
+      try {
+        const orig = await db.applicationField.findUniqueOrThrow({ where: { key } });
+        const welcome = await db.applicationField.findUniqueOrThrow({ where: { key: `${key}w` } });
+        const m = await makeMember(admin, "Not Admin");
+        expect((await m.c.post(`/api/admin/application-fields/${orig.id}/copy`, {})).status).toBe(403);
+        expect((await admin.post(`/api/admin/application-fields/${orig.id}/copy`, {})).status).toBe(200);
+        const copy = await db.applicationField.findUniqueOrThrow({ where: { key: `${key}_copy` } });
+        expect(copy).toMatchObject({ active: false, form: "join", label: "Favourite paper (copy)" });
+
+        expect((await admin.post("/api/admin/application-fields/reorder", { ids: [copy.id, orig.id] })).status).toBe(200);
+        expect((await db.applicationField.findUniqueOrThrow({ where: { id: copy.id } })).sortOrder).toBeLessThan((await db.applicationField.findUniqueOrThrow({ where: { id: orig.id } })).sortOrder);
+        expect((await admin.post("/api/admin/application-fields/reorder", { ids: [orig.id, welcome.id] })).status).toBe(422); // two forms
+        expect((await m.c.post("/api/admin/application-fields/reorder", { ids: [orig.id, copy.id] })).status).toBe(403);
+
+        const csv = await fetch(`${BASE}/api/admin/applications.csv?status=pending`, { headers: { Cookie: admin.cookie } });
+        expect(csv.status).toBe(200);
+        expect(csv.headers.get("content-type")).toMatch(/text\/csv/);
+        expect((await csv.text()).split("\r\n")[0]).toContain('"Favourite paper"');
+        expect((await fetch(`${BASE}/api/admin/applications.csv`, { headers: { Cookie: m.c.cookie } })).status).toBe(403);
+      } finally {
+        await db.applicationField.deleteMany({ where: { key: { startsWith: key } } });
+      }
+    });
+
     it("keeps membership status separate and records decisions + audit", async () => {
       const u = await registerVerified("Apply Er");
       expect((await u.c.get("/api/membership")).data.status).toBe("none");

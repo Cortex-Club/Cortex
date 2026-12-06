@@ -14,7 +14,10 @@ export type SettingKey = keyof typeof SETTING_DEFAULTS;
 
 export async function getSetting<K extends SettingKey>(key: K): Promise<(typeof SETTING_DEFAULTS)[K]> {
   const row = await db.siteSetting.findUnique({ where: { key: key as string } });
-  return { ...SETTING_DEFAULTS[key], ...parseJson<object>(row?.value, {}) } as (typeof SETTING_DEFAULTS)[K];
+  const value = { ...SETTING_DEFAULTS[key], ...parseJson<object>(row?.value, {}) } as (typeof SETTING_DEFAULTS)[K];
+  // Past its closing date the join form is closed everywhere (Join page, header, API) without anyone pressing Unpublish.
+  if (key === "join") { const j = value as typeof SETTING_DEFAULTS.join; if (j.closesAt && Date.parse(j.closesAt) <= Date.now()) j.applicationsOpen = false; }
+  return value;
 }
 
 export async function getDivisions() {

@@ -58,4 +58,6 @@ export const Arrow = () => (
   </svg>
 );
 
+/** "6 Dec 2026, 11:59 pm" in IST, where the club is. */
+export const fmtDateTime = (d: Date | string) => new Date(d).toLocaleString("en-GB", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
 export const fmtDate = (d: Date | string | null | undefined) => (d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : "");

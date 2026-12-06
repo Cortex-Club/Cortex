@@ -118,6 +118,8 @@ type Props = {
   steps?: { title: string; fields: string[] }[];
   onValues?: (values: Values) => void; // every change, e.g. to draw a live preview beside the form
   onSaved?: () => void; // after a successful save, e.g. to clear state kept outside the form
+  preview?: boolean; // admin preview: checks the answers like the real form, then sends nothing
+  draft?: string; // keep the answers in this browser under this key until a successful submit (survives a reload)
 };
 
 const noop = () => () => {};
@@ -129,7 +131,7 @@ export const useHydrated = () => useSyncExternalStore(noop, () => true, () => fa
 const doneLabel = (label: string) =>
   /^submit|apply|register|request/i.test(label) ? "Submitted" : /^(email|send)/i.test(label) ? "Sent" : /^(save|update)/i.test(label) ? "Saved" : "Done";
 
-export function AutoForm({ fields, url, method = "POST", initial, extra, submitLabel = "Save", successMessage = "Saved.", redirect, refresh, reset, hard, columns, sticky, footer, secondary, steps, onValues, onSaved }: Props) {
+export function AutoForm({ fields, url, method = "POST", initial, extra, submitLabel = "Save", successMessage = "Saved.", redirect, refresh, reset, hard, columns, sticky, footer, secondary, steps, onValues, onSaved, preview, draft }: Props) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [step, setStep] = useState(0);
@@ -156,6 +158,16 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
   const [done, setDone] = useState(false); // the button reads "✓ Saved" for a moment after a successful submit
   const hydrated = useHydrated();
   useEffect(() => { onValues?.(values); }, [values, onValues]);
+  // Restore a draft once on load (after hydration, so the server HTML still matches), then save each change.
+  const restored = useRef(false);
+  useEffect(() => {
+    if (!draft) return;
+    try { const saved = localStorage.getItem(`cortex-draft:${draft}`); if (saved) setValues((cur) => ({ ...cur, ...JSON.parse(saved) })); } catch {}
+    restored.current = true;
+  }, [draft]);
+  useEffect(() => {
+    if (draft && restored.current) try { localStorage.setItem(`cortex-draft:${draft}`, JSON.stringify(values)); } catch {}
+  }, [draft, values]);
   useEffect(() => {
     if (!done) return;
     const t = setTimeout(() => setDone(false), 2500);
@@ -201,6 +213,7 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
       if (step < last) { next(); return; } // Enter in a field moves on rather than submitting early
       for (let i = 0; i <= last; i++) { const bad = invalidIn(i); if (bad) { goTo(i, bad); return; } }
     }
+    if (preview) { setMessage({ kind: "ok", text: "Preview: the answers pass every check. Nothing was sent." }); return; }
     const trap = new FormData(e.currentTarget).get("_cortex_hp");
     setBusy(true);
     setErrors({});
@@ -213,6 +226,7 @@ export function AutoForm({ fields, url, method = "POST", initial, extra, submitL
       // The button itself says "Saved"; only a message that tells the user something more is shown beside it.
       setMessage(successMessage === "Saved." ? null : { kind: "ok", text: successMessage });
       if (reset) setValues(initialValues(fields, {}));
+      if (draft) { restored.current = false; try { localStorage.removeItem(`cortex-draft:${draft}`); } catch {} }
       onSaved?.();
       const dest = redirect?.replace(/\{(\w+)\}/g, (_, k) => res[k] ?? "");
       if (dest && hard) { window.location.assign(dest); return; }

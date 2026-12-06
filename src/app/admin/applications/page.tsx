@@ -3,26 +3,39 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { ACADEMIC_YEARS, BRANCHES } from "@/lib/constants";
+import type { Prisma } from "@/generated/prisma/client";
 import { getSetting } from "@/server/site";
+import { LiveFilters } from "@/components/ui/live-filters";
 import { Act } from "@/components/ui/act";
-import { fmtDate } from "@/components/ui/misc";
+import { fmtDate, fmtDateTime } from "@/components/ui/misc";
 import { ApplicationAnswers } from "./answers";
 
 export const metadata: Metadata = { title: "Applications" };
 
 const TABS = [["", "All"], ["pending", "Pending"], ["approved", "Approved"], ["rejected", "Rejected"]] as const;
 
-export default async function Applications({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+export default async function Applications({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; branch?: string; year?: string }> }) {
   const v = await getViewer();
   if (!v?.perms.has("membership.review")) notFound();
-  const { status: raw } = await searchParams;
+  const { status: raw, q: rawQ, branch: rawBranch, year: rawYear } = await searchParams;
   const status = TABS.some(([k]) => k && k === raw) ? raw : undefined;
+  const q = rawQ?.trim().slice(0, 100) || undefined;
+  const branch = BRANCHES.find((b) => b === rawBranch);
+  const year = ACADEMIC_YEARS.find((y) => y === rawYear);
+  const search: Prisma.MembershipApplicationWhereInput = {
+    ...(q ? { OR: [{ fullName: { contains: q, mode: "insensitive" } }, { collegeEmail: { contains: q, mode: "insensitive" } }, { user: { email: { contains: q, mode: "insensitive" } } }] } : {}),
+    ...(branch ? { branch } : {}),
+    ...(year ? { academicYear: year } : {}),
+  };
+  // The tabs keep the search; the search form keeps the tab.
+  const tabHref = (k: string) => { const sp = new URLSearchParams(Object.entries({ status: k, q, branch, year }).filter((e): e is [string, string] => !!e[1])); return `/admin/applications${sp.size ? `?${sp}` : ""}`; };
   const [rows, divisions, fields, reviewers, counts, join] = await Promise.all([
-    db.membershipApplication.findMany({ where: { status }, orderBy: { createdAt: "desc" }, take: 200, include: { user: { select: { email: true, profile: { select: { slug: true } } } } } }),
+    db.membershipApplication.findMany({ where: { status, ...search }, orderBy: { createdAt: "desc" }, take: 200, include: { user: { select: { email: true, profile: { select: { slug: true } } } } } }),
     db.division.findMany(),
     db.applicationField.findMany(),
     db.profile.findMany({ select: { userId: true, displayName: true } }),
-    db.membershipApplication.groupBy({ by: ["status"], _count: true }),
+    db.membershipApplication.groupBy({ by: ["status"], where: search, _count: true }),
     getSetting("join"),
   ]);
   const count = (k: string) => (k ? counts.find((c) => c.status === k)?._count ?? 0 : counts.reduce((n, c) => n + c._count, 0));
@@ -37,25 +50,39 @@ export default async function Applications({ searchParams }: { searchParams: Pro
       </header>
       <section className="card stack">
         <h2>Join form: {join.applicationsOpen ? "open" : "closed"}</h2>
-        <p className="small muted">{join.applicationsOpen ? "Anyone with an account can apply on the Join page." : "The Join page says applications are closed, and nobody can apply."}</p>
+        <p className="small muted">{join.applicationsOpen ? "Anyone with an account can apply on the Join page." : "The Join page says the form isn’t published yet, and nobody can apply."}{join.closesAt && ` ${Date.parse(join.closesAt) > Date.now() ? "Closes automatically on" : "Closed automatically on"} ${fmtDateTime(join.closesAt)} IST.`}</p>
         <div className="row">
           {v.perms.has("site.manage") && (
-            <Act url="/api/admin/site/join" method="PUT" body={{ ...join, applicationsOpen: !join.applicationsOpen }} className={join.applicationsOpen ? "btn sm" : "btn primary sm"}
+            <Act url="/api/admin/site/join" method="PUT" body={{ ...join, applicationsOpen: !join.applicationsOpen, closesAt: join.closesAt && Date.parse(join.closesAt) > Date.now() ? join.closesAt : null }} className={join.applicationsOpen ? "btn sm" : "btn primary sm"}
               confirm={join.applicationsOpen ? "Close applications? The Join page will stop taking new ones." : "Open applications? Anyone with an account can apply on the Join page."}>
               {join.applicationsOpen ? "Close applications" : "Open applications"}
             </Act>
           )}
-          {v.perms.has("settings.manage") && <Link href="/admin/settings#app-f-join" className="btn sm">Edit form questions</Link>}
+          {v.perms.has("settings.manage") && <Link href="/admin/join-form" className="btn sm">Edit or preview the form</Link>}
           {v.perms.has("site.manage") && <Link href="/admin/website#jn" className="btn sm">Edit Join page text</Link>}
           <Link href="/join" className="link small">View the form</Link>
         </div>
       </section>
       <nav className="tabs" aria-label="Filter applications">
         {TABS.map(([k, name]) => (
-          <Link key={k} href={k ? `/admin/applications?status=${k}` : "/admin/applications"} aria-current={(status ?? "") === k ? "page" : undefined}>{name} ({count(k)})</Link>
+          <Link key={k} href={tabHref(k)} aria-current={(status ?? "") === k ? "page" : undefined}>{name} ({count(k)})</Link>
         ))}
       </nav>
-      {rows.length === 0 && <div className="empty">{status ? `No ${status} applications.` : "No applications yet."}</div>}
+      <LiveFilters action="/admin/applications" className="filter-bar">
+        {status && <input type="hidden" name="status" value={status} />}
+        <div className="filter-search">
+          <label htmlFor="q" className="sr-only">Search applications</label>
+          <input id="q" name="q" type="search" className="input" defaultValue={q} placeholder="Search by name or email" autoComplete="off" />
+        </div>
+        <div className="filter-selects">
+          <div className="field"><label htmlFor="branch">Branch</label><select id="branch" name="branch" className="input" defaultValue={branch ?? ""}><option value="">Any</option>{BRANCHES.map((b) => <option key={b}>{b}</option>)}</select></div>
+          <div className="field"><label htmlFor="year">Year</label><select id="year" name="year" className="input" defaultValue={year ?? ""}><option value="">Any</option>{ACADEMIC_YEARS.map((y) => <option key={y}>{y}</option>)}</select></div>
+          {(q || branch || year) && <Link href={tabHref(status ?? "")} className="btn sm filter-clear">Clear search</Link>}
+          {/* A plain link: the browser downloads it with the admin's own session cookie. */}
+          <a href={`/api/admin/applications.csv${status ? `?status=${status}` : ""}`} className="btn sm" download>Download {status ?? "all"} as CSV</a>
+        </div>
+      </LiveFilters>
+      {rows.length === 0 && <div className="empty">{q || branch || year ? "No applications match this search." : status ? `No ${status} applications.` : "No applications yet."}</div>}
       {rows.map((a) => {
         return (
           <article key={a.id} className="review">
