@@ -43,13 +43,10 @@ for (const theme of ["dark", "light"] as const) {
   });
 }
 
-test("hero stats are fully visible on a 1366×768 laptop", async ({ page }, info) => {
+test("homepage omits member and division counts", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "laptop viewport only");
   await page.goto("/");
-  const stats = page.locator(".hero-stats");
-  await expect(stats).toBeVisible();
-  const box = await stats.boundingBox();
-  expect(box!.y + box!.height).toBeLessThanOrEqual(768);
+  await expect(page.locator(".hero-stats, .about-stats")).toHaveCount(0);
 });
 
 test("every response carries a nonce-based CSP", async ({ page }) => {
