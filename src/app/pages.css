@@ -280,6 +280,13 @@ details.panel summary .avatar { width: 26px; height: 26px; vertical-align: middl
 .admin-shell details.panel > .inner { padding: 0 0 var(--s-5); border-top: 0; }
 .admin-shell details.panel[open] > summary { color: var(--fg); }
 .admin-shell .panel + .panel { margin-top: 0; }
+/* Settings list rows: name over a quiet description, tags on the right. */
+.admin-shell .set-item { display: flex; justify-content: space-between; align-items: center; gap: var(--s-2) var(--s-4); }
+.admin-shell .set-item-text { display: grid; gap: 2px; min-width: 0; }
+.admin-shell .set-item > .row { flex: none; gap: 6px; }
+@media (max-width: 560px) { .admin-shell .set-item { flex-wrap: wrap; } }
+.set-row > .set-wide { grid-column: 1 / -1; }
+.set-wide td:first-child { min-width: 240px; }
 .admin-shell :not(.panel) + .panel, .admin-shell .panel:first-child { border-top: 1px solid var(--line); }
 .admin-shell details.panel.sub > summary { padding: var(--s-2) 32px var(--s-2) var(--s-4); }
 .dash > .set-head { border-bottom: 0; padding-bottom: 0; } /* the first section under it already draws the line */

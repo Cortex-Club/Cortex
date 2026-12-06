@@ -86,7 +86,7 @@ export default async function JoinFormBuilder({ searchParams }: { searchParams: 
           {v.perms.has("site.manage") && (
             <Act url="/api/admin/site/join" method="PUT" body={{ ...joinRest, applicationsOpen: !open, closesAt: closesLater ? join.closesAt : null }} className={open ? "btn sm" : "btn primary sm"}
               confirm={open ? "Unpublish the form? The Join page will stop taking applications." : "Publish the form? Anyone with a verified account can apply on the Join page."}>
-              {open ? "Unpublish" : "Publish form"}
+              {open ? "Unpublish form" : "Publish form"}
             </Act>
           )}
         </div>
