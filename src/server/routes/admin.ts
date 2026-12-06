@@ -424,9 +424,10 @@ admin.get("/applications", async (c) => {
 
 admin.get("/applications.csv", async (c) => {
   need(c, "membership.review");
-  const status = c.req.query("status");
+  const raw = c.req.query("status");
+  const status = ["pending", "approved", "rejected"].includes(raw ?? "") ? raw : undefined; // only a checked value reaches the query and file name
   const [rows, divisions, questions] = await Promise.all([
-    db.membershipApplication.findMany({ where: { status: ["pending", "approved", "rejected"].includes(status ?? "") ? status : undefined }, orderBy: { createdAt: "asc" }, include: { user: { select: { email: true } } } }),
+    db.membershipApplication.findMany({ where: { status }, orderBy: { createdAt: "asc" }, include: { user: { select: { email: true } } } }),
     db.division.findMany({ select: { id: true, name: true } }),
     db.applicationField.findMany({ where: { form: "join" }, orderBy: [{ sortOrder: "asc" }, { key: "asc" }] }),
   ]);
