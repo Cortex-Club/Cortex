@@ -19,7 +19,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
   const v = await getViewer();
   if (!v?.perms.has("membership.review")) notFound();
   const { status: raw, q: rawQ, branch: rawBranch, year: rawYear, view } = await searchParams;
-  const compact = view === "compact"; // every application folded to its name line
+  const compact = view !== "open"; // folded to name lines by default; "Expand all" opens them
   const status = TABS.some(([k]) => k && k === raw) ? raw : undefined;
   const q = rawQ?.trim().slice(0, 100) || undefined;
   const branch = BRANCHES.find((b) => b === rawBranch);
@@ -30,7 +30,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
     ...(year ? { academicYear: year } : {}),
   };
   // The tabs keep the search and the view; the search form keeps the tab.
-  const tabHref = (k: string, c = compact) => { const sp = new URLSearchParams(Object.entries({ status: k, q, branch, year, view: c ? "compact" : "" }).filter((e): e is [string, string] => !!e[1])); return `/admin/applications${sp.size ? `?${sp}` : ""}`; };
+  const tabHref = (k: string, c = compact) => { const sp = new URLSearchParams(Object.entries({ status: k, q, branch, year, view: c ? "" : "open" }).filter((e): e is [string, string] => !!e[1])); return `/admin/applications${sp.size ? `?${sp}` : ""}`; };
   const [rows, divisions, fields, reviewers, counts, join] = await Promise.all([
     db.membershipApplication.findMany({ where: { status, ...search }, orderBy: { createdAt: "desc" }, take: 200, include: { user: { select: { email: true, profile: { select: { slug: true } } } } } }),
     db.division.findMany(),
@@ -71,7 +71,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
       </nav>
       <LiveFilters action="/admin/applications" className="filter-bar">
         {status && <input type="hidden" name="status" value={status} />}
-        {compact && <input type="hidden" name="view" value="compact" />}
+        {!compact && <input type="hidden" name="view" value="open" />}
         <div className="filter-search">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6" /><path d="m16 16 4.4 4.4" /></svg>
           <label htmlFor="q" className="sr-only">Search applications</label>

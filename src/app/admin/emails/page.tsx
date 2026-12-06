@@ -118,6 +118,7 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
       <h2>Log</h2>
       <LiveFilters action="/admin/emails" className="filter-bar">
         <div className="filter-search">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6" /><path d="m16 16 4.4 4.4" /></svg>
           <label htmlFor="q" className="sr-only">Search the log</label>
           <input id="q" name="q" type="search" className="input" defaultValue={q} placeholder="Search by recipient email or subject" autoComplete="off" />
         </div>

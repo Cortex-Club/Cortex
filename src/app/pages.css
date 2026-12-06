@@ -1231,8 +1231,8 @@ details[open]::details-content { block-size: auto; }
 .app-main th { border-bottom-color: var(--line); }
 
 /* Applications: each application is one card; answers are spaced, not ruled. */
-.app-main article.review { padding: 24px 26px 0; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--fg) 1.5%, transparent); }
-.app-main article.review + article.review { margin-top: 20px; }
+.app-main .review { padding: 24px 26px 0; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--fg) 1.5%, transparent); }
+.app-main .review:not([open]) { padding-bottom: 20px; }
 .app-main .answers-grid dt, .app-main .answers-grid dd { border-top: 0; padding: 7px 0; }
 .app-main .answers-grid { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hair); column-gap: 20px; }
 .app-main .review .review-actions { margin: 16px -26px 0; padding: 14px 26px; border-radius: 0 0 10px 10px; }
@@ -1255,7 +1255,8 @@ details[open]::details-content { block-size: auto; }
 .app-main .form-actions.sticky, .app-main .review-actions { background: var(--sheet) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .app-main section > h2.needs-h { font-size: 0.82rem; letter-spacing: 0; margin: 0 0 6px; }
 @media (max-width: 700px) {
-  .app-main article.review { padding: 18px 16px 0; }
+  .app-main .review { padding: 18px 16px 0; }
+  .app-main .review:not([open]) { padding-bottom: 16px; }
   .app-main .review .review-actions { margin: 14px -16px 0; padding: 12px 16px; }
   .admin-shell details.panel:not(.create):not(.how)[open] > .inner { padding: 16px 14px 18px; }
 }
@@ -1365,28 +1366,35 @@ details[open]::details-content { block-size: auto; }
   .article-section-heading { align-items: flex-start; }
 }
 
-/* Admin list filters: search applies as you type, dropdowns as they change (components/ui/live-filters.tsx). */
-/* Its reveal animation leaves a transform, which would let the rows below paint over the suggestion list. */
-.filter-bar { position: relative; z-index: 5; display: grid; gap: var(--s-4); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-2); background: color-mix(in srgb, var(--surface) 58%, transparent); }
-.filter-search { position: relative; }
-.filter-search svg { position: absolute; z-index: 1; left: 14px; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; transition: color .2s; }
-.filter-search .input { width: 100%; min-height: 48px; padding-left: 42px; font-size: 1rem; }
+/* Admin list filters: search applies as you type, dropdowns as they change (components/ui/live-filters.tsx).
+   One compact row: search grows, each dropdown is a single pill (label inside), actions sit at the end.
+   z-index: its reveal animation leaves a transform, which would let the rows below paint over the suggestion list. */
+.filter-bar { position: relative; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--surface) 58%, transparent); }
+.filter-search { position: relative; flex: 1 1 260px; min-width: 0; }
+.filter-search svg { position: absolute; z-index: 1; left: 12px; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; transition: color .2s; }
+.filter-bar .filter-search .input { width: 100%; height: 40px; min-height: 40px; padding: 0 12px; font-size: 0.9rem; }
+.filter-bar .filter-search svg ~ * .input, .filter-bar .filter-search svg ~ .input { padding-left: 38px; }
 .filter-search:focus-within svg { color: var(--accent); }
 .filter-bar[aria-busy="true"] .filter-search svg { animation: filter-pulse .9s ease-in-out infinite; }
-.filter-selects { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: end; }
-.filter-selects .field { flex: 1 1 170px; }
-.filter-clear { margin-left: auto; }
+.filter-selects { display: contents; }
+.filter-bar .filter-selects .field { flex-direction: row; align-items: center; gap: 0; height: 40px; margin: 0; padding-left: 12px; border: 1px solid var(--field-line, var(--line)); border-radius: 8px; background: var(--field, transparent); transition: border-color .2s, box-shadow .2s; }
+.filter-bar .filter-selects .field:hover { border-color: color-mix(in srgb, var(--fg) 28%, transparent); }
+.filter-bar .filter-selects .field:focus-within { border-color: color-mix(in srgb, var(--accent) 70%, var(--line)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
+.filter-bar .filter-selects .field > label { margin: 0; font: 500 0.68rem/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; cursor: pointer; }
+.filter-bar .filter-selects .field:not(:has(option[value=""]:checked)) > label { color: var(--accent); } /* a filter is on */
+.filter-bar .filter-selects .field select { width: auto; max-width: 200px; height: 38px; min-height: 0; padding: 0 34px 0 8px; line-height: 38px; border: 0; background-color: transparent; box-shadow: none; font-size: 0.88rem; font-weight: 500; }
+.filter-bar .filter-selects .btn { height: 40px; }
+.filter-bar .filter-selects .field + .btn { margin-left: auto; }
 .filter-bar[aria-busy="true"] ~ .panel, .filter-bar[aria-busy="true"] ~ .filter-count { opacity: .5; transition: opacity .2s; }
 @keyframes filter-pulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .filter-bar[aria-busy="true"] .filter-search svg { animation: none; } }
 @media (max-width: 900px) {
-  /* Filters: search on its own line, then the dropdowns side by side in one compact row. */
-  .filter-bar { padding: 0; border: 0; background: none; gap: var(--s-3); }
-  .filter-selects { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
-  .filter-selects .field { margin: 0; min-width: 0; }
-  .filter-selects label { font-size: 0.74rem; }
-  .filter-selects .input { min-height: 40px; padding-block: 6px; font-size: 0.88rem; }
-  .filter-selects .btn { grid-column: 1 / -1; justify-content: center; margin: 0; }
+  /* Phone: search on its own line, dropdowns two to a row, actions share the last row. */
+  .filter-bar { padding: 0; border: 0; background: none; }
+  .filter-search { flex-basis: 100%; }
+  .filter-bar .filter-selects .field { flex: 1 1 auto; } /* sized to label + value, so long labels take a row of their own */
+  .filter-bar .filter-selects .field select { flex: 1; max-width: none; }
+  .filter-bar .filter-selects .btn { flex: 1 1 auto; justify-content: center; margin: 0; }
 }
 
 /* Account suggestions under the admin search box */

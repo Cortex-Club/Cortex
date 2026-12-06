@@ -11,6 +11,19 @@ export function HoverScale() {
     const animations = new WeakMap<HTMLElement, Animation>();
     const supportsHover = () => matchMedia("(hover: hover) and (pointer: fine)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches;
     const interactiveTarget = (target: EventTarget | null) => target instanceof Element ? target.closest<HTMLElement>(INTERACTIVE) : null;
+    // Grow only small controls whose grown edges still fit inside the nearest clipping box (a scroll pane, tab strip,
+    // card): otherwise the extra 3% is cut off and the text looks clipped. Big rows and cards have their own hover.
+    const canGrow = (el: HTMLElement) => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 260 || r.height > 80) return false;
+      const dx = r.width * 0.015 + 1, dy = r.height * 0.015 + 1;
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        if (getComputedStyle(p).overflow === "visible") continue;
+        const c = p.getBoundingClientRect();
+        return r.left - dx >= c.left && r.right + dx <= c.right && r.top - dy >= c.top && r.bottom + dy <= c.bottom;
+      }
+      return true;
+    };
     const animateScale = (element: HTMLElement, target: number, duration: number) => {
       const current = getComputedStyle(element).scale;
       animations.get(element)?.cancel();
@@ -26,7 +39,7 @@ export function HoverScale() {
       const element = interactiveTarget(event.target);
       if (!element || element.matches(":disabled, [aria-disabled='true']")) return;
       if (event.relatedTarget instanceof Node && element.contains(event.relatedTarget)) return;
-      animateScale(element, HOVER_SCALE, 180);
+      if (canGrow(element)) animateScale(element, HOVER_SCALE, 180);
     };
     const onPointerOut = (event: PointerEvent) => {
       if (event.pointerType === "touch" || !supportsHover()) return;
@@ -42,7 +55,7 @@ export function HoverScale() {
     const onPointerUp = (event: PointerEvent) => {
       if (event.pointerType === "touch" || !supportsHover()) return;
       const element = interactiveTarget(event.target);
-      if (element) animateScale(element, element.matches(":hover") ? HOVER_SCALE : 1, 140);
+      if (element) animateScale(element, element.matches(":hover") && canGrow(element) ? HOVER_SCALE : 1, 140);
     };
     const onPointerCancel = (event: PointerEvent) => {
       if (event.pointerType === "touch" || !supportsHover()) return;
