@@ -7,6 +7,7 @@ import { getMember } from "@/server/profiles";
 import { memberActivity, type Badge } from "@/server/member-activity";
 import { getGitHubContributions } from "@/server/github-contributions";
 import { Avatar } from "@/components/ui/misc";
+import { PostCardGrid } from "@/components/cards";
 import { RoleBadge, VerifiedTick } from "@/components/ui/role-badge";
 import { JsonLd, ORG, abs } from "@/components/seo/json-ld";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
@@ -34,7 +35,7 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
   const isOwner = viewer?.slug === p.slug;
   const [a, github] = await Promise.all([memberActivity(slug, isOwner), getGitHubContributions(p.githubUrl)]);
   if (!a) notFound();
-  const hasMainContent = !!github || p.skills.length > 0 || p.interests.length > 0;
+  const hasMainContent = !!github || p.skills.length > 0 || p.interests.length > 0 || m.posts.length > 0 || m.teams.length > 0;
   const canSeeContact = !!viewer?.isMember;
   const months = github?.days.flatMap((day, i) => day.date.slice(8) === "01" ? [{ col: Math.floor(i / 7), label: new Date(`${day.date}T00:00:00Z`).toLocaleString("en-US", { month: "short", timeZone: "UTC" }) }] : []) ?? [];
 
@@ -102,6 +103,28 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
         </aside>
 
         <div className="profile-main">
+          {m.posts.length > 0 && (
+            <section className="profile-section" aria-labelledby="art-h">
+              <div className="section-top"><h2 id="art-h">Articles</h2>{a.counts.articles > m.posts.length && <span className="small muted">Latest {m.posts.length} of {a.counts.articles}</span>}</div>
+              <PostCardGrid posts={m.posts} />
+            </section>
+          )}
+
+          {m.teams.length > 0 && (
+            <section className="profile-section" aria-labelledby="team-h">
+              <h2 id="team-h">Teams &amp; projects</h2>
+              <div className="grid c2 profile-teams">
+                {m.teams.map((t) => (
+                  <Link key={t.slug} href={`/teams/${t.slug}`} className="card hover profile-team">
+                    <span className="meta"><span className={`chip ${t.status === "recruiting" ? "solid" : "on"}`}>{t.status}</span><span>{t.role}</span></span>
+                    <b>{t.name}</b>
+                    {t.description && <span className="small muted">{t.description}</span>}
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
           {github && <section className="profile-section" aria-labelledby="gh-h">
             <div className="section-top"><h2 id="gh-h">{github.total} GitHub contributions</h2><a href={p.githubUrl!} target="_blank" rel="noopener noreferrer nofollow" className="link">@{github.login} <span aria-hidden="true">↗</span></a></div>
             <div className="github-graph-scroll">

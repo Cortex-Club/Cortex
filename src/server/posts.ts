@@ -5,7 +5,7 @@ import { parseJson, parseList } from "@/lib/utils";
 
 export const POSTS_PER_PAGE = 9;
 
-const card = {
+export const card = {
   id: true,
   slug: true,
   title: true,
