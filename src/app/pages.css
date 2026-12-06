@@ -1170,7 +1170,7 @@ details[open]::details-content { block-size: auto; }
    The mono caps labels (event type, dates, photo counts, research meta, stages, badges) sit at 9.5–11px on desktop,
    which is hard to read on a phone: 12px from 700px down. */
 @media (max-width: 700px) {
-.kind, .kind-tag, .res-meta, .res-why-label, .stage-mark, .mem-status, .album-cover-type, .album-cover-date, .ps-count, .hero-stats dt,
+.kind, .kind-tag, .res-meta, .res-why-label, .stage-mark, .mem-status, .album-cover-type, .album-cover-date, .ps-count,
   .hero-kicker, .site-footer .footer-heading { font-size: 0.75rem; }
   .role-badge.rb-sm { font-size: 0.68rem; }
 }

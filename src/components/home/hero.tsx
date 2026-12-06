@@ -14,12 +14,12 @@ const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" })
 
 /**
  * Home hero: ASCII light rising from the bottom (React Bits GradientASCII), the headline centred in the dark
- * above it, and real numbers sitting in the glow. Waits for the opening sequence, then the headline rises line by
+ * above it. Waits for the opening sequence, then the headline rises line by
  * line; scrolling away lifts the copy and dims the light, handing off to the tagline.
  */
-export function Hero({ kicker, title, highlight, intro, cta, members, divisions, nextEvent }: {
+export function Hero({ kicker, title, highlight, intro, cta, nextEvent }: {
   kicker: string; title: string; highlight: string; intro: string; cta: string;
-  members: number; divisions: number; nextEvent: NextEvent;
+  nextEvent: NextEvent;
 }) {
   const root = useRef<HTMLElement>(null);
   const { light, font } = useCanvasTheme();
@@ -29,14 +29,14 @@ export function Hero({ kicker, title, highlight, intro, cta, members, divisions,
     if (reducedMotion()) return;
     const intro = gsap.timeline({ paused: true, defaults: { ease: "expo.out" } })
       .from(q(".hero-line > span"), { yPercent: 110, duration: 1.3, stagger: 0.09 })
-      .from(q(".hero-kicker, .hero-sub, .hero-actions, .hero-stats"), { y: 24, opacity: 0, duration: 1, stagger: 0.08 }, 0.3);
+      .from(q(".hero-kicker, .hero-sub, .hero-actions, .hero-next"), { y: 24, opacity: 0, duration: 1, stagger: 0.08 }, 0.3);
     const play = () => intro.play();
     if (document.documentElement.dataset.loader === "1") window.addEventListener(LOADER_DONE, play, { once: true });
     else play();
 
     gsap.timeline({ scrollTrigger: { trigger: root.current, start: "top top", end: "bottom top", scrub: 0.5 } })
       .to(q(".hero-field"), { opacity: 0.3, ease: "none" }, 0)
-      .to(q(".hero-copy, .hero-stats"), { yPercent: -30, opacity: 0, ease: "none" }, 0);
+      .to(q(".hero-copy, .hero-next"), { yPercent: -30, opacity: 0, ease: "none" }, 0);
     return () => window.removeEventListener(LOADER_DONE, play);
   }, { scope: root });
 
@@ -78,20 +78,14 @@ export function Hero({ kicker, title, highlight, intro, cta, members, divisions,
           </div>
         </div>
 
-        <dl className="hero-stats">
-          <div><dt>Members</dt><dd>{members}</dd></div>
-          <div><dt>Divisions</dt><dd>{divisions}</dd></div>
-          {nextEvent && <div className="hero-next">
-            <dt>Next event</dt>
-            <dd>
-                <Link href={`/events/${nextEvent.slug}`} className="hero-next-link">
-                  <time dateTime={nextEvent.startsAt}>{day.format(new Date(nextEvent.startsAt))}</time>
-                  <span>{nextEvent.title}</span>
-                  <ArrowUpRight size={16} aria-hidden="true" />
-                </Link>
-            </dd>
-          </div>}
-        </dl>
+        {nextEvent && <div className="hero-next">
+          <span className="hero-next-label">Next event</span>
+          <Link href={`/events/${nextEvent.slug}`} className="hero-next-link">
+            <time dateTime={nextEvent.startsAt}>{day.format(new Date(nextEvent.startsAt))}</time>
+            <span>{nextEvent.title}</span>
+            <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
+        </div>}
       </div>
     </section>
   );
