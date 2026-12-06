@@ -5,9 +5,9 @@ import { db } from "@/lib/db";
 import { userSearchWhere } from "@/server/user-search";
 import { HttpError, grantRole, revokeRole, type Viewer } from "@/lib/auth";
 import { audit } from "@/lib/audit";
-import { notifyUser, sendTemplate } from "@/lib/email";
-import { parseList, slugify, toList, uniqueSlug } from "@/lib/utils";
-import { CHOICE_TYPES, QUESTION_TYPES, type QuestionType } from "@/lib/constants";
+import { DAILY_LIMIT, notifyUser, processOutbox, sendTemplate, sendToMany, sentLastDay } from "@/lib/email";
+import { parseJson, parseList, slugify, toList, uniqueSlug } from "@/lib/utils";
+import { CHOICE_TYPES, DEFAULT_EMAIL_PREFS, QUESTION_TYPES, type EmailPrefs, type QuestionType } from "@/lib/constants";
 import { body, need, ok, router } from "../core";
 import { decideApplication, appAnswers } from "../membership";
 import { UPLOAD_DIR, mediaInUse } from "../media";
@@ -655,6 +655,49 @@ admin.delete("/announcements/:id", async (c) => {
   if (!a) throw new HttpError(404, "Announcement not found.");
   await audit(v.id, "announcement.delete", { type: "announcement", id: a.id });
   return ok(c);
+});
+
+// ───────────── Email ─────────────
+/** Email goes only to the Administrator access level, not to custom roles that happen to hold settings.manage. */
+function needAdministrator(c: Parameters<typeof need>[0]) {
+  const v = need(c, "settings.manage");
+  if (!v.roles.includes("admin")) throw new HttpError(403, "Only Administrators can send email.");
+  return v;
+}
+const mailSchema = z.object({
+  audience: z.enum(["one", "members", "everyone"]),
+  to: z.string().trim().max(254).default(""),
+  subject: z.string().trim().min(3).max(140),
+  body: z.string().trim().min(5).max(8000),
+  confirm: z.boolean().default(false),
+});
+const MAIL_GROUP = { members: { membershipStatus: "approved" }, everyone: {} } as const;
+admin.post("/emails/send", async (c) => {
+  const v = needAdministrator(c);
+  const d = await body(c, mailSchema);
+  const pick = { id: true, email: true, accountStatus: true, emailPrefs: true, profile: { select: { displayName: true } } } as const;
+  let people;
+  if (d.audience === "one") {
+    // A direct message: goes even to an unverified account or one that turned announcements off.
+    const u = d.to ? await db.user.findFirst({ where: { email: { equals: d.to, mode: "insensitive" } }, select: pick }) : null;
+    if (!u || u.accountStatus !== "active") throw new HttpError(422, "No active account uses that email.", { to: "No active account uses that email." });
+    people = [u];
+  } else {
+    if (!d.confirm) throw new HttpError(422, "Tick the box to confirm sending to the whole group.", { confirm: "Needed to email a group." });
+    const users = await db.user.findMany({ where: { accountStatus: "active", emailVerifiedAt: { not: null }, ...MAIL_GROUP[d.audience] }, select: pick });
+    people = users.filter((u) => ({ ...DEFAULT_EMAIL_PREFS, ...parseJson<Partial<EmailPrefs>>(u.emailPrefs, {}) }).announcements);
+  }
+  if (!people.length) throw new HttpError(422, "Nobody in that group can receive email right now.");
+  const left = Math.max(0, DAILY_LIMIT - (await sentLastDay()));
+  if (people.length > left) throw new HttpError(422, `That is ${people.length} emails, but only ${left} of the ${DAILY_LIMIT} a day are left. Try again later.`);
+  const batch = crypto.randomUUID();
+  const count = await sendToMany("message", people.map((u) => ({ to: u.email, data: { name: u.profile?.displayName ?? "there", subject: d.subject, body: d.body }, dedupeKey: `msg:${batch}:${u.id}` })));
+  await audit(v.id, "email.send", { type: "email", id: batch }, { audience: d.audience, count, subject: d.subject });
+  return ok(c, { count });
+});
+admin.post("/emails/retry", async (c) => {
+  needAdministrator(c);
+  return ok(c, { tried: await processOutbox(50) });
 });
 
 async function blastAnnouncement(id: string, title: string, bodyText: string) {

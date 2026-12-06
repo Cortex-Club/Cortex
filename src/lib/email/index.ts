@@ -116,6 +116,31 @@ export function sendTemplate<T extends TemplateName>(to: string, name: T, data: 
   });
 }
 
+/**
+ * The SMTP provider caps mail per day: Brevo's free plan allows 300 (paid plans have no daily cap). Bulk sends from
+ * /admin/emails stop at this, counted over the last 24 hours. Set EMAIL_DAILY_LIMIT after upgrading the plan.
+ */
+export const DAILY_LIMIT = Number(process.env.EMAIL_DAILY_LIMIT) || 300;
+export const sentLastDay = () => db.emailOutbox.count({ where: { createdAt: { gte: new Date(Date.now() - 86_400_000) } } });
+
+/**
+ * Queue one message per recipient now, then deliver them one at a time in the background (not hundreds of SMTP
+ * connections at once). Anything a timeout cuts off stays queued and processOutbox() sends it later.
+ */
+export async function sendToMany<T extends TemplateName>(name: T, recipients: { to: string; data: Parameters<(typeof templates)[T]>[0]; dedupeKey: string }[]): Promise<number> {
+  const render = templates[name] as (d: (typeof recipients)[number]["data"]) => Rendered;
+  const rows = recipients.map((r) => {
+    const m = render(r.data);
+    return { toEmail: r.to, template: name, subject: m.subject, html: m.html, text: m.text, dedupeKey: r.dedupeKey };
+  });
+  const { count } = await db.emailOutbox.createMany({ data: rows, skipDuplicates: true });
+  background(async () => {
+    const due = await db.emailOutbox.findMany({ where: { dedupeKey: { in: rows.map((r) => r.dedupeKey) }, status: "queued" }, orderBy: { createdAt: "asc" }, select: { id: true } });
+    for (const r of due) await attempt(r.id);
+  });
+  return count;
+}
+
 export type NotifyCategory = keyof EmailPrefs;
 
 /** Send to a user respecting their notification preferences. Security/membership mail uses sendTemplate directly. */

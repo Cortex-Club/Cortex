@@ -45,6 +45,7 @@ export type AuditAction =
   | "roadmap.archive"
   | "team.moderate"
   | "announcement.create"
+  | "email.send"
   | "announcement.update"
   | "announcement.delete"
   | "site.update"
