@@ -64,6 +64,7 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
       <h1 className="admin-title">Email</h1>
       <details className="how"><summary>How this works</summary><p>Every email the site sends goes through a queue and is listed in the log at the bottom, newest first, with times in IST. A failed send is retried 6 times (after 1, 5, 15, 60, 240 and 720 minutes) before it is marked failed. Message bodies are never shown, because some carry sign-in links.</p></details>
 
+      {!process.env.SMTP_HOST && <p className="small"><b>Sending isn&rsquo;t set up on this server.</b> <span className="muted">Emails are only written to the server log until SMTP settings are added.</span></p>}
       <dl className="keynums">
         <div className="keynum"><dd><b>{lastDay}</b> <small className="muted">/ {DAILY_LIMIT}</small></dd><dt>Sent in the last 24 hours</dt></div>
         <div className="keynum"><dd><b>{left}</b></dd><dt>Left before the daily limit</dt></div>
