@@ -8,7 +8,7 @@ import { isPlaceholder } from "@/lib/constants";
 import { titleRank } from "@/lib/leadership";
 import { PageHead } from "@/components/ui/page-head";
 
-export const metadata: Metadata = { title: "Team", description: "The people who run CORTEX, year by year: society leadership, division leads and team members." };
+export const metadata: Metadata = { title: "Our team", description: "Meet the people who run CORTEX at Dronacharya College of Engineering, year by year: society leadership, division leads and team members." };
 export const dynamic = "force-dynamic";
 
 export default async function TeamPage() {

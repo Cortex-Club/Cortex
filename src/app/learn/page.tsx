@@ -6,7 +6,7 @@ import { RoadmapCard } from "@/components/cards";
 import { Empty, Pagination } from "@/components/ui/misc";
 import { PageHead } from "@/components/ui/page-head";
 
-export const metadata: Metadata = { title: "Learning Hub", description: "Structured learning roadmaps for AI and machine learning." };
+export const metadata: Metadata = { title: "Learning Hub", description: "Free, structured learning roadmaps for AI, machine learning and software, curated by the CORTEX student developer community." };
 export const dynamic = "force-dynamic";
 
 type SP = { page?: string };

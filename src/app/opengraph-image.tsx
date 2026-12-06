@@ -9,7 +9,7 @@ const Mark = ({ height, style }: { height: number; style?: React.CSSProperties }
   </svg>
 );
 
-export const alt = "CORTEX — AI-Focused Society. Beyond the obvious.";
+export const alt = "CORTEX, the AI Society of Dronacharya College of Engineering. Beyond the obvious.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
