@@ -3,7 +3,7 @@ import { listMemories } from "@/server/memories";
 import { PageHead } from "@/components/ui/page-head";
 import { MemoryShelf } from "@/components/home/memory-shelf";
 
-export const metadata: Metadata = { title: "Memories", description: "Photos from CORTEX events: one album per event." };
+export const metadata: Metadata = { title: "Memories", description: "Photo gallery from CORTEX events at Dronacharya College of Engineering: one album per workshop, talk and hackathon." };
 export const dynamic = "force-dynamic";
 
 export default async function MemoriesPage() {

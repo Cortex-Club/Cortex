@@ -1,14 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
 import { getViewer } from "@/lib/auth";
 import { listResources } from "@/server/resources";
 import { cachedAnonResources, cachedAnonRoadmaps, cachedCurrentTeam, cachedDivisions, cachedMemories, cachedPosts, cachedSetting, cachedUpcomingEvents } from "@/server/public-data";
-import { isPlaceholder } from "@/lib/constants";
 import { Avatar, fmtDate } from "@/components/ui/misc";
 import { Hero } from "@/components/home/hero";
 import { Tagline } from "@/components/home/tagline";
 import { Divisions } from "@/components/home/divisions";
+import { About } from "@/components/home/about";
 import { TeamCarousel } from "@/components/home/team-carousel";
 import { Statement } from "@/components/home/statement";
 import { MemoryShelf } from "@/components/home/memory-shelf";
@@ -17,6 +18,12 @@ import { Reveal, SplitTitle } from "@/components/motion/reveal";
 import { EventRow } from "@/components/ui/event-row";
 
 export const dynamic = "force-dynamic";
+
+// The homepage title stands alone (no " · CORTEX DCE" suffix): it is what branded searches show.
+export const metadata: Metadata = {
+  title: { absolute: "CORTEX | The AI Society of Dronacharya College of Engineering" },
+  description: "CORTEX is the AI and technology club of Dronacharya College of Engineering, Gurugram. Explore AI/ML projects, workshops, hackathons, events and student innovation.",
+};
 
 /** The opening of an excerpt for the pull quote: whole sentences, about two lines at most. */
 const lead = (s: string) => { const m = s.match(/^.{20,170}?[.!?](?=\s|$)/); return m ? m[0] : s.length > 170 ? `${s.slice(0, 165).trimEnd()}…` : s; };
@@ -43,7 +50,6 @@ export default async function Home() {
   const post = posts.items[0];
   const resource = resources.items[0];
   const roadmap = roadmaps[0];
-  const principles = ([["Mission", about.mission], ["Vision", about.vision], ["Philosophy", about.philosophy]] as const).filter(([, v]) => !isPlaceholder(v));
 
   return (
     <>
@@ -54,27 +60,7 @@ export default async function Home() {
 
       <Tagline words={["Think.", "Explore.", "Build."]} final="Beyond the obvious." />
 
-      {/* About: sticky statement on the left, principles scroll past on the right. */}
-      <section className="section about" id="about" data-scene="about" aria-labelledby="about-h">
-        <div className="container about-grid" data-lean={principles.length ? undefined : ""}>
-          <div className="about-sticky">
-            <SplitTitle id="about-h" text={about.heading} />
-            <Reveal><p className="about-purpose">{about.purpose}</p></Reveal>
-          </div>
-          <div className="about-principles">
-            {principles.map(([k, v], i) => (
-              <Reveal key={k} delay={i * 0.05} className="principle">
-                <h3>{k}</h3>
-                <p>{v}</p>
-              </Reveal>
-            ))}
-            <Reveal className="principle">
-              <h3>What we do</h3>
-              <ul className="about-activities">{about.activities.map((a) => <li key={a}>{a}</li>)}</ul>
-            </Reveal>
-          </div>
-        </div>
-      </section>
+      <About about={about} />
 
       <Divisions title={divisionSection.title} blurb={divisionSection.blurb} divisions={divisions} />
 

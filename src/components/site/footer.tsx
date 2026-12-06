@@ -3,7 +3,7 @@ import { cachedSetting } from "@/server/public-data";
 import { CookieSettingsButton } from "@/components/site/cookie-consent";
 
 const COLUMNS = [
-  { title: "Society", links: [["About", "/#about"], ["Divisions", "/#divisions"], ["Team Cortex", "/team"], ["Events", "/events"], ["Memories", "/memories"], ["Join", "/join"]] },
+  { title: "Society", links: [["About", "/about"], ["Divisions", "/#divisions"], ["Team Cortex", "/team"], ["Events", "/events"], ["Memories", "/memories"], ["Join", "/join"]] },
   { title: "Platform", links: [["Articles", "/articles"], ["Research Radar", "/research"], ["Learning Hub", "/learn"], ["Teams", "/teams"]] },
 ] as const;
 

@@ -12,7 +12,7 @@ export const abs = (path: string) => new URL(path, appUrl()).href;
 
 // The society's identity, once: the schema below, llms.txt and the Join FAQ read it.
 // "CORTEX" alone is shared by many organisations; these tie the name to this society for search and AI answers.
-export const OTHER_NAMES = ["The Cortex", "Cortex Club", "Cortex Club DCE", "Cortex DCE", "DCE Cortex", "CORTEX AI Society"];
+export const OTHER_NAMES = ["CORTEX DCE", "The AI Society of DCE", "Cortex AI Club", "The Cortex", "Cortex Club", "Cortex Club DCE", "DCE Cortex", "CORTEX AI Society"];
 // The same names run together, as people type them in a search box or a handle. Schema only.
 const TYPED_NAMES = ["CortexDCE", "DCECortex", "CortexClub", "CortexClubDCE", "TheCortex", "Cortex Dronacharya"];
 export const PROFILES = [

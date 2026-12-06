@@ -7,7 +7,7 @@ import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScro
 import { CaretDown, List, X } from "@phosphor-icons/react";
 
 const PRIMARY = [
-  { href: "/#about", label: "About" },
+  { href: "/about", label: "About" },
   { href: "/events", label: "Events" },
   { href: "/articles", label: "Articles" },
   { href: "/team", label: "Team Cortex" },

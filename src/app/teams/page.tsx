@@ -5,7 +5,7 @@ import { listTeams } from "@/server/teams";
 import { Empty, Pagination } from "@/components/ui/misc";
 import { PageHead } from "@/components/ui/page-head";
 
-export const metadata: Metadata = { title: "Teams", description: "Find CORTEX project teams, see what they are building and discover open roles." };
+export const metadata: Metadata = { title: "Project teams", description: "AI and software projects built by CORTEX student teams at Dronacharya College of Engineering. See what they are building and find open roles." };
 export const dynamic = "force-dynamic";
 
 type SP = { page?: string };

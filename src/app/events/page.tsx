@@ -7,7 +7,7 @@ import { PageHead } from "@/components/ui/page-head";
 import { EventRow, seatsLeft } from "@/components/ui/event-row";
 import { Reveal } from "@/components/motion/reveal";
 
-export const metadata: Metadata = { title: "Events", description: "Talks, workshops and society sessions hosted by the CORTEX AI-focused student community." };
+export const metadata: Metadata = { title: "Events", description: "AI workshops, hackathons, talks and sessions by CORTEX, the AI society of Dronacharya College of Engineering, Gurugram." };
 export const dynamic = "force-dynamic";
 
 const fmt = (d: Date, tz: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-IN", { timeZone: tz, ...o }).format(d);

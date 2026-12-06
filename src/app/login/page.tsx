@@ -7,7 +7,7 @@ import { OAUTH_ERRORS, OAuthButtons } from "@/components/auth/oauth-buttons";
 import { LoginForm } from "./login-form";
 import { AuthScene } from "@/components/auth/auth-scene";
 
-export const metadata: Metadata = { title: "Sign in", description: "Sign in to your CORTEX account.", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Sign in", description: "Sign in to your CORTEX account to register for events, follow learning roadmaps and apply for membership.", robots: { index: true, follow: false } }; // indexable so Google can offer "Sign in" as a sitelink; links stay unfollowed
 
 function safeNext(n?: string, slug?: string | null) {
   return safePath(n) ?? (slug ? `/members/${slug === "{profileSlug}" ? slug : encodeURIComponent(slug)}` : "/dashboard");
