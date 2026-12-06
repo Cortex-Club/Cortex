@@ -5,6 +5,7 @@ import { parseList } from "@/lib/utils";
 import { PUBLIC_TITLE_ROLES, ROLE_LABEL } from "@/lib/constants";
 import type { TeamShowcaseMember } from "@/components/site/team-showcase";
 import { currentTeamYear, getLeadership, teamYears } from "./site";
+import { card, toCard } from "./posts";
 
 type ProfileRow = Prisma.ProfileGetPayload<{ include: { user: { select: { id: true; membershipStatus: true; roles: { include: { role: true; division: true } } } }; division: true } }>;
 
@@ -164,9 +165,9 @@ export async function getMember(viewer: Viewer | null, slug: string) {
     db.post.findMany({
       where: { authorId: row.userId, status: "published" },
       orderBy: { publishedAt: "desc" },
-      take: 12,
-      select: { slug: true, title: true, excerpt: true, publishedAt: true, category: { select: { name: true } } },
-    }),
+      take: 6,
+      select: card,
+    }).then((rows) => rows.map(toCard)),
     db.teamMember.findMany({
       where: { userId: row.userId, team: { status: { not: "archived" } } },
       include: { team: { select: { slug: true, name: true, status: true, description: true } } },

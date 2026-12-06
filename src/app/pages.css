@@ -398,6 +398,10 @@ details.panel summary .avatar { width: 26px; height: 26px; vertical-align: middl
 .github-legend { display: flex; align-items: center; justify-content: flex-end; gap: 3px; margin: var(--s-2) 0 0; }
 .github-legend i { display: inline-block; width: 10px; height: 10px; }
 .profile-section > .section-top { margin-bottom: 12px; }
+.profile-main .post-card-by { display: none; } /* every card is by this person */
+.profile-team { display: flex; flex-direction: column; gap: 8px; }
+.profile-team > b { font-size: 1.05rem; }
+.profile-team > .small { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 
 @media (max-width: 860px) {
   .profile-banner { height: 96px; }
