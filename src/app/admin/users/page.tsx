@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { Prisma } from "@/generated/prisma/client";
 import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Act } from "@/components/ui/act";
 import { AutoForm } from "@/components/ui/auto-form";
 import { LiveFilters } from "@/components/ui/live-filters";
+import { UserSuggest } from "@/components/ui/user-suggest";
+import { userSearchWhere } from "@/server/user-search";
 import { Avatar, Pagination, fmtDate } from "@/components/ui/misc";
 import { ACADEMIC_YEARS, BRANCHES, skillOptions } from "@/lib/constants";
 import { parseJson, parseList } from "@/lib/utils";
@@ -29,13 +30,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const { q: rawQ, membership, role, status, page: pageParam } = await searchParams;
   const canRoles = v.perms.has("role.assign");
   const can = { createTitle: v.perms.has("settings.manage"), createDivision: v.perms.has("site.manage"), membership: v.perms.has("membership.review") };
-  // "@name" searches usernames only; plain text also accepts a full account ID, name or email.
   const q = rawQ?.trim();
-  const handle = q?.replace(/^@/, "").toLowerCase();
-  const where: Prisma.UserWhereInput = q && handle ? { OR: q.startsWith("@") ? [{ profile: { slug: { contains: handle } } }] : [{ id: q }, { email: { contains: q, mode: "insensitive" } }, { profile: { displayName: { contains: q, mode: "insensitive" } } }, { profile: { slug: { contains: handle } } }] } : {};
-  if (membership) where.membershipStatus = membership;
-  if (status) where.accountStatus = status;
-  if (role) where.roles = { some: { role: { key: role } } };
+  const where = userSearchWhere({ q, membership, status, role });
   const page = Math.max(1, Number(pageParam) || 1);
   const [rows, total, divisions, welcomeQs, allRoles] = await Promise.all([
     db.user.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * 25, take: 25, include: { profile: true, roles: { include: { role: true, division: true } } } }),
@@ -76,7 +72,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         <div className="filter-search">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6" /><path d="m16 16 4.4 4.4" /></svg>
           <label htmlFor="q" className="sr-only">Search accounts</label>
-          <input id="q" name="q" type="search" className="input" autoComplete="off" spellCheck={false} defaultValue={q} placeholder="Start typing a name, email, @username or account ID" />
+          <UserSuggest id="q" name="q" defaultValue={q} placeholder="Start typing a name, email, @username or account ID" />
         </div>
         <div className="filter-selects">
           <div className="field"><label htmlFor="membership">Membership</label><select id="membership" name="membership" className="input" defaultValue={membership ?? ""}><option value="">Any</option><option value="none">Not applied</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>
@@ -88,7 +84,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       </LiveFilters>
       <p className="small muted filter-count" aria-live="polite">{total === 0 ? "No accounts match" : `${total} account${total === 1 ? "" : "s"}`}{q ? <> for <b>“{q}”</b></> : null}</p>
       {rows.map((u) => (
-        <details key={u.id} className="panel">
+        <details key={u.id} className="panel" open={!!q && rows.length === 1}>
           <summary>
             <span className="user-row">
               <Avatar name={u.profile?.displayName ?? "?"} src={u.profile?.avatarUrl} />
